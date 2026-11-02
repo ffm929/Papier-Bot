@@ -1,0 +1,36 @@
+name: SMC-Alarm EURUSD
+
+on:
+  schedule:
+    - cron: "2,17,32,47 5-21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smc-alarm
+  cancel-in-progress: false
+
+jobs:
+  alarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install tzdata
+      - name: SMC-Durchlauf
+        run: python smc_alarm.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RISK_EUR: "15"
+      - name: Zustand speichern
+        run: |
+          git config user.name "smc-bot"
+          git config user.email "smc-bot@users.noreply.github.com"
+          git add smc_state.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "SMC-Zustand" && git pull --rebase && git push)
