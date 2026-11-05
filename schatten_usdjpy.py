@@ -1,0 +1,160 @@
+"""
+Schattenmodus (Forward-Test ohne Echtgeld) fuer zwei USD/JPY-Kandidaten -> Journal-CSV + Telegram
+
+A) Montag-Long:  jeden Montag 07:00 UTC (8 Uhr Berlin im Winter) kaufen, 22:00 UTC verkaufen.
+B) Momentum:     jeden Freitag nach Tagesschluss: Kurs hoeher als vor 60 Handelstagen -> Long, sonst Short.
+                 Wechsel wird am Montag 07:00 UTC ausgefuehrt. Position laeuft durchgehend (Swap zaehlt).
+Beide mit 0,1 Lot (10.000 USD), 1,5 Pips Spread je Trade.
+
+Das Journal wird bei jedem Lauf aus den Kursdaten seit SCHATTEN_START neu berechnet
+(kein Speicher noetig) und als schatten_journal.csv ins Repo geschrieben.
+Telegram: Montags (Ergebnis Montag-Trade) und freitags (Wochenbilanz + Momentum fuer naechste Woche).
+"""
+import os
+import numpy as np
+import pandas as pd
+from eurgbp_signal import daily_from_hourly, sende
+
+START = pd.Timestamp(os.environ.get("SCHATTEN_START", "2026-11-09"), tz="UTC")
+QTY, PIP, SPREAD_PIPS, LOOKBACK = 10000, 0.01, 1.5, 60
+# Swap pro Jahr in % vom Nominalwert (Schaetzung, an BlackBull-Werte anpassen: Symbol-Info USDJPY)
+SWAP_LONG_PCT = float(os.environ.get("SWAP_LONG_PCT", "2.5"))
+SWAP_SHORT_PCT = float(os.environ.get("SWAP_SHORT_PCT", "-4.5"))
+JOURNAL = "schatten_journal.csv"
+
+
+def lade(symbol, period="730d"):   # 1h-Daten bei Yahoo max. 730 Tage
+    import yfinance as yf
+    df = yf.download(symbol, period=period, interval="1h", progress=False, auto_adjust=False)
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    df = df.rename(columns={"Open": "o", "High": "h", "Low": "l", "Close": "c"})[["o", "h", "l", "c"]].dropna()
+    df.index = df.index.tz_convert("UTC") if df.index.tz else df.index.tz_localize("UTC")
+    return df.sort_index()
+
+
+def kurs_ab(h, ts, toleranz_h=2):
+    """Eroeffnungskurs der ersten Stundenkerze ab ts."""
+    i = h.index.searchsorted(ts)
+    if i >= len(h) or h.index[i] - ts > pd.Timedelta(hours=toleranz_h):
+        return None, None
+    return h.index[i], float(h["o"].iloc[i])
+
+
+def kurs_bis(h, ts):
+    """Schlusskurs der letzten Stundenkerze, die vor ts beginnt (= Kurs um ts)."""
+    i = h.index.searchsorted(ts) - 1
+    if i < 0 or ts - h.index[i] > pd.Timedelta(hours=2):
+        return None, None
+    return ts, float(h["c"].iloc[i])
+
+
+def rollovers(t0, t1):
+    """Swap-Naechte zwischen t0 und t1 (Rollover 17:00 New York, Mittwoch dreifach)."""
+    n, d = 0, t0.tz_convert("America/New_York").normalize()
+    while d <= t1.tz_convert("America/New_York"):
+        r = d + pd.Timedelta(hours=17)
+        if t0 < r.tz_convert("UTC") < t1 and r.weekday() < 5:   # Ausstieg genau zum Rollover = vorher
+            n += 3 if r.weekday() == 2 else 1
+        d += pd.Timedelta(days=1)
+    return n
+
+
+def bewerte(strat, richtung, te, pe, tx, px, eurjpy, status):
+    pips = richtung * (px - pe) / PIP - SPREAD_PIPS
+    jpy = pips * PIP * QTY
+    naechte = rollovers(te, tx)
+    rate = SWAP_LONG_PCT if richtung > 0 else SWAP_SHORT_PCT
+    swap_jpy = QTY * rate / 100 * naechte / 365 * px          # USD-Nominal -> JPY
+    return {"strategie": strat, "richtung": "Long" if richtung > 0 else "Short",
+            "einstieg_zeit": te.strftime("%Y-%m-%d %H:%M UTC"), "einstieg_kurs": round(pe, 3),
+            "ausstieg_zeit": tx.strftime("%Y-%m-%d %H:%M UTC"), "ausstieg_kurs": round(px, 3),
+            "pips": round(pips, 1), "swap_naechte": naechte,
+            "ergebnis_eur": round((jpy + swap_jpy) / eurjpy, 2), "status": status}
+
+
+def montag_long(h, now, eurjpy):
+    rows = []
+    for tag in pd.date_range(START.normalize(), now, freq="W-MON"):
+        ein, aus = tag + pd.Timedelta(hours=7), tag + pd.Timedelta(hours=22)
+        if aus > now:
+            continue
+        te, pe = kurs_ab(h, ein)
+        tx, px = kurs_bis(h, aus)
+        if pe is None or px is None:      # Feiertag / fehlende Daten
+            continue
+        rows.append(bewerte("Montag-Long", 1, te, pe, tx, px, eurjpy, "geschlossen"))
+    return rows
+
+
+def momentum(h, d, now, eurjpy):
+    c = d["c"].to_numpy(); tage = pd.to_datetime(d.index)
+    rows, pos, offen, plan = [], 0, None, None
+    for k in range(LOOKBACK, len(d)):
+        if tage[k].weekday() != 4:        # nur Freitagsschluss
+            continue
+        ziel = 1 if c[k] > c[k - LOOKBACK] else -1
+        ausf = pd.Timestamp(tage[k]).tz_localize("UTC") + pd.Timedelta(days=3, hours=7)   # Montag 07 UTC
+        if ausf < START:
+            continue
+        if ausf > now:                    # Entscheidung steht, Ausfuehrung kommt noch
+            plan = ziel
+            continue
+        if ziel == pos:
+            continue
+        te, pe = kurs_ab(h, ausf, toleranz_h=72)
+        if pe is None:
+            continue
+        if offen:
+            rows.append(bewerte("Momentum", offen[0], offen[1], offen[2], te, pe, eurjpy, "geschlossen"))
+        pos, offen = ziel, (ziel, te, pe)
+    if offen:                             # offene Position zum letzten Kurs bewerten
+        tx, px = h.index[-1], float(h["c"].iloc[-1])
+        rows.append(bewerte("Momentum", offen[0], offen[1], offen[2], tx, px, eurjpy, "offen"))
+    return rows, pos, plan
+
+
+def bilanz(j, strat):
+    x = j[j.strategie == strat]
+    if x.empty:
+        return f"{strat}: noch keine Trades"
+    g = x[x.status == "geschlossen"]
+    quote = f", Trefferquote {(g.ergebnis_eur > 0).mean():.0%}" if len(g) else ""
+    return (f"{strat}: {len(g)} geschlossen{quote}, gesamt {x.pips.sum():+.0f} Pips / {x.ergebnis_eur.sum():+.2f} €"
+            + (" (inkl. offener Position)" if (x.status == "offen").any() else ""))
+
+
+def main():
+    now = pd.Timestamp.now(tz="UTC")
+    h = lade("JPY=X")                               # Yahoo-Symbol fuer USD/JPY
+    eurjpy = float(lade("EURJPY=X", "5d")["c"].iloc[-1])
+    d = daily_from_hourly(h, now)
+    m_rows = montag_long(h, now, eurjpy)
+    mo_rows, pos, plan = momentum(h, d, now, eurjpy)
+    cols = ["strategie", "richtung", "einstieg_zeit", "einstieg_kurs", "ausstieg_zeit", "ausstieg_kurs",
+            "pips", "swap_naechte", "ergebnis_eur", "status"]
+    j = pd.DataFrame(m_rows + mo_rows, columns=cols)
+    j.to_csv(JOURNAL, index=False)
+
+    tag_ny = now.tz_convert("America/New_York").weekday()   # robust gegen verspaetete Laeufe
+    immer = os.environ.get("SCHATTEN_IMMER", "0") == "1"
+    kopf = f"👻 Schatten-Test USD/JPY (kein Echtgeld) – Start {START.date()}\n"
+    teile = []
+    if (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d"):
+        r = m_rows[-1]
+        teile.append(f"Montag-Long heute: {r['einstieg_kurs']} → {r['ausstieg_kurs']} = {r['pips']:+.1f} Pips / {r['ergebnis_eur']:+.2f} €")
+    if tag_ny == 4 or immer:
+        richt = {1: "Long", -1: "Short", 0: "keine", None: "unverändert"}
+        if plan is not None:
+            teile.append(f"Momentum ab Montag: {richt[plan]}" + (" (Wechsel!)" if plan != pos else " (bleibt)"))
+        else:
+            teile.append(f"Momentum aktuell: {richt[pos]}")
+    if teile or immer:
+        teile += ["", "Bilanz seit Start:", bilanz(j, "Montag-Long"), bilanz(j, "Momentum")]
+        sende(kopf + "\n".join(teile))
+    else:
+        print("Kein Versandtag. Journal aktualisiert:", len(j), "Zeilen")
+
+
+if __name__ == "__main__":
+    main()
