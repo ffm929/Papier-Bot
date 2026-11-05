@@ -1,0 +1,24 @@
+name: EURGBP Tagesschluss-Signal
+
+on:
+  schedule:
+    # Mo-Fr 22:20 UTC = 23:20 Berlin (Winter) / 00:20 (Sommer), nach Forex-Tagesschluss 17:00 New York
+    - cron: "20 22 * * 1-5"
+  workflow_dispatch: {}   # manuell starten zum Testen
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy requests
+      - run: python eurgbp_signal.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KONTO_EUR: ${{ vars.KONTO_EUR || '1000' }}
+          RISIKO_PCT: ${{ vars.RISIKO_PCT || '1' }}
+          STATUS_TAEGLICH: ${{ vars.STATUS_TAEGLICH || '1' }}
