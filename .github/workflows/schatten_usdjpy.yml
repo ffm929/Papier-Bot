@@ -1,0 +1,31 @@
+name: Schatten-Test USDJPY
+
+on:
+  schedule:
+    # Mo-Fr 22:25 UTC = 23:25 Berlin (Winter), nach Forex-Tagesschluss
+    - cron: "25 22 * * 1-5"
+  workflow_dispatch: {}   # manuell starten = sofort Bilanz per Telegram
+
+permissions:
+  contents: write         # damit das Journal ins Repo gespeichert werden darf
+
+jobs:
+  schatten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy requests
+      - run: python schatten_usdjpy.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SCHATTEN_IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      - name: Journal speichern
+        run: |
+          git config user.name "schatten-bot"
+          git config user.email "schatten-bot@users.noreply.github.com"
+          git add schatten_journal.csv
+          git diff --cached --quiet || (git commit -m "Schatten-Journal aktualisiert" && git pull --rebase && git push)
