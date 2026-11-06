@@ -1,14 +1,16 @@
 """
-Schattenmodus (Forward-Test ohne Echtgeld) fuer zwei USD/JPY-Kandidaten -> Journal-CSV + Telegram
+Schattenmodus (Forward-Test ohne Echtgeld) -> Journal-CSV + Telegram
 
-A) Montag-Long:  jeden Montag 07:00 UTC (8 Uhr Berlin im Winter) kaufen, 22:00 UTC verkaufen.
-B) Momentum:     jeden Freitag nach Tagesschluss: Kurs hoeher als vor 60 Handelstagen -> Long, sonst Short.
-                 Wechsel wird am Montag 07:00 UTC ausgefuehrt. Position laeuft durchgehend (Swap zaehlt).
-Beide mit 0,1 Lot (10.000 USD), 1,5 Pips Spread je Trade.
+A) USD/JPY Montag-Long:  jeden Montag 07:00 UTC (8 Uhr Berlin im Winter) kaufen, 22:00 UTC verkaufen.
+B) USD/JPY Momentum:     jeden Freitag nach Tagesschluss: Kurs hoeher als vor 60 Handelstagen -> Long,
+                         sonst Short. Wechsel am Montag 07:00 UTC. Position laeuft durchgehend (Swap zaehlt).
+   A und B: 0,1 Lot (10.000 USD), 1,5 Pips Spread je Trade.
+C) BTC Momentum:         jeden Freitag 22:00 UTC: Kurs hoeher als vor 12 Wochen (84 Tagen) -> Long, sonst Short.
+                         Wechsel sofort zu diesem Kurs. 0,1 BTC, 40 $ Spread, CFD-Swap taeglich (7 Tage/Woche).
 
 Das Journal wird bei jedem Lauf aus den Kursdaten seit SCHATTEN_START neu berechnet
 (kein Speicher noetig) und als schatten_journal.csv ins Repo geschrieben.
-Telegram: Montags (Ergebnis Montag-Trade) und freitags (Wochenbilanz + Momentum fuer naechste Woche).
+Telegram: Montags (Ergebnis Montag-Trade) und freitags (Wochenbilanz + Momentum-Richtungen).
 """
 import os
 import numpy as np
@@ -17,9 +19,12 @@ from eurgbp_signal import daily_from_hourly, sende
 
 START = pd.Timestamp(os.environ.get("SCHATTEN_START", "2026-11-09"), tz="UTC")
 QTY, PIP, SPREAD_PIPS, LOOKBACK = 10000, 0.01, 1.5, 60
-# Swap pro Jahr in % vom Nominalwert (Schaetzung, an BlackBull-Werte anpassen: Symbol-Info USDJPY)
+# Swap pro Jahr in % vom Nominalwert (Schaetzung, an BlackBull-Werte anpassen: Symbol-Info USDJPY / BTCUSD)
 SWAP_LONG_PCT = float(os.environ.get("SWAP_LONG_PCT", "2.5"))
 SWAP_SHORT_PCT = float(os.environ.get("SWAP_SHORT_PCT", "-4.5"))
+BTC_QTY, BTC_SPREAD, BTC_LOOKBACK_TAGE = 0.1, 40.0, 84
+BTC_SWAP_LONG_PCT = float(os.environ.get("BTC_SWAP_LONG_PCT", "-15"))
+BTC_SWAP_SHORT_PCT = float(os.environ.get("BTC_SWAP_SHORT_PCT", "-5"))
 JOURNAL = "schatten_journal.csv"
 
 
@@ -60,17 +65,28 @@ def rollovers(t0, t1):
     return n
 
 
+def zeile(strat, richtung, te, pe, tx, px, bewegung, naechte, eur, status, nd=3):
+    return {"strategie": strat, "richtung": "Long" if richtung > 0 else "Short",
+            "einstieg_zeit": te.strftime("%Y-%m-%d %H:%M UTC"), "einstieg_kurs": round(pe, nd),
+            "ausstieg_zeit": tx.strftime("%Y-%m-%d %H:%M UTC"), "ausstieg_kurs": round(px, nd),
+            "pips": round(bewegung, 1), "swap_naechte": naechte, "ergebnis_eur": round(eur, 2), "status": status}
+
+
 def bewerte(strat, richtung, te, pe, tx, px, eurjpy, status):
     pips = richtung * (px - pe) / PIP - SPREAD_PIPS
     jpy = pips * PIP * QTY
     naechte = rollovers(te, tx)
     rate = SWAP_LONG_PCT if richtung > 0 else SWAP_SHORT_PCT
     swap_jpy = QTY * rate / 100 * naechte / 365 * px          # USD-Nominal -> JPY
-    return {"strategie": strat, "richtung": "Long" if richtung > 0 else "Short",
-            "einstieg_zeit": te.strftime("%Y-%m-%d %H:%M UTC"), "einstieg_kurs": round(pe, 3),
-            "ausstieg_zeit": tx.strftime("%Y-%m-%d %H:%M UTC"), "ausstieg_kurs": round(px, 3),
-            "pips": round(pips, 1), "swap_naechte": naechte,
-            "ergebnis_eur": round((jpy + swap_jpy) / eurjpy, 2), "status": status}
+    return zeile(strat, richtung, te, pe, tx, px, pips, naechte, (jpy + swap_jpy) / eurjpy, status)
+
+
+def bewerte_btc(richtung, te, pe, tx, px, eurusd, status):
+    dollar = richtung * (px - pe) - BTC_SPREAD                 # Bewegung je 1 BTC nach Spread
+    tage = int((tx - te) / pd.Timedelta(days=1))               # Krypto: Swap jeden Tag
+    rate = BTC_SWAP_LONG_PCT if richtung > 0 else BTC_SWAP_SHORT_PCT
+    usd = dollar * BTC_QTY + BTC_QTY * pe * rate / 100 * tage / 365
+    return zeile("BTC-Momentum", richtung, te, pe, tx, px, dollar, tage, usd / eurusd, status, nd=0)
 
 
 def montag_long(h, now, eurjpy):
@@ -114,43 +130,71 @@ def momentum(h, d, now, eurjpy):
     return rows, pos, plan
 
 
+def btc_momentum(hb, now, eurusd):
+    rows, pos, offen, gewechselt_um = [], 0, None, None
+    for fr in pd.date_range(START.normalize(), now, freq="W-FRI"):
+        t = fr + pd.Timedelta(hours=22)
+        if t > now:
+            continue
+        _, p = kurs_bis(hb, t)
+        _, p0 = kurs_bis(hb, t - pd.Timedelta(days=BTC_LOOKBACK_TAGE))
+        if p is None or p0 is None:
+            continue
+        ziel = 1 if p > p0 else -1
+        if ziel == pos:
+            continue
+        if offen:
+            rows.append(bewerte_btc(offen[0], offen[1], offen[2], t, p, eurusd, "geschlossen"))
+        pos, offen, gewechselt_um = ziel, (ziel, t, p), t
+    if offen:
+        tx, px = hb.index[-1], float(hb["c"].iloc[-1])
+        rows.append(bewerte_btc(offen[0], offen[1], offen[2], tx, px, eurusd, "offen"))
+    return rows, pos, gewechselt_um
+
+
 def bilanz(j, strat):
     x = j[j.strategie == strat]
     if x.empty:
         return f"{strat}: noch keine Trades"
     g = x[x.status == "geschlossen"]
+    einheit = "$ je BTC" if strat.startswith("BTC") else "Pips"
     quote = f", Trefferquote {(g.ergebnis_eur > 0).mean():.0%}" if len(g) else ""
-    return (f"{strat}: {len(g)} geschlossen{quote}, gesamt {x.pips.sum():+.0f} Pips / {x.ergebnis_eur.sum():+.2f} €"
+    return (f"{strat}: {len(g)} geschlossen{quote}, gesamt {x.pips.sum():+.0f} {einheit} / {x.ergebnis_eur.sum():+.2f} €"
             + (" (inkl. offener Position)" if (x.status == "offen").any() else ""))
 
 
 def main():
     now = pd.Timestamp.now(tz="UTC")
     h = lade("JPY=X")                               # Yahoo-Symbol fuer USD/JPY
+    hb = lade("BTC-USD")
     eurjpy = float(lade("EURJPY=X", "5d")["c"].iloc[-1])
+    eurusd = float(lade("EURUSD=X", "5d")["c"].iloc[-1])
     d = daily_from_hourly(h, now)
     m_rows = montag_long(h, now, eurjpy)
     mo_rows, pos, plan = momentum(h, d, now, eurjpy)
+    b_rows, bpos, bwechsel = btc_momentum(hb, now, eurusd)
     cols = ["strategie", "richtung", "einstieg_zeit", "einstieg_kurs", "ausstieg_zeit", "ausstieg_kurs",
             "pips", "swap_naechte", "ergebnis_eur", "status"]
-    j = pd.DataFrame(m_rows + mo_rows, columns=cols)
+    j = pd.DataFrame(m_rows + mo_rows + b_rows, columns=cols)
     j.to_csv(JOURNAL, index=False)
 
     tag_ny = now.tz_convert("America/New_York").weekday()   # robust gegen verspaetete Laeufe
     immer = os.environ.get("SCHATTEN_IMMER", "0") == "1"
-    kopf = f"👻 Schatten-Test USD/JPY (kein Echtgeld) – Start {START.date()}\n"
+    kopf = f"👻 Schatten-Test (kein Echtgeld) – Start {START.date()}\n"
+    richt = {1: "Long", -1: "Short", 0: "keine", None: "unverändert"}
     teile = []
     if (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d"):
         r = m_rows[-1]
-        teile.append(f"Montag-Long heute: {r['einstieg_kurs']} → {r['ausstieg_kurs']} = {r['pips']:+.1f} Pips / {r['ergebnis_eur']:+.2f} €")
+        teile.append(f"USD/JPY Montag-Long heute: {r['einstieg_kurs']} → {r['ausstieg_kurs']} = {r['pips']:+.1f} Pips / {r['ergebnis_eur']:+.2f} €")
     if tag_ny == 4 or immer:
-        richt = {1: "Long", -1: "Short", 0: "keine", None: "unverändert"}
         if plan is not None:
-            teile.append(f"Momentum ab Montag: {richt[plan]}" + (" (Wechsel!)" if plan != pos else " (bleibt)"))
+            teile.append(f"USD/JPY Momentum ab Montag: {richt[plan]}" + (" (Wechsel!)" if plan != pos else " (bleibt)"))
         else:
-            teile.append(f"Momentum aktuell: {richt[pos]}")
+            teile.append(f"USD/JPY Momentum aktuell: {richt[pos]}")
+        neu = bwechsel is not None and bwechsel.date() == now.date()
+        teile.append(f"BTC Momentum: {richt[bpos]}" + (" (Wechsel heute!)" if neu else " (bleibt)"))
     if teile or immer:
-        teile += ["", "Bilanz seit Start:", bilanz(j, "Montag-Long"), bilanz(j, "Momentum")]
+        teile += ["", "Bilanz seit Start:", bilanz(j, "Montag-Long"), bilanz(j, "Momentum"), bilanz(j, "BTC-Momentum")]
         sende(kopf + "\n".join(teile))
     else:
         print("Kein Versandtag. Journal aktualisiert:", len(j), "Zeilen")
