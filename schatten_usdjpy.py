@@ -144,3 +144,63 @@ def btc_momentum(hb, now, eurusd):
             continue
         ziel = 1 if p > p0 else -1
         if ziel == pos:
+            continue
+        if offen:
+            rows.append(bewerte_btc(offen[0], offen[1], offen[2], t, p, eurusd, "geschlossen"))
+        pos, offen, gewechselt_um = ziel, (ziel, t, p), t
+    if offen:
+        tx, px = hb.index[-1], float(hb["c"].iloc[-1])
+        rows.append(bewerte_btc(offen[0], offen[1], offen[2], tx, px, eurusd, "offen"))
+    return rows, pos, gewechselt_um
+
+
+def bilanz(j, strat):
+    x = j[j.strategie == strat]
+    if x.empty:
+        return f"{strat}: noch keine Trades"
+    g = x[x.status == "geschlossen"]
+    einheit = "$ je BTC" if strat.startswith("BTC") else "Pips"
+    quote = f", Trefferquote {(g.ergebnis_eur > 0).mean():.0%}" if len(g) else ""
+    return (f"{strat}: {len(g)} geschlossen{quote}, gesamt {x.pips.sum():+.0f} {einheit} / {x.ergebnis_eur.sum():+.2f} €"
+            + (" (inkl. offener Position)" if (x.status == "offen").any() else ""))
+
+
+def main():
+    now = pd.Timestamp.now(tz="UTC")
+    h = lade("JPY=X")                               # Yahoo-Symbol fuer USD/JPY
+    hb = lade("BTC-USD")
+    eurjpy = float(lade("EURJPY=X", "5d")["c"].iloc[-1])
+    eurusd = float(lade("EURUSD=X", "5d")["c"].iloc[-1])
+    d = daily_from_hourly(h, now)
+    m_rows = montag_long(h, now, eurjpy)
+    mo_rows, pos, plan = momentum(h, d, now, eurjpy)
+    b_rows, bpos, bwechsel = btc_momentum(hb, now, eurusd)
+    cols = ["strategie", "richtung", "einstieg_zeit", "einstieg_kurs", "ausstieg_zeit", "ausstieg_kurs",
+            "pips", "swap_naechte", "ergebnis_eur", "status"]
+    j = pd.DataFrame(m_rows + mo_rows + b_rows, columns=cols)
+    j.to_csv(JOURNAL, index=False)
+
+    tag_ny = now.tz_convert("America/New_York").weekday()   # robust gegen verspaetete Laeufe
+    immer = os.environ.get("SCHATTEN_IMMER", "0") == "1"
+    kopf = f"👻 Schatten-Test (kein Echtgeld) – Start {START.date()}\n"
+    richt = {1: "Long", -1: "Short", 0: "keine", None: "unverändert"}
+    teile = []
+    if (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d"):
+        r = m_rows[-1]
+        teile.append(f"USD/JPY Montag-Long heute: {r['einstieg_kurs']} → {r['ausstieg_kurs']} = {r['pips']:+.1f} Pips / {r['ergebnis_eur']:+.2f} €")
+    if tag_ny == 4 or immer:
+        if plan is not None:
+            teile.append(f"USD/JPY Momentum ab Montag: {richt[plan]}" + (" (Wechsel!)" if plan != pos else " (bleibt)"))
+        else:
+            teile.append(f"USD/JPY Momentum aktuell: {richt[pos]}")
+        neu = bwechsel is not None and bwechsel.date() == now.date()
+        teile.append(f"BTC Momentum: {richt[bpos]}" + (" (Wechsel heute!)" if neu else " (bleibt)"))
+    if teile or immer:
+        teile += ["", "Bilanz seit Start:", bilanz(j, "Montag-Long"), bilanz(j, "Momentum"), bilanz(j, "BTC-Momentum")]
+        sende(kopf + "\n".join(teile))
+    else:
+        print("Kein Versandtag. Journal aktualisiert:", len(j), "Zeilen")
+
+
+if __name__ == "__main__":
+    main()
