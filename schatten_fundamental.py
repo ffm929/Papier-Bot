@@ -277,6 +277,32 @@ def auswerten(paar, cfg, h, now, zinsen, gesperrt, eur_kurs):
     return rows, pos, plan, {"z": float(z[-1]), "zinsrichtung": r, "grund": grund}
 
 
+FREIGABE_TRADES, FREIGABE_PF = 20, 1.2   # am 10.11.2026 vorab festgelegt
+
+
+def freigabe_check(g):
+    """Fortschritt Richtung Echtgeld-Freigabe (nur geschlossene Schatten-Trades)."""
+    n, netto = len(g), float(g.ergebnis_eur.sum()) if len(g) else 0.0
+    gew, verl = g.ergebnis_eur[g.ergebnis_eur > 0].sum(), -g.ergebnis_eur[g.ergebnis_eur < 0].sum()
+    pf = (gew / verl) if verl > 0 else (float("inf") if gew > 0 else 0.0)
+    ok_n, ok_netto, ok_pf = n >= FREIGABE_TRADES, netto > 0, pf > FREIGABE_PF
+    pf_txt = "–" if n == 0 else ("∞" if pf == float("inf") else f"{pf:.2f}")
+    zeilen = ["\n🎯 Freigabe-Check (Echtgeld erst, wenn alle 3 erfüllt):",
+              f"{'✅' if ok_n else '⬜'} Trades: {n}/{FREIGABE_TRADES}",
+              f"{'✅' if ok_netto else '⬜'} Ergebnis: {netto:+.2f} € (Ziel: über 0)",
+              f"{'✅' if ok_pf else '⬜'} Profit Factor: {pf_txt} (Ziel: über {FREIGABE_PF})"]
+    if ok_n and ok_netto and ok_pf:
+        je_paar = g.groupby("paar").ergebnis_eur.sum()
+        erlaubt = [p for p, v in je_paar.items() if v >= 0]
+        zeilen.append("🟢 FREIGABE ERREICHT – Echtgeld mit 0,01–0,02 Lot auf: " + ", ".join(erlaubt))
+    else:
+        zeilen.append("⏳ Noch nicht freigegeben – weiter im Schattenmodus")
+    if n:
+        je_paar = g.groupby("paar").ergebnis_eur.agg(["count", "sum"])
+        zeilen.append("Je Paar: " + ", ".join(f"{p} {int(r['count'])}× {r['sum']:+.0f} €" for p, r in je_paar.iterrows()))
+    return zeilen
+
+
 def main():
     now = pd.Timestamp.now(tz="UTC")
     zinsen = lade_leitzinsen()
@@ -340,6 +366,7 @@ def main():
     quote = f", Trefferquote {(g.ergebnis_eur > 0).mean():.0%}" if len(g) else ""
     teile.append(f"\nBilanz seit Start: {len(g)} Trades geschlossen{quote}, gesamt {j.ergebnis_eur.sum():+.2f} €"
                  + (" (inkl. offener)" if (j.status == "offen").any() else ""))
+    teile += freigabe_check(g)
     if WARNUNGEN:
         teile += [""] + WARNUNGEN
     sende("\n".join(teile))
