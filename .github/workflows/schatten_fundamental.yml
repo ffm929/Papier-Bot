@@ -1,0 +1,36 @@
+name: Schatten-Test Fundamental
+
+on:
+  schedule:
+    # Mo-Fr 22:30 UTC = 23:30 Berlin (Winter), nach Forex-Tagesschluss
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch: {}   # manuell starten = sofort Uebersicht per Telegram
+
+permissions:
+  contents: write
+
+jobs:
+  fundamental:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy requests
+      - run: python schatten_fundamental.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BIAS_EURAUD: ${{ vars.BIAS_EURAUD }}
+          BIAS_AUDJPY: ${{ vars.BIAS_AUDJPY }}
+          SCHATTEN_IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      - name: Journal speichern
+        run: |
+          git config user.name "schatten-bot"
+          git config user.email "schatten-bot@users.noreply.github.com"
+          git add schatten_fundamental.csv leitzinsen_cache.csv news_sperren.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "Fundamental-Journal aktualisiert"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 15; done
+          exit 1
