@@ -3,7 +3,7 @@
 Aktien  (NVDA, MSFT, META, AMZN, AAPL) – Ruecksetzer Long (IBS):
     Signal zum Schluss: IBS < 0,2 und Schluss > SMA200.
     Ausstieg zum Schluss: Schluss > Hoch des Vortags, spaetestens nach 10 Handelstagen.
-Krypto (BTC, ETH) – Ausbruch Long:
+Krypto (BTC, ETH) – Ausbruch Long (am 12.11.2026 entfernt, ab 2022 kein Vorteil; nur noch Pruefcode):
     Signal zum Schluss: Schluss > hoechstes Hoch der 20 Tage davor und Schluss > SMA200.
     Ausstieg zum Schluss: Schluss < tiefstes Tief der 10 Tage davor, spaetestens nach 20 Tagen.
 
@@ -35,9 +35,10 @@ MARKETS = {
     "META": dict(yahoo="META", rule="IBS_L", kind="stock"),
     "AMZN": dict(yahoo="AMZN", rule="IBS_L", kind="stock"),
     "AAPL": dict(yahoo="AAPL", rule="IBS_L", kind="stock"),
-    "BTC": dict(yahoo="BTC-USD", rule="BO_L", kind="crypto"),
-    "ETH": dict(yahoo="ETH-USD", rule="BO_L", kind="crypto"),
 }
+# Krypto (BTC, ETH, Ausbruch Long) am 12.11.2026 entfernt: ab 2022 kein Vorteil gegen Zufall (24 %).
+CRYPTO_OFF = {"BTC": dict(yahoo="BTC-USD", rule="BO_L", kind="crypto"),
+              "ETH": dict(yahoo="ETH-USD", rule="BO_L", kind="crypto")}
 RULE_NAME = {"IBS_L": "Rücksetzer", "BO_L": "Ausbruch"}
 COST = 0.0005          # Spread ohne Hebel
 FIN_PA = 0.07          # Haltekosten p.a. je Kalendernacht
@@ -142,9 +143,9 @@ def process_day(st, name, m, d, x, i, events):
                       f"KO-Schwelle für Hebel 5 um {c * (1 - 1 / LEV):,.2f}")
 
 
-def run(data, st):
+def run(data, st, markets=None):
     events = []
-    for name, m in MARKETS.items():
+    for name, m in (markets or MARKETS).items():
         if name not in data:
             continue
         d, x = data[name]
@@ -164,11 +165,11 @@ def crypto_check_2022():
     rng = np.random.default_rng(5)
     tot_r, tot_rand, n_all = 0.0, np.zeros(1000), 0
     for name in ("BTC", "ETH"):
-        d = load_yahoo(MARKETS[name]["yahoo"], period="max")
+        d = load_yahoo(CRYPTO_OFF[name]["yahoo"], period="max")
         d = d[d.index >= "2017-01-01"]
         x = indicators(d)
         st = dict(last_day={name: str(d.index[199].date())}, pos={name: None}, trades=[])
-        run({name: (d, x)}, st)
+        run({name: (d, x)}, st, CRYPTO_OFF)
         T = [t for t in st["trades"] if t["einstieg_tag"] >= "2022-01-01"]
         r = np.array([t["prozent"] for t in T]) / 100
         held = np.array([t["tage"] for t in T])
@@ -209,7 +210,7 @@ def stats(rs):
 def message(st, data, events):
     lines = [f"🎯 *Einstiegs-Scanner* (Schattenmodus, kein Echtgeld) – Start {st['start']}", ""]
     if events:
-        lines.append("Neue Signale (Aktien-KO bis 23 Uhr handelbar, Krypto morgen früh):")
+        lines.append("Neue Signale (Knock-out bei Trade Republic bis 23 Uhr handelbar):")
         lines += events
     else:
         lines.append("Heute kein neues Signal.")
@@ -228,10 +229,10 @@ def message(st, data, events):
     pf = stats(rs)
     lines += ["", f"Bilanz seit Start: {len(tr)} Trades · ohne Hebel {sum(rs):+.2f} % · "
                   f"KO Hebel 5 Ø {np.mean(kos) if kos else 0:+.1f} % vom Einsatz je Trade"]
-    for grp, names in (("Aktien-Rücksetzer", ["NVDA", "MSFT", "META", "AMZN", "AAPL"]), ("Krypto-Ausbruch", ["BTC", "ETH"])):
-        g = [t["prozent"] for t in tr if t["markt"] in names]
-        gp = stats(g)
-        lines.append(f"• {grp}: {len(g)} Trades, {sum(g):+.2f} %, PF {pf_txt(gp)}")
+    for name in MARKETS:
+        g = [t["prozent"] for t in tr if t["markt"] == name]
+        if g:
+            lines.append(f"• {name}: {len(g)} Trades, {sum(g):+.2f} %, PF {pf_txt(stats(g))}")
     ok1, ok2, ok3 = len(tr) >= FREIGABE_TRADES, sum(rs) > 0, (pf is not None and pf > FREIGABE_PF)
     lines += ["", "🎯 Freigabe-Check (Echtgeld erst, wenn alle 3 erfüllt):",
               f"{'✅' if ok1 else '⬜'} Trades: {len(tr)}/{FREIGABE_TRADES}",
@@ -319,7 +320,7 @@ def selbsttest():
     import einstieg_backtest as bt
     rng = np.random.default_rng(9)
     for name in ("NVDA", "BTC"):
-        m = MARKETS[name]
+        m = MARKETS.get(name) or CRYPTO_OFF[name]
         n = 1500
         idx = pd.bdate_range("2019-01-01", periods=n) if m["kind"] == "stock" else pd.date_range("2019-01-01", periods=n)
         c = 100 * np.exp(np.cumsum(rng.normal(0.0006, 0.025, n)))
@@ -328,10 +329,10 @@ def selbsttest():
                           "low": np.minimum(o, c) * (1 - np.abs(rng.normal(0, 0.01, n))), "close": c}, index=idx)
         T = bt.trades(d, m["rule"])
         bt_tr = [(str(d.index[i].date()), str(d.index[j].date())) for i, j in T]
-        st = dict(start="t", last_day={name: str(d.index[199].date())}, pos={k: None for k in MARKETS}, trades=[])
+        st = dict(start="t", last_day={name: str(d.index[199].date())}, pos={name: None}, trades=[])
         for k in range(200, len(d)):
             dk = d.iloc[:k + 1]
-            run({name: (dk, indicators(dk))}, st)
+            run({name: (dk, indicators(dk))}, st, {name: m})
         bot_tr = [(t["einstieg_tag"], t["ausstieg_tag"]) for t in st["trades"]]
         same = bot_tr == bt_tr[:len(bot_tr)] and len(bt_tr) - len(bot_tr) <= 1
         # Renditen gleich?
