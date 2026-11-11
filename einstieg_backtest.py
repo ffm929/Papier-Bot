@@ -1,4 +1,5 @@
-"""Backtest: Ruecksetzer-im-Aufwaertstrend als Einstieg fuer Knock-outs auf Top-Aktien und Krypto.
+"""Strategie-Werkzeugkasten: Long- und Short-Einstiege fuer kurze Knock-out-Trades auf Top-Aktien und Krypto.
+(Erweitert: zusaetzlich Ueberhitzung-Short und Ausbruch Long/Short, siehe RULES.)
 
 Regeln (vorab festgelegt, identisch zum Index-Test, nicht optimiert):
   IBS : Kauf zum Schluss, wenn IBS < 0,2 und Schluss > SMA200;
@@ -35,7 +36,7 @@ SPLIT = pd.Timestamp("2020-01-01")
 N_RANDOM = 1000
 MAX_DAYS = 10
 COST_NOTIONAL = {"stock": 0.0005, "crypto": 0.0005}  # Spread pro Trade ohne Hebel
-FIN_PA = 0.07
+FIN_PA = 0.07  # Haltekosten je Kalendernacht, Long und Short gleich (vorsichtig)
 KO_SPREAD = {"stock": 0.01, "crypto": 0.02}
 LEVERAGES = [5, 10]
 
@@ -111,7 +112,21 @@ def rsi(c, n):
     return np.where(dn == 0, 100.0, 100 - 100 / (1 + rs))
 
 
+RULES = [
+    # (Kuerzel, Name, Richtung)
+    ("IBS_L", "Rücksetzer Long (IBS)", 1),
+    ("RSI2_L", "Rücksetzer Long (RSI2)", 1),
+    ("IBS_S", "Überhitzung Short (IBS)", -1),
+    ("RSI2_S", "Überhitzung Short (RSI2)", -1),
+    ("BO_L", "Ausbruch Long (20-Tage-Hoch)", 1),
+    ("BO_S", "Ausbruch Short (20-Tage-Tief)", -1),
+]
+
+
 def trades(D, rule):
+    """Liste (i, j): Einstieg und Ausstieg jeweils zum Tagesschluss.
+    Ruecksetzer/Ueberhitzung: Ausstieg bei Gegenbewegung, spaetestens nach 10 Tagen.
+    Ausbruch: Ausstieg bei 10-Tage-Gegenextrem, spaetestens nach 20 Tagen."""
     h, l, c = D["high"].values, D["low"].values, D["close"].values
     N = len(c)
     sma200 = pd.Series(c).rolling(200).mean().values
@@ -119,19 +134,26 @@ def trades(D, rule):
     r2 = rsi(c, 2)
     rng = h - l
     ibs = np.where(rng > 0, (c - l) / np.where(rng > 0, rng, 1), 0.5)
+    hh20 = pd.Series(h).rolling(20).max().shift(1).values  # Hoch der 20 Tage davor
+    ll20 = pd.Series(l).rolling(20).min().shift(1).values
+    ll10 = pd.Series(l).rolling(10).min().shift(1).values
+    hh10 = pd.Series(h).rolling(10).max().shift(1).values
     out, i = [], 200
     while i < N - 1:
-        sig = (ibs[i] < 0.2 if rule == "IBS" else r2[i] < 10) and c[i] > sma200[i]
+        up, dn = c[i] > sma200[i], c[i] < sma200[i]
+        sig = {"IBS_L": ibs[i] < 0.2 and up, "RSI2_L": r2[i] < 10 and up,
+               "IBS_S": ibs[i] > 0.8 and dn, "RSI2_S": r2[i] > 90 and dn,
+               "BO_L": c[i] > hh20[i] and up, "BO_S": c[i] < ll20[i] and dn}[rule]
         if not sig:
             i += 1
             continue
+        maxd = 20 if rule.startswith("BO") else MAX_DAYS
         j = i + 1
         while j < N - 1:
-            if rule == "IBS" and c[j] > h[j - 1]:
-                break
-            if rule == "RSI2" and c[j] > sma5[j]:
-                break
-            if j - i >= MAX_DAYS:
+            ex = {"IBS_L": c[j] > h[j - 1], "RSI2_L": c[j] > sma5[j],
+                  "IBS_S": c[j] < l[j - 1], "RSI2_S": c[j] < sma5[j],
+                  "BO_L": c[j] < ll10[j], "BO_S": c[j] > hh10[j]}[rule]
+            if ex or j - i >= maxd:
                 break
             j += 1
         out.append((i, j))
@@ -139,23 +161,26 @@ def trades(D, rule):
     return out
 
 
-def ret_notional(D, i, j, kind):
+def ret_notional(D, i, j, kind, d):
     c = D["close"].values
     nights = (D.index[j] - D.index[i]).days
-    return c[j] / c[i] - 1 - COST_NOTIONAL[kind] - FIN_PA / 365 * nights
+    return d * (c[j] / c[i] - 1) - COST_NOTIONAL[kind] - FIN_PA / 365 * nights
 
 
-def ret_ko(D, i, j, kind, lev):
-    c, l = D["close"].values, D["low"].values
-    barrier = c[i] * (1 - 1 / lev)
-    if (l[i + 1:j + 1] <= barrier).any():
+def ret_ko(D, i, j, kind, lev, d):
+    c, h, l = D["close"].values, D["high"].values, D["low"].values
+    if d == 1:
+        hit = (l[i + 1:j + 1] <= c[i] * (1 - 1 / lev)).any()
+    else:
+        hit = (h[i + 1:j + 1] >= c[i] * (1 + 1 / lev)).any()
+    if hit:
         return -1.0, True
     nights = (D.index[j] - D.index[i]).days
-    r = lev * (c[j] / c[i] - 1 - FIN_PA / 365 * nights) - KO_SPREAD[kind]
+    r = lev * (d * (c[j] / c[i] - 1) - FIN_PA / 365 * nights) - KO_SPREAD[kind]
     return max(r, -1.0), False
 
 
-def random_totals(D, T, kind, lo, rng):
+def random_totals(D, T, kind, lo, rng, d):
     """Summe zufaelliger Trades (gleiche Haltedauern, Einstieg ab Index lo) fuer N_RANDOM Laeufe."""
     c = D["close"].values
     N = len(c)
@@ -168,25 +193,25 @@ def random_totals(D, T, kind, lo, rng):
         starts = rng.integers(lo, N - held)
         ends = starts + held
         nights = idx_days[ends] - idx_days[starts]
-        out[k] = (c[ends] / c[starts] - 1 - COST_NOTIONAL[kind] - FIN_PA / 365 * nights).sum()
+        out[k] = (d * (c[ends] / c[starts] - 1) - COST_NOTIONAL[kind] - FIN_PA / 365 * nights).sum()
     return out
 
 
-def analyse(name, D, kind, rule, rng):
+def analyse(name, D, kind, rule, rng, d):
     T = trades(D, rule)
     if not T:
         return None
     ent = D.index[[i for i, _ in T]]
-    r = np.array([ret_notional(D, i, j, kind) for i, j in T])
+    r = np.array([ret_notional(D, i, j, kind, d) for i, j in T])
     lo_all = 200
     lo_split = max(200, int(np.searchsorted(D.index.values, np.datetime64(SPLIT))))
     T2 = [t for t, e in zip(T, ent) if e >= SPLIT]
     res = dict(name=name, kind=kind, rule=rule, n=len(T), r=r, ent=ent,
-               rand_all=random_totals(D, T, kind, lo_all, rng),
-               rand_split=random_totals(D, T2, kind, lo_split, rng),
+               rand_all=random_totals(D, T, kind, lo_all, rng, d),
+               rand_split=random_totals(D, T2, kind, lo_split, rng, d),
                n_split=len(T2), r_split=r[ent >= SPLIT])
     for lev in LEVERAGES:
-        ko = [ret_ko(D, i, j, kind, lev) for i, j in T]
+        ko = [ret_ko(D, i, j, kind, lev, d) for i, j in T]
         res[f"ko{lev}"] = np.array([x for x, _ in ko])
         res[f"kocnt{lev}"] = int(sum(1 for _, k in ko if k))
     return res
@@ -219,10 +244,10 @@ def summary_block(title, items):
     return "\n".join(lines)
 
 
-def per_name_line(x):
-    r = x["r"]
-    return (f"{x['name']}: {len(r)} Tr · Ø {r.mean() * 100:+.2f} % · PF {pf(r):.2f} · "
-            f"Zufall besser {pct_better(x['rand_all'], r.sum()):.0f} % (ab 2020: {pct_better(x['rand_split'], x['r_split'].sum()):.0f} %)")
+def per_name_line(items):
+    """Eine Zeile: je Markt 'Zufall besser ab 2020' in %."""
+    parts = [f"{x['name']} {pct_better(x['rand_split'], x['r_split'].sum()):.0f}" for x in items]
+    return "Zufall besser ab 2020 je Markt (%): " + " · ".join(parts)
 
 
 def telegram(text):
@@ -283,21 +308,19 @@ def main():
             print(name, len(data[name]), flush=True)
         except Exception as e:
             errors.append(f"{name}: {e}")
-    out = ["🎯 *Einstiegs-Test: Rücksetzer im Aufwärtstrend* (Top-Aktien + Krypto, Tageskerzen)"]
-    for rule, rname in (("IBS", "IBS-Rücksetzer"), ("RSI2", "RSI(2)-Rücksetzer")):
-        st = [a for a in (analyse(t, data[t], "stock", rule, rng) for t in STOCKS if t in data) if a]
-        cr = [a for a in (analyse(n, data[n], "crypto", rule, rng) for n in CRYPTO if n in data) if a]
+    out = ["🎯 *Strategie-Werkzeugkasten: Long & Short auf Top-Aktien + Krypto* (Tageskerzen)"]
+    for rule, rname, d in RULES:
+        st = [a for a in (analyse(t, data[t], "stock", rule, rng, d) for t in STOCKS if t in data) if a]
+        cr = [a for a in (analyse(n, data[n], "crypto", rule, rng, d) for n in CRYPTO if n in data) if a]
         if st:
-            out.append(summary_block(f"{rname} – {len(st)} Top-Aktien zusammen ({START_STOCK[:4]}–2025)", st))
-            out.append("\n".join(per_name_line(x) for x in st))
+            out.append(summary_block(f"{rname} – {len(st)} Top-Aktien", st) + "\n" + per_name_line(st))
         if cr:
-            out.append(summary_block(f"{rname} – BTC + ETH ({START_CRYPTO[:4]}–2025)", cr))
-            out.append("\n".join(per_name_line(x) for x in cr))
+            out.append(summary_block(f"{rname} – BTC + ETH", cr) + "\n" + per_name_line(cr))
     if errors:
         out.append("⚠️ Fehler: " + "; ".join(errors))
-    out.append("Ø je Trade = ohne Hebel nach Kosten. Zufall besser in X % = zufällige Einstiege mit gleicher Haltedauer "
+    out.append("12 Tests (6 Regeln × Aktien/Krypto): Ein Treffer unter 5 % kann auch Zufall sein. Ø je Trade = ohne Hebel nach Kosten. Zufall besser in X % = zufällige Einstiege mit gleicher Haltedauer "
                "waren so oft mindestens gleich gut (unter 5 % = echter Hinweis). Knock-out: Schwelle 20 % (Hebel 5) bzw. "
-               "10 % (Hebel 10) unter Einstieg, berührt = Totalverlust.")
+               "10 % (Hebel 10) gegen die Position, berührt = Totalverlust.")
     text = "\n\n".join(out)
     print(text)
     if not test:
