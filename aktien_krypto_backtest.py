@@ -52,12 +52,24 @@ END = "2025-12-31"
 def load_dukascopy(sym, start):
     out = os.path.join("data_d", sym)
     os.makedirs(out, exist_ok=True)
-    if not glob.glob(os.path.join(out, "*.csv")):
-        cmd = ["npx", "-y", "dukascopy-node", "-i", sym, "-from", start, "-to", END,
+    # Fruehestes verfuegbares Startdatum suchen (Index-Daten beginnen je nach Instrument spaeter)
+    for st in [start, "2015-01-01", "2016-01-01", "2017-01-01", "2018-01-01", "2019-01-01", "2020-01-01"]:
+        if glob.glob(os.path.join(out, "*.csv")):
+            break
+        if st < start:
+            continue
+        cmd = ["npx", "-y", "dukascopy-node", "-i", sym, "-from", st, "-to", END,
                "-t", "h1", "-f", "csv", "-dir", out, "-r", "5"]
         print(" ".join(cmd), flush=True)
-        subprocess.run(cmd, check=True, timeout=3000)
-    df = pd.read_csv(glob.glob(os.path.join(out, "*.csv"))[0])
+        p = subprocess.run(cmd, timeout=3000, capture_output=True, text=True)
+        if p.returncode != 0:
+            print("Start", st, "fehlgeschlagen:", (p.stdout + p.stderr)[-500:], flush=True)
+            for f in glob.glob(os.path.join(out, "*")):
+                os.remove(f)
+    files = glob.glob(os.path.join(out, "*.csv"))
+    if not files:
+        raise RuntimeError("Dukascopy-Download fuer alle Startdaten fehlgeschlagen")
+    df = pd.read_csv(files[0])
     df.columns = [c.strip().lower() for c in df.columns]
     ts = pd.to_datetime(pd.to_numeric(df["timestamp"]), unit="ms", utc=True)
     h = pd.DataFrame({"ts": ts, "open": df["open"], "high": df["high"], "low": df["low"], "close": df["close"]})
@@ -198,11 +210,11 @@ def stats(D, T, m):
                 dd=dd * 100, expo=held.sum() / (len(c) - T[0][0]) * 100, bh=bh * 100, r=r, held=held)
 
 
-def random_pct(D, T, m, real_total, rng):
+def random_pct(D, T, m, real_total, rng, lo=None):
     c = D["close"].values
     N = len(c)
     held = [j - i for i, j in T]
-    lo = T[0][0]
+    lo = T[0][0] if lo is None else lo
     tot = np.zeros(N_RANDOM)
     idx = D.index
     for k in range(N_RANDOM):
@@ -230,9 +242,17 @@ def evaluate(name, D, m, rng):
         split = pd.Timestamp(m.get("split", "2020-01-01"))
         ent = D.index[[i for i, _ in T]]
         a, b = s["r"][ent < split].sum() * 100, s["r"][ent >= split].sum() * 100
+        # Zufallsvergleich nur fuer den Zeitraum ab der Trennung (der eigentliche Test)
+        T2 = [t for t, e in zip(T, ent) if e >= split]
+        pct2, rmean2, bh2 = float("nan"), float("nan"), float("nan")
+        if T2:
+            lo2 = int(np.searchsorted(D.index.values, np.datetime64(split)))
+            pct2, rmean2 = random_pct(D, T2, m, b, rng, lo=lo2)
+            bh2 = (D["close"].values[-1] / D["close"].values[lo2] - 1) * 100
         res.append(dict(markt=name, regel=rule, von=str(D.index[T[0][0]].date()), bis=str(D.index[-1].date()),
                         n=s["n"], win=s["win"], tot=s["tot"], pf=s["pf"], dd=s["dd"], expo=s["expo"], bh=s["bh"],
                         zufall=pct, zufall_mittel=rmean, vor=a, nach=b, split=str(split.date()),
+                        n_nach=len(T2), zufall_nach=pct2, zufall_mittel_nach=rmean2, bh_nach=bh2,
                         jahre={int(k): round(float(v), 1) for k, v in yrs.items()}))
     return res
 
@@ -250,7 +270,9 @@ def fmt(r):
             f"Trades {r['n']} · Treffer {r['win']:.0f} % · PF {r['pf']:.2f} · im Markt {r['expo']:.0f} % der Tage\n"
             f"Summe {r['tot']:+.1f} % = {eur:+,.0f} € je 1.000 € Position · größter Rückgang {r['dd']:.0f} %\n"
             f"vor {r['split'][:4]}: {r['vor']:+.1f} % · ab {r['split'][:4]}: {r['nach']:+.1f} % · Verlustjahre {neg}/{len(r['jahre'])}\n"
-            f"Kaufen & Halten: {r['bh']:+.0f} % · Zufall Ø {r['zufall_mittel']:+.1f} % · Zufall besser in {r['zufall']:.0f} %")
+            f"Gesamt: Kaufen & Halten {r['bh']:+.0f} % · Zufall Ø {r['zufall_mittel']:+.1f} % · Zufall besser in {r['zufall']:.0f} %\n"
+            f"👉 Nur ab {r['split'][:4]} ({r['n_nach']} Trades): {r['nach']:+.1f} % · Zufall Ø {r['zufall_mittel_nach']:+.1f} % · "
+            f"Zufall besser in {r['zufall_nach']:.0f} % · Kaufen & Halten {r['bh_nach']:+.0f} %")
 
 
 def telegram(text):
