@@ -1,0 +1,28 @@
+{
+ "start": "2026-11-11",
+ "last_day": {
+  "NVDA": "2026-11-11",
+  "MSFT": "2026-11-11",
+  "META": "2026-11-11",
+  "AMZN": "2026-11-11",
+  "AAPL": "2026-11-11",
+  "BTC": "2026-11-10",
+  "ETH": "2026-11-10"
+ },
+ "pos": {
+  "NVDA": null,
+  "MSFT": {
+   "entry_day": "2026-11-11",
+   "entry": 521.125
+  },
+  "META": null,
+  "AMZN": {
+   "entry_day": "2026-11-11",
+   "entry": 266.17
+  },
+  "AAPL": null,
+  "BTC": null,
+  "ETH": null
+ },
+ "trades": []
+}
