@@ -172,71 +172,81 @@ def part_a(daily):
 
 
 # ---------------------------------------------------------------- Teil B
-def ext_lows(H):
-    """Je Datum: tiefstes Tief Nachboerse (>=16:00 NY) und Vorboerse (<9:30 NY); Kurs ~17:00 NY."""
+def hourly_parts(H):
+    """Alles aus EINER Quelle (Stundendaten): Tageskerzen aus der regulaeren Sitzung 9:30-16:00 NY,
+    Tiefs der Nachboerse und Vorboerse, Kurs um 17:00 NY (= 23:00 Berlin)."""
     t = H.index
-    mins = t.hour * 60 + t.minute
+    mins = np.asarray(t.hour * 60 + t.minute)
     date = pd.DatetimeIndex(t.tz_localize(None).normalize())
-    post, pre = mins >= 16 * 60, mins < 9 * 60 + 30
-    post_min = H["low"][post].groupby(date[post]).min()
-    pre_min = H["low"][pre].groupby(date[pre]).min()
-    first16 = (mins >= 16 * 60) & (mins < 17 * 60)
-    px17 = H["close"][first16].groupby(date[first16]).last()
-    return post_min, pre_min, px17
+    reg = (mins >= 9 * 60 + 30) & (mins < 16 * 60)
+    R = H[reg]
+    rd = date[reg]
+    D = pd.DataFrame({"open": R["open"].groupby(rd).first(), "high": R["high"].groupby(rd).max(),
+                      "low": R["low"].groupby(rd).min(), "close": R["close"].groupby(rd).last()}).dropna()
+
+    def gmin(mask):
+        return H["low"][mask].groupby(date[mask]).min()
+
+    post_all = gmin(mins >= 16 * 60)                      # 16-20 Uhr NY (22-02 Uhr Berlin)
+    post_tr = gmin((mins >= 16 * 60) & (mins < 17 * 60))  # 16-17 Uhr NY (bis 23 Uhr Berlin, TR-Handelszeit)
+    pre = gmin(mins < 9 * 60 + 30)                        # 4-9:30 Uhr NY (10-15:30 Uhr Berlin)
+    m16 = (mins >= 16 * 60) & (mins < 17 * 60)
+    px17 = H["close"][m16].groupby(date[m16]).last()
+    return D, post_all, post_tr, pre, px17
 
 
-def part_b(daily_recent, hourly):
+def part_b(hourly):
     rows = {k: [] for k, _ in STRATS}
-    cover = [0, 0]
-    late = []
-    for t, D in daily_recent.items():
-        if t not in hourly or len(D) < 260:
+    late, cover = [], [0, 0]
+    for t, H in hourly.items():
+        D, post_all, post_tr, pre, px17 = hourly_parts(H)
+        if len(D) < 260:
             continue
-        H = hourly[t]
-        post_min, pre_min, px17 = ext_lows(H)
-        start = H.index.min().tz_localize(None).normalize()
         P = prep(D)
-        i = P["i"][D.index[P["i"]] >= start]
+        i = P["i"]
         if len(i) == 0:
             continue
         d0, d1 = D.index[i], D.index[i + 1]
-        pm = post_min.reindex(d0).values
-        pr = pre_min.reindex(d1).values
-        ext = np.fmin(pm, pr)
-        ok = ~np.isnan(pm) & ~np.isnan(pr)
-        cover[0] += ok.sum()
+        c0 = P["c"][i]
+        pa, pt = (s.reindex(d0).values for s in (post_all, post_tr))
+        pr = pre.reindex(d1).values
+        cover[0] += int((~np.isnan(pa) & ~np.isnan(pr)).sum())
         cover[1] += len(i)
-        ext_rel = ext / P["c"][i] - 1
+        ext_all = np.fmin(pa, pr) / c0 - 1          # ganze Vor-/Nachboerse
+        ext_tr = np.fmin(pt, pr) / c0 - 1           # nur solange TR handelt (bis 23 Uhr + Vorboerse)
         p17 = px17.reindex(d0).values
-        late += list((p17 / P["c"][i] - 1)[~np.isnan(p17)])
+        base = np.where(np.isnan(p17), c0, p17)     # Einstieg ~23:00 Berlin
+        late += list((p17 / c0 - 1)[~np.isnan(p17)])
         Q = dict(P, i=i)
         for key, _ in STRATS:
             r, mae, n = trades(Q, key)
-            mae_ext = np.fmin(mae, ext_rel)
-            # spaeter Einstieg (~23:00 Berlin): Rendite ab Kurs 17:00 NY
-            base = np.where(np.isnan(p17), P["c"][i], p17)
             exit_px = P["o"][i + 1] if key == "ibs_nacht" else P["c"][i + 1]
-            r_late = exit_px / base - 1
-            low_abs = np.fmin(P["c"][i] * (1 + mae), ext)  # tiefster Kurs im Haltezeitraum (absolut)
-            mae_late = np.minimum(low_abs / base - 1, 0)
-            rows[key].append(pd.DataFrame(dict(r=r, mae=mae, mae_ext=mae_ext, r_late=r_late, n=n,
-                                               mae_late=mae_late)))
-    out = [f"*Teil B – Vor-/Nachbörse* (Stundendaten ~2 Jahre, alle Signale)\n"
-           f"Abdeckung Vor+Nachbörse: {cover[0]}/{cover[1]} Signale"
-           + (f" · Kurs 23:00 vs. 22:00-Schluss: Ø {np.mean(late) * 100:+.3f} %" if late else "")]
+            path_low = c0 * (1 + mae)                                  # Eroeffnung bzw. Tagestief Folgetag
+            low_late = np.fmin(path_low, pr)   # nach Einstieg 23 Uhr: TR handelt erst wieder ab Vorboerse
+            rows[key].append(pd.DataFrame(dict(
+                r=r, n=n, mae=mae,
+                mae_tr=np.fmin(mae, ext_tr), mae_all=np.fmin(mae, ext_all),
+                r_late=exit_px / base - 1, mae_late=np.minimum(low_late / base - 1, 0))))
+    late = np.array(late)
+    out = [f"*Teil B – Vor-/Nachbörse* (nur Stundendaten, Signale ~letzte 14 Monate, alle Signale)\n"
+           f"Abdeckung: {cover[0]}/{cover[1]} Signale"
+           + (f" · Kurs 23:00 vs. 22:00-Schluss: Ø {late.mean() * 100:+.3f} % · Median {np.median(late) * 100:+.3f} %"
+              if len(late) else "")
+           + "\nKO: nur Börse → TR-Zeiten (bis 23 Uhr + Vorbörse) → ganze Vor/Nach\n"
+             "Ø: nur Börse → TR-Zeiten → ganze Vor/Nach → Einstieg 23 Uhr (TR-Zeiten)"]
     for key, name in STRATS:
         if not rows[key]:
             out.append(f"*{name}*: keine Signale")
             continue
         df = pd.concat(rows[key], ignore_index=True)
-        lines = [f"*{name}* – {len(df)} Signale\nHebel: KO alt → mit Vor/Nach · Ø alt → mit Vor/Nach → + Einstieg 23 Uhr"]
+        r, n = df["r"].values, df["n"].values
+        lines = [f"*{name}* – {len(df)} Signale"]
         for L in LEVS:
-            a = lev(df["r"].values, df["mae"].values, df["n"].values, L)
-            b = lev(df["r"].values, df["mae_ext"].values, df["n"].values, L)
-            c = lev(df["r_late"].values, df["mae_late"].values, df["n"].values, L)
-            ko_a = (df["mae"].values <= -1 / L).mean() * 100
-            ko_b = (df["mae_ext"].values <= -1 / L).mean() * 100
-            lines.append(f"{L}x: KO {ko_a:.1f} → {ko_b:.1f} % · Ø {a.mean() * 100:+.1f} → {b.mean() * 100:+.1f} → {c.mean() * 100:+.1f} %")
+            ko = [(df[m].values <= -1 / L).mean() * 100 for m in ("mae", "mae_tr", "mae_all")]
+            av = [lev(r, df[m].values, n, L).mean() * 100 for m in ("mae", "mae_tr", "mae_all")]
+            av.append(lev(df["r_late"].values, df["mae_late"].values, n, L).mean() * 100)
+            lines.append(f"{L}x: KO {ko[0]:.1f}→{ko[1]:.1f}→{ko[2]:.1f} % · "
+                         f"Ø {av[0]:+.1f}→{av[1]:+.1f}→{av[2]:+.1f}→{av[3]:+.1f} %")
         out.append("\n".join(lines))
     return out
 
@@ -278,14 +288,23 @@ def synthetic(n, seed, start="2012-01-02"):
 
 
 def synthetic_hourly(D, seed):
+    """Stundenkerzen: Vorboerse 4-9 Uhr, regulaer 9:30-15:30, Nachboerse 16-19 Uhr (NY)."""
     rng = np.random.default_rng(seed)
     rows = []
-    for k, d in enumerate(D.index[-500:]):
-        c = D["close"].loc[d]
-        for hr in list(range(4, 10)) + list(range(16, 20)):
-            p = c * np.exp(rng.normal(0, 0.004))
-            ts = pd.Timestamp(d) + pd.Timedelta(hours=hr)
-            rows.append((ts, p, p * 1.002, p * (1 - abs(rng.normal(0, 0.006))), p))
+    for d in D.index[-500:]:
+        o, c = D["open"].loc[d], D["close"].loc[d]
+        slots = [pd.Timedelta(hours=h) for h in range(4, 10)]
+        slots += [pd.Timedelta(hours=9, minutes=30) + pd.Timedelta(hours=k) for k in range(7)]
+        slots += [pd.Timedelta(hours=h) for h in range(16, 20)]
+        for s in slots:
+            mins = s.total_seconds() / 60
+            if mins < 570:
+                p = o * np.exp(rng.normal(0, 0.003))
+            elif mins < 960:
+                p = o + (c - o) * (mins - 570) / 360
+            else:
+                p = c * np.exp(rng.normal(0, 0.003))
+            rows.append((pd.Timestamp(d) + s, p, p * 1.002, p * (1 - abs(rng.normal(0, 0.005))), p))
     H = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close"]).set_index("ts")
     H.index = H.index.tz_localize("America/New_York")
     return H
@@ -293,20 +312,20 @@ def synthetic_hourly(D, seed):
 
 def main():
     test = len(sys.argv) > 1 and sys.argv[1] == "selbsttest"
+    with_a = os.environ.get("TEIL_A") == "1"   # Teil A ist schon gelaufen -> standardmaessig nur Teil B
     if test:
         daily = {f"T{k}": synthetic(3500, k) for k in range(25)}
-        recent = {t: D.iloc[-1000:] for t, D in daily.items()}
-        hourly = {t: synthetic_hourly(D, k) for k, (t, D) in enumerate(recent.items())}
+        hourly = {t: synthetic_hourly(D, k) for k, (t, D) in enumerate(daily.items())}
+        with_a = True
     else:
-        daily = load_daily(TICKERS)
-        print(len(daily), "Aktien Tagesdaten", flush=True)
-        recent = load_daily_recent(TICKERS)
+        daily = load_daily(TICKERS) if with_a else {}
         hourly = load_hourly(TICKERS)
         print(len(hourly), "Aktien Stundendaten", flush=True)
-    out = [f"🧪 *Härteprüfung IBS 1 Tag vs. IBS über Nacht* – {len(daily)} Aktien"]
-    out += part_a(daily)
+    out = [f"🧪 *Härteprüfung v2 IBS 1 Tag vs. IBS über Nacht* – {len(hourly)} Aktien"]
+    if with_a:
+        out += part_a(daily)
     try:
-        out += part_b(recent, hourly)
+        out += part_b(hourly)
     except Exception as e:
         out.append(f"Teil B fehlgeschlagen: {e}")
     out.append("Hinweis: Vor-/Nachbörse = wenig Umsatz, einzelne Ausreißer-Kurse möglich. Ob dein Emittent dort "
