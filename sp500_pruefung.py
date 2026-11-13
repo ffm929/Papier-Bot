@@ -1,6 +1,6 @@
 """S&P-500-Test fuer den IBS-Scanner: bringt eine 5x groessere Auswahl mehr Vorteil (v. a. seit 2021)?
 
-Daten: Alpaca 15-Minuten-Kerzen 2016-2025 inkl. Vor-/Nachboerse. Regeln wie im Scanner
+Daten: Alpaca 30-Minuten-Kerzen 2016-2025 inkl. Vor-/Nachboerse. Regeln wie im Scanner
 (IBS < 0,2, Schluss > SMA200, raus bei Schluss > Vortageshoch, max. 10 Tage; max. 3 neu/Tag, 5 offen,
 staerkster Trend zuerst). KO-Pruefung zu TR-Zeiten (Nachboerse bis 23 Uhr Berlin, Vorboerse ab 10 Uhr).
 
@@ -30,6 +30,7 @@ P1_END = pd.Timestamp("2021-01-01")
 SPREAD_U, FIN_PA, FEE = 0.0005, 0.07, 2.0
 MAX_NEW, MAX_OPEN, MAXH = 3, 5, 10
 N_RANDOM = 300
+DEADLINE_MIN = 120  # danach keine neuen Downloads mehr, sondern Auswertung mit dem, was da ist
 STAKES = [300, 500]
 
 NDX = set(("AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA COST NFLX TMUS ASML CSCO AMD PEP ADBE LIN INTU TXN QCOM "
@@ -79,7 +80,7 @@ def fetch(sym):
     key, sec = os.environ["ALPACA_KEY"], os.environ["ALPACA_SECRET"]
     rows, tok = [], None
     while True:
-        q = dict(timeframe="15Min", start=START, end=END, limit=10000, adjustment="split", feed="sip")
+        q = dict(timeframe="30Min", start=START, end=END, limit=10000, adjustment="split", feed="sip")
         if tok:
             q["page_token"] = tok
         url = f"https://data.alpaca.markets/v2/stocks/{urllib.parse.quote(sym)}/bars?" + urllib.parse.urlencode(q)
@@ -120,7 +121,7 @@ def daily(df):
     R = df[(m >= 570) & (m < 960)].groupby("d")
     D = pd.DataFrame({"h": R["h"].max(), "l": R["l"].min(), "c": R["c"].last(),
                       "n": R["c"].size(), "last": R["m"].max()})
-    D = D[(D["n"] >= 20) & (D["last"] >= 945)]
+    D = D[(D["n"] >= 10) & (D["last"] >= 930)]   # 30-Min-Kerzen: 13 je Tag, letzte 15:30
     D["pre"] = df[m < 570].groupby("d")["l"].min().reindex(D.index)
     D["post"] = df[(m >= 960) & (m < 1020)].groupby("d")["l"].min().reindex(D.index)
     return D.drop(columns=["n", "last"])
@@ -286,9 +287,14 @@ def main():
             sys.exit(1)
         tick, src = sp500()
         print(len(tick), "Aktien aus", src, flush=True)
-        with ThreadPoolExecutor(max_workers=3) as ex:
+        with ThreadPoolExecutor(max_workers=8) as ex:
             futs = {ex.submit(fetch, s): s for s in tick}
             for f in as_completed(futs):
+                if (time.time() - t0) / 60 > DEADLINE_MIN:
+                    print("Zeitlimit erreicht – werte vorhandene Aktien aus", flush=True)
+                    for g in futs:
+                        g.cancel()
+                    break
                 s = futs[f]
                 try:
                     df = f.result()
