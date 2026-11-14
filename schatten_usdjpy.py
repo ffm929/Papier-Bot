@@ -154,15 +154,58 @@ def btc_momentum(hb, now, eurusd):
     return rows, pos, gewechselt_um
 
 
-def bilanz(j, strat):
-    x = j[j.strategie == strat]
+TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+NAMEN = {"Montag-Long": "USD/JPY Montag-Long", "Momentum": "USD/JPY Momentum", "BTC-Momentum": "BTC Momentum"}
+
+
+def de_zeit(ts):
+    """UTC-Zeitpunkt -> 'Mo 16.11. 08:00' in Berliner Zeit."""
+    b = pd.Timestamp(ts).tz_convert("Europe/Berlin")
+    return f"{TAGE[b.weekday()]} {b:%d.%m. %H:%M}"
+
+
+def de_eur(x):
+    return f"{x:+.2f} €".replace(".", ",")
+
+
+def de_zahl(x, nd):
+    s = f"{x:,.{nd}f}"                       # 1,234.5 -> 1.234,5
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def utc(s):
+    return pd.Timestamp(s.replace(" UTC", ""), tz="UTC")
+
+
+def naechster(now, wochentag, stunde_utc):
+    """Naechster Zeitpunkt (UTC) am Wochentag (0=Mo) um stunde_utc, der nach now liegt."""
+    t = now.normalize() + pd.Timedelta(hours=stunde_utc)
+    t += pd.Timedelta(days=(wochentag - t.weekday()) % 7)
+    return t if t > now else t + pd.Timedelta(days=7)
+
+
+def offen_text(j, strat, ausblick):
+    x = j[(j.strategie == strat) & (j.status == "offen")]
     if x.empty:
-        return f"{strat}: noch keine Trades"
-    g = x[x.status == "geschlossen"]
-    einheit = "$ je BTC" if strat.startswith("BTC") else "Pips"
-    quote = f", Trefferquote {(g.ergebnis_eur > 0).mean():.0%}" if len(g) else ""
-    return (f"{strat}: {len(g)} geschlossen{quote}, gesamt {x.pips.sum():+.0f} {einheit} / {x.ergebnis_eur.sum():+.2f} €"
-            + (" (inkl. offener Position)" if (x.status == "offen").any() else ""))
+        return None
+    r = x.iloc[-1]
+    btc = strat.startswith("BTC")
+    kurs = f"{de_zahl(r.einstieg_kurs, 0)} $" if btc else de_zahl(r.einstieg_kurs, 3)
+    beweg = f"{de_zahl(r.pips, 0)} $ je BTC" if btc else f"{de_zahl(r.pips, 1)} Pips"
+    if not beweg.startswith("-"):
+        beweg = "+" + beweg
+    art = "Buchgewinn" if r.ergebnis_eur >= 0 else "Buchverlust"
+    return (f"• {NAMEN[strat]}: {r.richtung.upper()} seit {de_zeit(utc(r.einstieg_zeit))} zu {kurs}\n"
+            f"   jetzt {beweg} / {de_eur(r.ergebnis_eur)} ({art}, noch nicht fest)\n"
+            f"   ➡️ {ausblick}")
+
+
+def fest_text(j, strat):
+    g = j[(j.strategie == strat) & (j.status == "geschlossen")]
+    if g.empty:
+        return f"• {NAMEN[strat]}: noch kein Trade abgeschlossen"
+    gew = int((g.ergebnis_eur > 0).sum())
+    return f"• {NAMEN[strat]}: {len(g)} Trades, {gew} Gewinner, {de_eur(g.ergebnis_eur.sum())}"
 
 
 def main():
