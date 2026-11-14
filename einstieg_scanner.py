@@ -1,19 +1,21 @@
-"""Einstiegs-Scanner v2 fuer kurze Knock-out-Trades (Schattenmodus, kein Echtgeld).
+"""Einstiegs-Scanner v3 fuer kurze Knock-out-Trades (Schattenmodus, kein Echtgeld).
 
-Universum: 100 grosse Nasdaq-Aktien (feste Liste, identisch zum Nasdaq-100-Backtest).
-Regel je Aktie (Ruecksetzer Long, IBS):
+Universum: S&P 500 (Liste wird bei jedem Lauf geladen; Reserve: zuletzt gespeicherte Liste im Stand,
+danach die alte Nasdaq-Liste). Offene Trades auf Aktien ausserhalb des S&P 500 laufen normal zu Ende.
+Regel je Aktie (Ruecksetzer Long, IBS) – unveraendert:
     Signal zum Schluss: IBS < 0,2 und Schluss > SMA200.
     Ausstieg zum Schluss: Schluss > Hoch des Vortags, spaetestens nach 10 Handelstagen.
-Rangliste (wie im Backtest getestet): Pro Tag hoechstens 3 neue Trades, hoechstens 5 gleichzeitig
-    offen. Bei mehr Signalen gewinnen die Aktien mit dem staerksten Aufwaertstrend
-    (Abstand Schluss zur SMA200). Jede Aktie laeuft ihre Regel auch dann "virtuell" weiter,
-    wenn ihr Signal nicht genommen wurde – genau wie in der Backtest-Simulation.
-Backtest 2012–2025: Ø +0,53 % je Trade ohne Hebel, PF 1,43, Zufallsauswahl besser in 0 %.
+Rangliste: Pro Tag hoechstens 3 neue Trades, hoechstens 5 gleichzeitig offen; bei mehr Signalen gewinnen
+    die Aktien mit dem staerksten Aufwaertstrend (Abstand Schluss zur SMA200). Jede Aktie laeuft ihre
+    Regel auch dann "virtuell" weiter, wenn ihr Signal nicht genommen wurde – wie in der Backtest-Simulation.
+Backtest S&P 500 (2016–2025, KO inkl. Vor-/Nachboerse): ohne Hebel Ø +0,40 % (2016–20) / +0,43 % (2021–25)
+    je Trade, Zufallsauswahl besser in 0 %. Gemeldet werden KO-Schwellen fuer Hebel 5 und Hebel 10.
 
 Aufruf: python einstieg_scanner.py            (normaler Lauf)
         python einstieg_scanner.py selbsttest (Vergleich mit der Ranglisten-Simulation)
 """
 import csv
+import io
 import json
 import os
 import sys
@@ -27,22 +29,55 @@ import pandas as pd
 
 STATE = "einstieg_state.json"
 JOURNAL = "einstieg_journal.csv"
-UNIVERSE = ("AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA COST NFLX TMUS ASML CSCO AMD PEP ADBE LIN INTU TXN QCOM "
-            "ISRG AMGN BKNG CMCSA AMAT HON ARM PANW ADP VRTX GILD MU SBUX ADI LRCX MELI INTC KLAC MDLZ CTAS "
-            "PYPL CRWD SNPS CDNS REGN MAR ABNB ORLY CEG FTNT MRVL DASH WDAY CSX PDD ADSK ROP NXPI CHTR AEP "
-            "PCAR MNST TTD CPRT PAYX FANG ROST KDP ODFL AZN FAST BKR EA VRSK XEL CTSH KHC EXC GEHC DDOG "
-            "CCEP LULU IDXX TEAM ZS CSGP ON TTWO DXCM CDW BIIB WBD GFS MDB MCHP PLTR APP AXON SHOP").split()
+NDX_FALLBACK = ("AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA COST NFLX TMUS ASML CSCO AMD PEP ADBE LIN INTU TXN QCOM "
+                "ISRG AMGN BKNG CMCSA AMAT HON ARM PANW ADP VRTX GILD MU SBUX ADI LRCX MELI INTC KLAC MDLZ CTAS "
+                "PYPL CRWD SNPS CDNS REGN MAR ABNB ORLY CEG FTNT MRVL DASH WDAY CSX PDD ADSK ROP NXPI CHTR AEP "
+                "PCAR MNST TTD CPRT PAYX FANG ROST KDP ODFL AZN FAST BKR EA VRSK XEL CTSH KHC EXC GEHC DDOG "
+                "CCEP LULU IDXX TEAM ZS CSGP ON TTWO DXCM CDW BIIB WBD GFS MDB MCHP PLTR APP AXON SHOP").split()
+SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
+SP500_WIKI = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
 MAX_NEW, MAX_OPEN, MAX_DAYS = 3, 5, 10
-COST, FIN_PA, LEV, KO_SPREAD = 0.0005, 0.07, 5, 0.01
+COST, FIN_PA = 0.0005, 0.07
+LEVS = {5: 0.01, 10: 0.02}          # Hebel -> Spread-Kosten in % vom Einsatz (je 0,2 % auf den Basiswert)
 FREIGABE_TRADES, FREIGABE_PF = 20, 1.2
+
+
+# ---------------------------------------------------------------- Aktienliste
+def _ok(lst):
+    return 480 <= len(lst) <= 520
+
+
+def sp500_list(old):
+    """Liefert (Yahoo-Ticker, Quelle, frisch geladen?)."""
+    hdr = {"User-Agent": "Mozilla/5.0 (einstieg-scanner)"}
+    try:
+        txt = urllib.request.urlopen(urllib.request.Request(SP500_CSV, headers=hdr), timeout=30).read().decode()
+        rows = list(csv.DictReader(io.StringIO(txt)))
+        tick = sorted({r["Symbol"].strip().replace(".", "-") for r in rows if r.get("Symbol")})
+        if _ok(tick):
+            return tick, "S&P-500-Liste", True
+    except Exception as e:
+        print("S&P-Liste (CSV) nicht geladen:", e, flush=True)
+    try:
+        html = urllib.request.urlopen(urllib.request.Request(SP500_WIKI, headers=hdr), timeout=30).read().decode("utf-8", "ignore")
+        t = pd.read_html(io.StringIO(html))[0]
+        col = [c for c in t.columns if str(c).lower() in ("symbol", "ticker")][0]
+        tick = sorted({str(s).strip().replace(".", "-") for s in t[col]})
+        if _ok(tick):
+            return tick, "S&P-500-Liste (Wikipedia)", True
+    except Exception as e:
+        print("S&P-Liste (Wikipedia) nicht geladen:", e, flush=True)
+    if old and old.get("universe_list") and _ok(old["universe_list"]):
+        return list(old["universe_list"]), "gespeicherte S&P-500-Liste", False
+    return list(NDX_FALLBACK), "Reserve: alte Nasdaq-Liste", False
 
 
 # ---------------------------------------------------------------- Daten
 def load_all(tickers, period="2y"):
     import yfinance as yf
     out = {}
-    for k in range(0, len(tickers), 25):
-        chunk = tickers[k:k + 25]
+    for k in range(0, len(tickers), 50):
+        chunk = tickers[k:k + 50]
         d = None
         for attempt in range(3):
             try:
@@ -84,7 +119,13 @@ def indicators(d):
 
 
 # ---------------------------------------------------------------- Kern: ein Handelstag fuer alle Aktien
-def process_day(st, data, day, events, live=True):
+def ko_result(x, e, i, nights, lev, spread):
+    knocked = bool((x["l"][e + 1:i + 1] <= x["c"][e] * (1 - 1 / lev)).any())
+    ko = -1.0 if knocked else max(-1.0, lev * (x["c"][i] / x["c"][e] - 1 - FIN_PA / 365 * nights) - spread)
+    return knocked, ko
+
+
+def process_day(st, data, day, events, live=True, allowed=None):
     exited, cands = set(), []
     # 1) Ausstiege (virtuell und genommen)
     for t, x in data.items():
@@ -107,18 +148,23 @@ def process_day(st, data, day, events, live=True):
                 if tk:
                     nights = (x["idx"][i] - x["idx"][e]).days
                     r = x["c"][i] / x["c"][e] - 1 - COST - FIN_PA / 365 * nights
-                    knocked = bool((x["l"][e + 1:i + 1] <= x["c"][e] * (1 - 1 / LEV)).any())
-                    ko = -1.0 if knocked else max(-1.0, LEV * (x["c"][i] / x["c"][e] - 1 - FIN_PA / 365 * nights) - KO_SPREAD)
+                    kn5, ko5 = ko_result(x, e, i, nights, 5, LEVS[5])
+                    kn10, ko10 = ko_result(x, e, i, nights, 10, LEVS[10])
                     st["trades"].append(dict(aktie=t, einstieg_tag=tk["entry_day"], einstieg=tk["entry"], ausstieg_tag=day,
                                              ausstieg=round(float(x["c"][i]), 2), tage=held, prozent=round(r * 100, 2),
-                                             ko5_prozent=round(ko * 100, 1), ausgeknockt=knocked, grund=why))
+                                             ko5_prozent=round(ko5 * 100, 1), ausgeknockt=kn5,
+                                             ko10_prozent=round(ko10 * 100, 1), ausgeknockt10=kn10, grund=why))
                     if live:
-                        ko_txt = "ausgeknockt ❌" if knocked else f"{ko * 100:+.1f} % vom Einsatz"
-                        events["exit"].append(f"⬅️ *{t}* schließen ({why}) – {r * 100:+.2f} % ohne Hebel · KO Hebel 5: {ko_txt}")
-    # 2) Neue Signale
+                        t5 = "ausgeknockt ❌" if kn5 else f"{ko5 * 100:+.1f} %"
+                        t10 = "ausgeknockt ❌" if kn10 else f"{ko10 * 100:+.1f} %"
+                        events["exit"].append(f"⬅️ *{t}* schließen ({why}) – {r * 100:+.2f} % ohne Hebel · "
+                                              f"Hebel 5: {t5} · Hebel 10: {t10} vom Einsatz")
+    # 2) Neue Signale (nur Aktien aus dem Universum)
     for t, x in data.items():
         i = x["pos"].get(day)
         if i is None or i < 200 or st["virt"].get(t) or t in exited:
+            continue
+        if allowed is not None and t not in allowed:
             continue
         if x["ibs"][i] < 0.2 and x["c"][i] > x["sma200"][i]:
             cands.append((float(x["c"][i] / x["sma200"][i] - 1), t, i))
@@ -132,13 +178,30 @@ def process_day(st, data, day, events, live=True):
             st["taken"][t] = dict(entry_day=day, entry=round(c, 2))
             if live:
                 events["entry"].append(f"➡️ *{t}* Long – Rücksetzer (IBS {x['ibs'][i]:.2f}, Trend +{trend * 100:.0f} % über SMA200) · "
-                                       f"Kurs {c:,.2f} · KO-Schwelle Hebel 5 um {c * (1 - 1 / LEV):,.2f}")
+                                       f"Kurs {c:,.2f}\n   KO-Schwelle Hebel 5 um {c * 0.8:,.2f} · Hebel 10 um {c * 0.9:,.2f}")
     if live:
         events["skipped"] += max(0, len(cands) - max(free, 0))
 
 
 def all_days(data):
     return sorted({d for x in data.values() for d in x["pos"]})
+
+
+def migrate_universe(st, data):
+    """Fuer Aktien ohne bisherige Historie die virtuellen Trades bis last_day nachspielen (ohne zu 'nehmen'),
+    damit sie genau so behandelt werden, als waeren sie schon immer im Universum gewesen."""
+    new = [t for t in data if t not in st["virt"]]
+    if not new or not st.get("last_day"):
+        return 0
+    tmp = dict(virt={}, taken={}, trades=[], take=False)
+    sub = {t: data[t] for t in new}
+    for d in all_days(sub):
+        if d > st["last_day"]:
+            break
+        process_day(tmp, sub, d, None, live=False)
+    for t in new:
+        st["virt"][t] = tmp["virt"].get(t)
+    return len(new)
 
 
 # ---------------------------------------------------------------- Nachricht
@@ -154,9 +217,9 @@ def pf_txt(p):
     return "–" if p is None else ("kein Verlust bisher" if p >= 99 else f"{p:.2f}")
 
 
-def message(st, data, events, day):
-    L = [f"🎯 *Einstiegs-Scanner Nasdaq-100* (Schattenmodus) – Start {st['start']}",
-         f"Handelstag {pd.Timestamp(day):%d.%m.%Y} · {len(data)} Aktien geprüft", ""]
+def message(st, data, events, day, src, n_universe):
+    L = [f"🎯 *Einstiegs-Scanner S&P 500* (Schattenmodus) – Start {st['start']}",
+         f"Handelstag {pd.Timestamp(day):%d.%m.%Y} · {len(data)} Aktien geprüft ({src})", ""]
     if events["entry"] or events["exit"]:
         L.append("Signale (Knock-out bei Trade Republic bis 23 Uhr handelbar):")
         L += events["exit"] + events["entry"]
@@ -164,6 +227,8 @@ def message(st, data, events, day):
         L.append("Heute kein neues Signal.")
     if events["skipped"]:
         L.append(f"({events['skipped']} weitere Rücksetzer nicht genommen – Rangliste/Limit 5 offene)")
+    if len(data) < 0.9 * n_universe:
+        L.append(f"⚠️ Nur {len(data)} von {n_universe} Aktien geladen.")
     L += ["", f"Offen ({len(st['taken'])}/{MAX_OPEN}):" + (" keine" if not st["taken"] else "")]
     for t, tk in st["taken"].items():
         if t in data:
@@ -173,10 +238,13 @@ def message(st, data, events, day):
                      f"(Tag {held}/{MAX_DAYS}, aktuell {(x['c'][-1] / tk['entry'] - 1) * 100:+.2f} %)")
     tr = st["trades"]
     rs = [t["prozent"] for t in tr]
-    kos = [t["ko5_prozent"] for t in tr]
+    k5 = [t["ko5_prozent"] for t in tr if t.get("ko5_prozent") is not None]
+    k10 = [t["ko10_prozent"] for t in tr if t.get("ko10_prozent") is not None]
     p = pf(rs)
     L += ["", f"Bilanz seit Start: {len(tr)} Trades · Treffer {np.mean([r > 0 for r in rs]) * 100 if rs else 0:.0f} % · "
-              f"ohne Hebel Ø {np.mean(rs) if rs else 0:+.2f} % · KO Hebel 5 Ø {np.mean(kos) if kos else 0:+.1f} % vom Einsatz"]
+              f"ohne Hebel Ø {np.mean(rs) if rs else 0:+.2f} %",
+          f"Knock-out Ø vom Einsatz: Hebel 5 {np.mean(k5) if k5 else 0:+.1f} % · "
+          f"Hebel 10 {np.mean(k10) if k10 else 0:+.1f} %" + (f" ({len(k10)} Trades)" if len(k10) < len(tr) else "")]
     ok1, ok2, ok3 = len(tr) >= FREIGABE_TRADES, sum(rs) > 0, (p is not None and p > FREIGABE_PF)
     L += ["", "🎯 Freigabe-Check (Echtgeld erst, wenn alle 3 erfüllt):",
           f"{'✅' if ok1 else '⬜'} Trades: {len(tr)}/{FREIGABE_TRADES}",
@@ -206,7 +274,7 @@ def telegram(text):
 
 def write_journal(trades):
     cols = ["aktie", "einstieg_tag", "einstieg", "ausstieg_tag", "ausstieg", "tage", "prozent", "ko5_prozent",
-            "ausgeknockt", "grund"]
+            "ausgeknockt", "ko10_prozent", "ausgeknockt10", "grund"]
     with open(JOURNAL, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
@@ -216,42 +284,42 @@ def write_journal(trades):
 
 # ---------------------------------------------------------------- Ablauf
 def new_state(start):
-    return dict(version=2, start=start, last_day=None, virt={}, taken={}, trades=[], take=True)
+    return dict(version=3, universe="sp500", start=start, last_day=None, virt={}, taken={}, trades=[], take=True)
 
 
-def warmup(st, data, until_day):
+def warmup(st, data, until_day, allowed=None):
     """Virtuelle Trades bis einschliesslich until_day nachspielen, ohne etwas zu 'nehmen'."""
     keep, st["take"] = dict(st["taken"]), False
     st["taken"] = {}
     for d in all_days(data):
         if d > until_day:
             break
-        process_day(st, data, d, None, live=False)
+        process_day(st, data, d, None, live=False, allowed=allowed)
     st["taken"], st["take"] = keep, True
-    # migrierte offene Trades auch virtuell offen halten
     for t, tk in keep.items():
         st["virt"][t] = tk["entry_day"]
     st["last_day"] = until_day
 
 
-def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "selbsttest":
-        return selbsttest()
-    now = datetime.now(timezone.utc)
-    raw = load_all(UNIVERSE)
+def run(now, loader=load_all, lister=sp500_list):
+    old = json.load(open(STATE)) if os.path.exists(STATE) else None
+    tick, src, fresh = lister(old)
+    allowed = set(tick)
+    open_extra = sorted(set((old or {}).get("taken", {}).keys()) - allowed)  # offene Trades ausserhalb des S&P
+    universe = sorted(allowed | set(open_extra))
+    raw = loader(universe)
     data = {}
     for t, d in raw.items():
         d = complete_only(d, now)
         if len(d) >= 220:
             data[t] = indicators(d)
-    if len(data) < 50:
-        telegram(f"⚠️ Einstiegs-Scanner: nur {len(data)} Aktien geladen – Lauf abgebrochen.")
+    if len(data) < max(min(50, len(universe)), int(0.6 * len(universe))):
+        telegram(f"⚠️ Einstiegs-Scanner: nur {len(data)} von {len(universe)} Aktien geladen – Lauf abgebrochen.")
         sys.exit(1)
     days = all_days(data)
-    old = json.load(open(STATE)) if os.path.exists(STATE) else None
-    if not old or old.get("version") != 2:
+    if not old or old.get("version") not in (2, 3):
         st = new_state(old["start"] if old and old.get("start") else str(now.date()))
-        if old:  # Migration aus Version 1: offene Positionen (z. B. MSFT, AMZN) uebernehmen
+        if old:  # Migration aus Version 1
             for t, p in (old.get("pos") or {}).items():
                 if p and t in data:
                     st["taken"][t] = dict(entry_day=p["entry_day"], entry=p["entry"])
@@ -260,34 +328,74 @@ def main():
             start_day = max(v for v in old.get("last_day", {}).values()) if old.get("last_day") else days[-2]
         else:
             start_day = days[-2]
-        warmup(st, data, start_day)
+        warmup(st, data, start_day, allowed)
     else:
         st = old
+        if st.get("version") == 2 or st.get("universe") != "sp500":
+            n = migrate_universe(st, data)
+            print(f"Umstellung auf S&P 500: {n} neue Aktien nachgespielt", flush=True)
+            st["version"], st["universe"] = 3, "sp500"
+    if fresh:
+        st["universe_list"] = tick
     new_days = [d for d in days if d > st["last_day"]]
     if not new_days:
+        json.dump(st, open(STATE, "w"), indent=1)
         print("Kein neuer fertiger Handelstag.")
-        return
+        return None
     events = dict(entry=[], exit=[], skipped=0)
     for d in new_days:
-        process_day(st, data, d, events)
+        process_day(st, data, d, events, allowed=allowed)
         st["last_day"] = d
     json.dump(st, open(STATE, "w"), indent=1)
     write_journal(st["trades"])
-    text = message(st, data, events, new_days[-1])
+    text = message(st, data, events, new_days[-1], src, len(universe))
     print(text)
     telegram(text)
+    return text
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "selbsttest":
+        return selbsttest()
+    run(datetime.now(timezone.utc))
 
 
 # ---------------------------------------------------------------- Selbsttest gegen die Ranglisten-Simulation
+def _synthetic(n, seed):
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range("2012-01-02", periods=n)
+    c = 50 * np.exp(np.cumsum(rng.normal(0.0005, 0.02, n)))
+    o = np.r_[c[0], c[:-1]]
+    return pd.DataFrame({"open": o, "high": np.maximum(o, c) * (1 + np.abs(rng.normal(0, 0.008, n))),
+                         "low": np.minimum(o, c) * (1 - np.abs(rng.normal(0, 0.008, n))), "close": c}, index=idx)
+
+
+def _ref_trades(D):
+    h, l, c = D["high"].values, D["low"].values, D["close"].values
+    N = len(c)
+    sma = pd.Series(c).rolling(200).mean().values
+    rng = h - l
+    ibs = np.where(rng > 0, (c - l) / np.where(rng > 0, rng, 1), 0.5)
+    out, i = [], 200
+    while i < N - 1:
+        if not (ibs[i] < 0.2 and c[i] > sma[i]):
+            i += 1
+            continue
+        j = i + 1
+        while j < N - 1:
+            if c[j] > h[j - 1] or j - i >= MAX_DAYS:
+                break
+            j += 1
+        out.append((i, j, float(c[i] / sma[i] - 1)))
+        i = j + 1
+    return out
+
+
 def selbsttest():
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import nasdaq100_backtest as bt
-    rng = np.random.default_rng(4)
-    raw = {f"T{k}": bt.synthetic(1600, k + 100) for k in range(25)}
-    # Referenz: Backtest-Trades je Aktie + Ranglisten-Auswahl (stärkster Trend, max 3 neu / 5 offen)
+    raw = {f"T{k}": _synthetic(1600, k + 100) for k in range(25)}
     rows = []
     for t, D in raw.items():
-        for i, j, ibs, trend in bt.trades(D):
+        for i, j, trend in _ref_trades(D):
             rows.append(dict(t=t, e=D.index[i], x=D.index[j], trend=trend))
     df = pd.DataFrame(rows)
     open_x, ref = [], set()
@@ -299,7 +407,6 @@ def selbsttest():
         g = g.sort_values("trend", ascending=False).iloc[:free]
         ref |= {(r.t, str(r.e.date()), str(r.x.date())) for r in g.itertuples()}
         open_x += list(g["x"])
-    # Bot Tag fuer Tag
     data = {t: indicators(D) for t, D in raw.items()}
     st = new_state("test")
     st["last_day"] = "0000"
@@ -314,6 +421,7 @@ def selbsttest():
     if ref_closed != bot_closed:
         print("nur Referenz:", sorted(ref_closed - bot_closed)[:5])
         print("nur Bot:", sorted(bot_closed - ref_closed)[:5])
+    return ref_closed == bot_closed
 
 
 if __name__ == "__main__":
