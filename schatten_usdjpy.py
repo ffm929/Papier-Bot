@@ -165,7 +165,7 @@ def de_zeit(ts):
 
 
 def de_eur(x):
-    return f"{x:+.2f} €".replace(".", ",")
+    return f"{x:+,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def de_zahl(x, nd):
@@ -205,11 +205,11 @@ def fest_text(j, strat):
     if g.empty:
         return f"• {NAMEN[strat]}: noch kein Trade abgeschlossen"
     gew = int((g.ergebnis_eur > 0).sum())
-    return f"• {NAMEN[strat]}: {len(g)} Trades, {gew} Gewinner, {de_eur(g.ergebnis_eur.sum())}"
+    return f"• {NAMEN[strat]}: {len(g)} Trade{'' if len(g) == 1 else 's'}, {gew} Gewinner, {de_eur(g.ergebnis_eur.sum())}"
 
 
-def main():
-    now = pd.Timestamp.now(tz="UTC")
+def main(now=None):
+    now = now if now is not None else pd.Timestamp.now(tz="UTC")
     h = lade("JPY=X")                               # Yahoo-Symbol fuer USD/JPY
     hb = lade("BTC-USD")
     eurjpy = float(lade("EURJPY=X", "5d")["c"].iloc[-1])
@@ -225,24 +225,44 @@ def main():
 
     tag_ny = now.tz_convert("America/New_York").weekday()   # robust gegen verspaetete Laeufe
     immer = os.environ.get("SCHATTEN_IMMER", "0") == "1"
-    kopf = f"👻 Schatten-Test (kein Echtgeld) – Start {START.date()}\n"
-    richt = {1: "Long", -1: "Short", 0: "keine", None: "unverändert"}
-    teile = []
-    if (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d"):
-        r = m_rows[-1]
-        teile.append(f"USD/JPY Montag-Long heute: {r['einstieg_kurs']} → {r['ausstieg_kurs']} = {r['pips']:+.1f} Pips / {r['ergebnis_eur']:+.2f} €")
-    if tag_ny == 4 or immer:
-        if plan is not None:
-            teile.append(f"USD/JPY Momentum ab Montag: {richt[plan]}" + (" (Wechsel!)" if plan != pos else " (bleibt)"))
-        else:
-            teile.append(f"USD/JPY Momentum aktuell: {richt[pos]}")
-        neu = bwechsel is not None and bwechsel.date() == now.date()
-        teile.append(f"BTC Momentum: {richt[bpos]}" + (" (Wechsel heute!)" if neu else " (bleibt)"))
-    if teile or immer:
-        teile += ["", "Bilanz seit Start:", bilanz(j, "Montag-Long"), bilanz(j, "Momentum"), bilanz(j, "BTC-Momentum")]
-        sende(kopf + "\n".join(teile))
-    else:
+    montag_heute = (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d")
+    if not (montag_heute or tag_ny == 4 or immer):
         print("Kein Versandtag. Journal aktualisiert:", len(j), "Zeilen")
+        return
+
+    richt = {1: "Long", -1: "Short", 0: "keine Position"}
+    naechste_pruefung = naechster(now, 4, 22)                 # Freitag 22 UTC = Forex-Wochenschluss
+    montag_8 = naechster(now, 0, 7)
+
+    # Ausblick USD/JPY Momentum
+    if plan is not None and plan != pos:
+        alt = f"{richt[pos]} schließen, " if pos else ""
+        mo_aus = f"{de_zeit(montag_8)}: {alt}{richt[plan]} eröffnen (Wechsel)"
+    elif plan is not None:
+        mo_aus = f"bleibt {richt[pos]}. Nächste Prüfung {de_zeit(naechste_pruefung)}"
+    else:
+        mo_aus = f"Nächste Prüfung {de_zeit(naechste_pruefung)}"
+    # Ausblick BTC
+    neu = bwechsel is not None and now - bwechsel < pd.Timedelta(hours=24)
+    btc_aus = ("Neu eröffnet. " if neu else "") + f"Nächste Prüfung {de_zeit(naechste_pruefung)}"
+
+    t = [f"👻 Schatten-Test (kein Echtgeld) – Stand {de_zeit(now)}", ""]
+    if montag_heute:
+        r = m_rows[-1]
+        t += ["✅ HEUTE GESCHLOSSEN",
+              f"• USD/JPY Montag-Long: {de_zahl(r['einstieg_kurs'], 3)} → {de_zahl(r['ausstieg_kurs'], 3)}"
+              f" = {r['pips']:+.1f} Pips / {de_eur(r['ergebnis_eur'])}".replace(".", ","), ""]
+
+    offen = [x for x in (offen_text(j, "Momentum", mo_aus), offen_text(j, "BTC-Momentum", btc_aus)) if x]
+    t.append("📌 OFFENE POSITIONEN")
+    t += offen if offen else ["• keine"]
+    t += ["", "📅 ALS NÄCHSTES",
+          f"• USD/JPY Montag-Long: {de_zeit(montag_8)} kaufen, 23:00 verkaufen"]
+    if pos == 0 and plan:                                     # noch nichts offen, aber Einstieg geplant
+        t.append(f"• USD/JPY Momentum: {mo_aus}")
+    t += ["", "📊 FESTE ERGEBNISSE (nur abgeschlossene Trades)",
+          fest_text(j, "Montag-Long"), fest_text(j, "Momentum"), fest_text(j, "BTC-Momentum")]
+    sende("\n".join(t))
 
 
 if __name__ == "__main__":
