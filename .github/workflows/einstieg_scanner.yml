@@ -25,6 +25,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EINSATZ_EUR: ${{ vars.EINSATZ_EUR }}
         run: python $(find . -name einstieg_scanner.py | head -1)
       - name: Stand speichern
         run: |
