@@ -40,6 +40,13 @@ MAX_NEW, MAX_OPEN, MAX_DAYS = 3, 5, 10
 COST, FIN_PA = 0.0005, 0.07
 LEVS = {5: 0.01, 10: 0.02}          # Hebel -> Spread-Kosten in % vom Einsatz (je 0,2 % auf den Basiswert)
 FREIGABE_TRADES, FREIGABE_PF = 20, 1.2
+# Empfehlung je Signal: Hebel 10 nur bei ruhigen Aktien (ATR14 <= 2 % vom Kurs), sonst Hebel 5.
+# Einsatz = maximaler Verlust (Knock-out = Totalverlust). Aenderbar ueber die Repo-Variable EINSATZ_EUR.
+ATR_MAX_HEBEL10 = 0.02
+try:
+    EINSATZ_EUR = float(os.environ.get("EINSATZ_EUR") or 100)
+except ValueError:
+    EINSATZ_EUR = 100.0
 
 
 # ---------------------------------------------------------------- Aktienliste
@@ -114,7 +121,10 @@ def indicators(d):
     h, l, c = d["high"].values, d["low"].values, d["close"].values
     rng = h - l
     sma = pd.Series(c).rolling(200).mean().values
-    return dict(h=h, l=l, c=c, sma200=sma, ibs=np.where(rng > 0, (c - l) / np.where(rng > 0, rng, 1), 0.5),
+    prev = np.r_[c[0], c[:-1]]
+    tr = np.maximum(rng, np.maximum(np.abs(h - prev), np.abs(l - prev)))
+    atr = pd.Series(tr).rolling(14).mean().values
+    return dict(h=h, l=l, c=c, sma200=sma, atr=atr, ibs=np.where(rng > 0, (c - l) / np.where(rng > 0, rng, 1), 0.5),
                 pos={dt: k for k, dt in enumerate(d.index.strftime("%Y-%m-%d"))}, idx=d.index)
 
 
@@ -150,15 +160,23 @@ def process_day(st, data, day, events, live=True, allowed=None):
                     r = x["c"][i] / x["c"][e] - 1 - COST - FIN_PA / 365 * nights
                     kn5, ko5 = ko_result(x, e, i, nights, 5, LEVS[5])
                     kn10, ko10 = ko_result(x, e, i, nights, 10, LEVS[10])
+                    hb = tk.get("hebel")
+                    eins = tk.get("einsatz")
+                    ko_emp = {5: ko5, 10: ko10}.get(hb)
+                    eur = round(ko_emp * eins, 2) if (ko_emp is not None and eins) else None
                     st["trades"].append(dict(aktie=t, einstieg_tag=tk["entry_day"], einstieg=tk["entry"], ausstieg_tag=day,
                                              ausstieg=round(float(x["c"][i]), 2), tage=held, prozent=round(r * 100, 2),
                                              ko5_prozent=round(ko5 * 100, 1), ausgeknockt=kn5,
-                                             ko10_prozent=round(ko10 * 100, 1), ausgeknockt10=kn10, grund=why))
+                                             ko10_prozent=round(ko10 * 100, 1), ausgeknockt10=kn10, grund=why,
+                                             hebel=hb, einsatz=eins, ergebnis_eur=eur))
                     if live:
                         t5 = "ausgeknockt ❌" if kn5 else f"{ko5 * 100:+.1f} %"
                         t10 = "ausgeknockt ❌" if kn10 else f"{ko10 * 100:+.1f} %"
-                        events["exit"].append(f"⬅️ *{t}* schließen ({why}) – {r * 100:+.2f} % ohne Hebel · "
-                                              f"Hebel 5: {t5} · Hebel 10: {t10} vom Einsatz")
+                        line = (f"🔴 *VERKAUFEN – {t}* ({why})\n   {r * 100:+.2f} % ohne Hebel · "
+                                f"Hebel 5: {t5} · Hebel 10: {t10} vom Einsatz")
+                        if eur is not None:
+                            line += f"\n   Mit Empfehlung (Hebel {hb}, {eins:,.0f} € Einsatz): {eur:+,.2f} €"
+                        events["exit"].append(line)
     # 2) Neue Signale (nur Aktien aus dem Universum)
     for t, x in data.items():
         i = x["pos"].get(day)
@@ -175,10 +193,19 @@ def process_day(st, data, day, events, live=True, allowed=None):
         x = data[t]
         if k < free and st["take"]:
             c = float(x["c"][i])
-            st["taken"][t] = dict(entry_day=day, entry=round(c, 2))
+            atr_p = float(x["atr"][i] / c) if np.isfinite(x["atr"][i]) else 1.0
+            hb = 10 if atr_p <= ATR_MAX_HEBEL10 else 5
+            st["taken"][t] = dict(entry_day=day, entry=round(c, 2), hebel=hb, einsatz=EINSATZ_EUR)
             if live:
-                events["entry"].append(f"➡️ *{t}* Long – Rücksetzer (IBS {x['ibs'][i]:.2f}, Trend +{trend * 100:.0f} % über SMA200) · "
-                                       f"Kurs {c:,.2f}\n   KO-Schwelle Hebel 5 um {c * 0.8:,.2f} · Hebel 10 um {c * 0.9:,.2f}")
+                other = 5 if hb == 10 else 10
+                events["entry"].append(
+                    f"🟢 *KAUFEN (Long) – {t}*\n"
+                    f"   Kurs: {c:,.2f} $\n"
+                    f"   Hebel: *{hb}x* (Knock-out um {c * (1 - 1 / hb):,.2f} $)\n"
+                    f"   Einsatz: *{EINSATZ_EUR:,.0f} €* (= maximaler Verlust)\n"
+                    f"   Ausstieg: Schluss über Vortageshoch, spätestens nach {MAX_DAYS} Tagen\n"
+                    f"   Info: Schwankung {atr_p * 100:.1f} %/Tag · IBS {x['ibs'][i]:.2f} · Trend +{trend * 100:.0f} % über SMA200"
+                    f" · Alternative Hebel {other}: KO um {c * (1 - 1 / other):,.2f} $")
     if live:
         events["skipped"] += max(0, len(cands) - max(free, 0))
 
@@ -234,7 +261,8 @@ def message(st, data, events, day, src, n_universe):
         if t in data:
             x = data[t]
             held = int((x["idx"] > pd.Timestamp(tk["entry_day"])).sum())
-            L.append(f"• {t} seit {pd.Timestamp(tk['entry_day']):%d.%m.} @ {tk['entry']:,.2f} "
+            hb = f", Hebel {tk['hebel']}x" if tk.get("hebel") else ""
+            L.append(f"• {t} seit {pd.Timestamp(tk['entry_day']):%d.%m.} @ {tk['entry']:,.2f}{hb} "
                      f"(Tag {held}/{MAX_DAYS}, aktuell {(x['c'][-1] / tk['entry'] - 1) * 100:+.2f} %)")
     tr = st["trades"]
     rs = [t["prozent"] for t in tr]
@@ -245,6 +273,9 @@ def message(st, data, events, day, src, n_universe):
               f"ohne Hebel Ø {np.mean(rs) if rs else 0:+.2f} %",
           f"Knock-out Ø vom Einsatz: Hebel 5 {np.mean(k5) if k5 else 0:+.1f} % · "
           f"Hebel 10 {np.mean(k10) if k10 else 0:+.1f} %" + (f" ({len(k10)} Trades)" if len(k10) < len(tr) else "")]
+    emp = [t["ergebnis_eur"] for t in tr if t.get("ergebnis_eur") is not None]
+    if emp:
+        L.append(f"Mit Hebel-Empfehlung: {len(emp)} Trades · Summe {sum(emp):+,.2f} €")
     ok1, ok2, ok3 = len(tr) >= FREIGABE_TRADES, sum(rs) > 0, (p is not None and p > FREIGABE_PF)
     L += ["", "🎯 Freigabe-Check (Echtgeld erst, wenn alle 3 erfüllt):",
           f"{'✅' if ok1 else '⬜'} Trades: {len(tr)}/{FREIGABE_TRADES}",
@@ -274,7 +305,7 @@ def telegram(text):
 
 def write_journal(trades):
     cols = ["aktie", "einstieg_tag", "einstieg", "ausstieg_tag", "ausstieg", "tage", "prozent", "ko5_prozent",
-            "ausgeknockt", "ko10_prozent", "ausgeknockt10", "grund"]
+            "ausgeknockt", "ko10_prozent", "ausgeknockt10", "grund", "hebel", "einsatz", "ergebnis_eur"]
     with open(JOURNAL, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
