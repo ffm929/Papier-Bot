@@ -245,6 +245,20 @@ def main():
         sende("\n".join(zeilen))
         raise
 
+    if IMMER and not TROCKEN:
+        try:
+            pos, st = hl.position()
+            ap = next((a["position"] for a in st.get("assetPositions", []) if a["position"].get("coin") == COIN), None)
+            if ap:
+                zeilen.append(f"Position: {float(ap['szi']):+g} BTC @ {float(ap['entryPx']):,.0f} $, "
+                              f"Liquidation {float(ap.get('liquidationPx') or 0):,.0f} $")
+            od = [o for o in hl.info.frontend_open_orders(hl.addr) if o.get("coin") == COIN]
+            zeilen.append(f"Offene BTC-Orders: {len(od)}")
+            for o in od:
+                zeilen.append(f"• {o.get('orderType')} {'Kauf' if o.get('side') == 'B' else 'Verkauf'} "
+                              f"{o.get('sz')} BTC, Trigger {float(o.get('triggerPx') or 0):,.0f} $")
+        except Exception as e:
+            zeilen.append(f"(Uebersicht nicht lesbar: {e})")
     text = "\n".join(zeilen)
     print(text)
     if gemacht or IMMER or TROCKEN:
