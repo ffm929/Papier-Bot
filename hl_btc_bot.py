@@ -7,7 +7,7 @@ Was der Bot macht (bei jedem Lauf):
   3. Neues Freitagssignal, das noch nicht ausgefuehrt wurde -> Position schliessen/drehen/eroeffnen.
      Gleiche Richtung schon offen (z. B. von Hand eroeffnet) -> nur uebernehmen, Groesse bleibt.
   4. Sicherstellen, dass ein Stop-Market-Order (reduce-only) ueber die ganze Position liegt.
-  5. Telegram: nur wenn etwas getan wurde oder etwas nicht stimmt (manuell gestartet: immer).
+  5. Telegram: jeden Abend Stand (Position, Buchergebnis, Konto, Stop, Orders).
 
 Nach einem Stop wird NICHT neu eroeffnet, bis das naechste Freitagssignal kommt
 (Merker in hl_status.json, wird vom Workflow ins Repo gespeichert).
@@ -271,13 +271,19 @@ def main():
         sende("\n".join(zeilen))
         raise
 
-    if IMMER and not TROCKEN:
+    if not TROCKEN:     # taegliche Uebersicht
         try:
             pos, st = hl.position()
             ap = next((a["position"] for a in st.get("assetPositions", []) if a["position"].get("coin") == COIN), None)
+            konto = float(st.get("marginSummary", {}).get("accountValue", 0))
             if ap:
-                zeilen.append(f"Position: {float(ap['szi']):+g} BTC @ {float(ap['entryPx']):,.0f} $, "
+                upnl = float(ap.get("unrealizedPnl") or 0)
+                zeilen.append(f"Position: {'SHORT' if float(ap['szi']) < 0 else 'LONG'} {abs(float(ap['szi'])):g} BTC "
+                              f"@ {float(ap['entryPx']):,.0f} $ | jetzt {hl.kurs():,.0f} $\n"
+                              f"{'📈' if upnl >= 0 else '📉'} Buchergebnis {upnl:+,.2f} $ | Konto {konto:,.2f} $\n"
                               f"Liquidation {float(ap.get('liquidationPx') or 0):,.0f} $")
+            else:
+                zeilen.append(f"Keine offene Position | Konto {konto:,.2f} $")
             od = [o for o in hl.info.frontend_open_orders(hl.addr) if o.get("coin") == COIN]
             zeilen.append(f"Offene BTC-Orders: {len(od)}")
             for o in od:
@@ -287,8 +293,7 @@ def main():
             zeilen.append(f"(Uebersicht nicht lesbar: {e})")
     text = "\n".join(zeilen)
     print(text)
-    if gemacht or IMMER or TROCKEN:
-        sende(text)
+    sende(text)          # jeden Abend eine Nachricht mit Stand
 
 
 if __name__ == "__main__":
