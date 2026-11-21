@@ -29,9 +29,9 @@ jobs:
           HL_SECRET_KEY: ${{ secrets.HL_SECRET_KEY }}
           HL_ACCOUNT_ADDRESS: ${{ secrets.HL_ACCOUNT_ADDRESS }}
           HL_NETZ: ${{ vars.HL_NETZ || 'mainnet' }}
-          HL_BTC_GROESSE: ${{ vars.HL_BTC_GROESSE || '0.001' }}
+          HL_BTC_GROESSE: ${{ vars.HL_BTC_GROESSE || '0.0084' }}
           HL_HEBEL: ${{ vars.HL_HEBEL || '2' }}
-          HL_TROCKEN: ${{ vars.HL_TROCKEN || '1' }}   # 1 = nur anzeigen, keine Orders
+          HL_TROCKEN: ${{ vars.HL_TROCKEN || '0' }}   # 1 = nur anzeigen, keine Orders
           HL_IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
       - name: Status speichern
         if: always()
