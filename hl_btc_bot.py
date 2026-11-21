@@ -16,7 +16,7 @@ Umgebungsvariablen:
   HL_SECRET_KEY        privater Schluessel der API-Wallet (GitHub-Secret, darf nur handeln)
   HL_ACCOUNT_ADDRESS   Adresse deines Hauptkontos (0x...), nicht die der API-Wallet
   HL_NETZ              "testnet" (Standard) oder "mainnet" (echtes Geld)
-  HL_RISIKO_PCT        % vom Kontostand, den ein Notfall-Stop kosten darf (Standard 30) -> Groesse waechst mit
+  HL_RISIKO_PCT        % vom Kontostand, den ein Notfall-Stop kosten darf (Standard 40) -> Groesse waechst mit
   HL_BTC_GROESSE       feste Groesse in BTC statt Risiko-Rechnung (Standard 0 = aus)
   HL_HEBEL             Hebel (cross), Standard 2
   HL_TROCKEN           "1" = nichts senden, nur anzeigen was passieren wuerde
@@ -34,7 +34,7 @@ COIN = "BTC"
 STATUS_DATEI = os.environ.get("HL_STATUS_DATEI", "hl_status.json")
 NETZ = os.environ.get("HL_NETZ", "testnet").strip().lower()
 GROESSE = float(os.environ.get("HL_BTC_GROESSE", "0") or 0)   # >0 = feste Groesse, 0 = nach Risiko
-RISIKO = float(os.environ.get("HL_RISIKO_PCT", "30"))           # % vom Konto, den ein Stop kosten darf
+RISIKO = float(os.environ.get("HL_RISIKO_PCT", "40"))           # % vom Konto, den ein Stop kosten darf
 HEBEL = int(os.environ.get("HL_HEBEL", "5"))                  # zugleich Obergrenze: Position <= Hebel x Konto
 TROCKEN = os.environ.get("HL_TROCKEN", "0") == "1"
 IMMER = os.environ.get("HL_IMMER", "0") == "1"
