@@ -21,4 +21,4 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           KONTO_EUR: ${{ vars.KONTO_EUR || '1000' }}
           RISIKO_PCT: ${{ vars.RISIKO_PCT || '1' }}
-          STATUS_TAEGLICH: ${{ vars.STATUS_TAEGLICH || '1' }}
+          STATUS_TAEGLICH: "0"   # nur Nachricht bei Einstieg oder Ausstieg
