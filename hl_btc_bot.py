@@ -84,6 +84,13 @@ class Hyperliquid:
         from hyperliquid.info import Info
         from hyperliquid.utils import constants
 
+        k = key.strip().lower().removeprefix("0x")
+        if len(k) != 64:
+            msg = (f"HL_SECRET_KEY hat {len(k)} statt 64 Zeichen. "
+                   + ("Das ist eine Adresse, nicht der private Schluessel." if len(k) == 40 else "Bitte pruefen."))
+            sende("🤖 Hyperliquid BTC-Bot: ❌ " + msg)
+            raise SystemExit(msg)
+        key = "0x" + k
         if NETZ not in ("testnet", "mainnet"):
             raise SystemExit(f"HL_NETZ muss testnet oder mainnet sein, nicht {NETZ!r}")
         url = constants.MAINNET_API_URL if NETZ == "mainnet" else constants.TESTNET_API_URL
