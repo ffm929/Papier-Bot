@@ -7,10 +7,14 @@ B) USD/JPY Momentum:     jeden Freitag nach Tagesschluss: Kurs hoeher als vor 60
    A und B: 0,1 Lot (10.000 USD), 1,5 Pips Spread je Trade.
 C) BTC Momentum:         jeden Freitag 22:00 UTC: Kurs hoeher als vor 12 Wochen (84 Tagen) -> Long, sonst Short.
                          Wechsel sofort zu diesem Kurs. 0,1 BTC, 40 $ Spread, CFD-Swap taeglich (7 Tage/Woche).
+                         Notfall-Stop: 3 x ATR(14) der Tageskerzen (Tagesende 22:00 UTC) ab Einstieg, fest,
+                         auf Stundenkerzen geprueft. Nach einem Stop flat bis zum naechsten Freitagssignal
+                         (wie EA BTC_Momentum84 v1.10). Telegram nennt jeweils, was von Hand zu tun ist.
 
 Das Journal wird bei jedem Lauf aus den Kursdaten seit SCHATTEN_START neu berechnet
 (kein Speicher noetig) und als schatten_journal.csv ins Repo geschrieben.
-Telegram: Montags (Ergebnis Montag-Trade) und freitags (Wochenbilanz + Momentum-Richtungen).
+Telegram: Montags (Ergebnis Montag-Trade) und freitags (Wochenbilanz + Momentum-Richtungen),
+          zusaetzlich sofort beim naechsten Lauf, wenn der BTC-Notfall-Stop erreicht wurde.
 """
 import os
 import numpy as np
@@ -27,6 +31,8 @@ BTC_QTY, BTC_SPREAD, BTC_LOOKBACK_TAGE = 0.1, 40.0, 84
 # BTCUSD: Long -15,4 % / Short -6,6 % p.a. auf den aktuellen Preis, jeden Tag
 BTC_SWAP_LONG_PCT = float(os.environ.get("BTC_SWAP_LONG_PCT", "-15.4"))
 BTC_SWAP_SHORT_PCT = float(os.environ.get("BTC_SWAP_SHORT_PCT", "-6.6"))
+BTC_STOP_ATR = float(os.environ.get("BTC_STOP_ATR", "3"))      # Notfall-Stop in ATR (0 = aus)
+BTC_ATR_TAGE = 14
 JOURNAL = "schatten_journal.csv"
 
 
@@ -132,12 +138,52 @@ def momentum(h, d, now, eurjpy):
     return rows, pos, plan
 
 
+def btc_tageskerzen(hb):
+    """Stundenkerzen -> BTC-Tageskerzen mit Tagesende 22:00 UTC (wie die Freitagspruefung)."""
+    tag = (hb.index + pd.Timedelta(hours=2)).normalize()
+    d = hb.groupby(tag).agg(h=("h", "max"), l=("l", "min"), c=("c", "last"))
+    d["ende"] = d.index + pd.Timedelta(hours=22)
+    return d
+
+
+def btc_atr(d, t, n=BTC_ATR_TAGE):
+    """ATR(n) als einfacher Schnitt der True Range der letzten n Tageskerzen, die bis t abgeschlossen sind."""
+    f = d[d["ende"] <= t]
+    if len(f) < n + 1:
+        return None
+    pc = f["c"].shift(1)
+    tr = pd.concat([f["h"] - f["l"], (f["h"] - pc).abs(), (f["l"] - pc).abs()], axis=1).max(axis=1)
+    return float(tr.iloc[-n:].mean())
+
+
+def btc_stop_treffer(hb, richtung, stop, t0, t1):
+    """Erste Stundenkerze in [t0, t1), die den Stop erreicht -> Zeitpunkt, sonst None."""
+    x = hb[(hb.index >= t0) & (hb.index < t1)]
+    hit = x[x["h"] >= stop] if richtung < 0 else x[x["l"] <= stop]
+    return hit.index[0] if len(hit) else None
+
+
 def btc_momentum(hb, now, eurusd):
+    """Gibt Journalzeilen, aktuelle Position, Zeit des letzten Wechsels und Info zum Stop zurueck."""
+    d = btc_tageskerzen(hb)
     rows, pos, offen, gewechselt_um = [], 0, None, None
+    stop, geprueft_bis, gestoppt = None, None, None   # gestoppt = (zeit, kurs, richtung) des letzten Stops
+
+    def pruefe_stop(bis):
+        nonlocal pos, offen, stop, geprueft_bis, gestoppt
+        if offen and stop is not None:
+            hit = btc_stop_treffer(hb, offen[0], stop, geprueft_bis, bis)
+            if hit is not None:
+                rows.append(bewerte_btc(offen[0], offen[1], offen[2], hit, stop, eurusd, "gestoppt"))
+                gestoppt = (hit, stop, offen[0])
+                pos, offen, stop = 0, None, None
+        geprueft_bis = bis
+
     for fr in pd.date_range(START.normalize(), now, freq="W-FRI"):
         t = fr + pd.Timedelta(hours=22)
         if t > now:
             continue
+        pruefe_stop(t)
         _, p = kurs_bis(hb, t)
         _, p0 = kurs_bis(hb, t - pd.Timedelta(days=BTC_LOOKBACK_TAGE))
         if p is None or p0 is None:
@@ -147,11 +193,15 @@ def btc_momentum(hb, now, eurusd):
             continue
         if offen:
             rows.append(bewerte_btc(offen[0], offen[1], offen[2], t, p, eurusd, "geschlossen"))
-        pos, offen, gewechselt_um = ziel, (ziel, t, p), t
+        a = btc_atr(d, t)
+        stop = p - ziel * BTC_STOP_ATR * a if (a and BTC_STOP_ATR > 0) else None
+        pos, offen, gewechselt_um, geprueft_bis = ziel, (ziel, t, p), t, t
+    pruefe_stop(now)
     if offen:
         tx, px = hb.index[-1], float(hb["c"].iloc[-1])
         rows.append(bewerte_btc(offen[0], offen[1], offen[2], tx, px, eurusd, "offen"))
-    return rows, pos, gewechselt_um
+    info = {"stop": stop if offen else None, "einstieg": offen[2] if offen else None, "gestoppt": gestoppt}
+    return rows, pos, gewechselt_um, info
 
 
 TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
@@ -201,7 +251,7 @@ def offen_text(j, strat, ausblick):
 
 
 def fest_text(j, strat):
-    g = j[(j.strategie == strat) & (j.status == "geschlossen")]
+    g = j[(j.strategie == strat) & (j.status.isin(["geschlossen", "gestoppt"]))]
     if g.empty:
         return f"• {NAMEN[strat]}: noch kein Trade abgeschlossen"
     gew = int((g.ergebnis_eur > 0).sum())
@@ -217,7 +267,7 @@ def main(now=None):
     d = daily_from_hourly(h, now)
     m_rows = montag_long(h, now, eurjpy)
     mo_rows, pos, plan = momentum(h, d, now, eurjpy)
-    b_rows, bpos, bwechsel = btc_momentum(hb, now, eurusd)
+    b_rows, bpos, bwechsel, binfo = btc_momentum(hb, now, eurusd)
     cols = ["strategie", "richtung", "einstieg_zeit", "einstieg_kurs", "ausstieg_zeit", "ausstieg_kurs",
             "pips", "swap_naechte", "ergebnis_eur", "status"]
     j = pd.DataFrame(m_rows + mo_rows + b_rows, columns=cols)
@@ -226,7 +276,10 @@ def main(now=None):
     tag_ny = now.tz_convert("America/New_York").weekday()   # robust gegen verspaetete Laeufe
     immer = os.environ.get("SCHATTEN_IMMER", "0") == "1"
     montag_heute = (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d")
-    if not (montag_heute or tag_ny == 4 or immer):
+    st = binfo["gestoppt"]
+    fenster = pd.Timedelta(hours=74 if tag_ny == 0 else 26)       # Montag deckt das Wochenende ab
+    btc_stop_neu = st is not None and now - st[0] <= fenster
+    if not (montag_heute or tag_ny == 4 or immer or btc_stop_neu):
         print("Kein Versandtag. Journal aktualisiert:", len(j), "Zeilen")
         return
 
@@ -242,9 +295,33 @@ def main(now=None):
         mo_aus = f"bleibt {richt[pos]}. Nächste Prüfung {de_zeit(naechste_pruefung)}"
     else:
         mo_aus = f"Nächste Prüfung {de_zeit(naechste_pruefung)}"
-    # Ausblick BTC
+    # Ausblick BTC + Handlungsanweisung fuer das Nachhandeln von Hand
     neu = bwechsel is not None and now - bwechsel < pd.Timedelta(hours=24)
-    btc_aus = ("Neu eröffnet. " if neu else "") + f"Nächste Prüfung {de_zeit(naechste_pruefung)}"
+    stop_txt = f"Notfall-Stop {de_zahl(binfo['stop'], 0)} $" if binfo["stop"] else "kein Stop"
+    btc_aus = ("Neu eröffnet. " if neu else "") + f"{stop_txt}. Nächste Prüfung {de_zeit(naechste_pruefung)}"
+    if btc_stop_neu:
+        tun = [f"🛑 BTC: Notfall-Stop bei {de_zahl(st[1], 0)} $ erreicht ({de_zeit(st[0])}).",
+               f"   → {'Long' if st[2] > 0 else 'Short'} schließen, falls dein Stop beim Broker nicht schon ausgelöst hat.",
+               f"   → Danach KEINE Position bis zur nächsten Prüfung {de_zeit(naechste_pruefung)}."]
+    elif bpos != 0 and neu:
+        r = j[(j.strategie == "BTC-Momentum")]
+        vorher = r[r.status.isin(["geschlossen", "gestoppt"])]
+        alt = vorher.iloc[-1].richtung if len(vorher) and utc(vorher.iloc[-1].ausstieg_zeit) == bwechsel else None
+        nach_stop = alt is None and len(vorher) and vorher.iloc[-1].status == "gestoppt"
+        abstand = abs(binfo["einstieg"] - binfo["stop"]) if binfo["stop"] else None
+        kopf = "NEUEINSTIEG nach Stop" if nach_stop else ("SIGNALWECHSEL" if alt else "EINSTIEG")
+        tun = [f"🔔 BTC: {kopf} – {richt[bpos].upper()} (Kurs {de_zahl(binfo['einstieg'], 0)} $)"]
+        if alt:
+            tun.append(f"   1. {alt} schließen")
+        tun.append(f"   {'2.' if alt else '1.'} {richt[bpos]} eröffnen")
+        if abstand:
+            tun.append(f"   {'3.' if alt else '2.'} Notfall-Stop setzen: {de_zahl(binfo['stop'], 0)} $ "
+                       f"({de_zahl(abstand, 0)} $ / {de_zahl(abstand / binfo['einstieg'] * 100, 1)} % entfernt), kein Take-Profit")
+    elif bpos != 0:
+        tun = [f"✅ BTC: nichts tun. {richt[bpos]} halten, {stop_txt} bleibt unverändert, kein Take-Profit.",
+               f"   Nächste Prüfung {de_zeit(naechste_pruefung)}."]
+    else:
+        tun = [f"⏸ BTC: keine Position. Nächste Prüfung {de_zeit(naechste_pruefung)}."]
 
     t = [f"👻 Schatten-Test (kein Echtgeld) – Stand {de_zeit(now)}", ""]
     if montag_heute:
@@ -253,6 +330,7 @@ def main(now=None):
               f"• USD/JPY Montag-Long: {de_zahl(r['einstieg_kurs'], 3)} → {de_zahl(r['ausstieg_kurs'], 3)}"
               f" = {r['pips']:+.1f} Pips / {de_eur(r['ergebnis_eur'])}".replace(".", ","), ""]
 
+    t += ["👉 WAS DU JETZT TUN MUSST (BTC von Hand)"] + tun + [""]
     offen = [x for x in (offen_text(j, "Momentum", mo_aus), offen_text(j, "BTC-Momentum", btc_aus)) if x]
     t.append("📌 OFFENE POSITIONEN")
     t += offen if offen else ["• keine"]
