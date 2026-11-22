@@ -1,0 +1,28 @@
+name: Makro-Daten holen (FRED)
+
+on:
+  push:
+    paths: [".github/workflows/makro_daten.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: FRED-Reihen laden
+        run: |
+          mkdir -p daten/makro
+          for s in DGS10 DGS2 DFII10 DTWEXBGS; do
+            curl -sSfL "https://fred.stlouisfed.org/graph/fredgraph.csv?id=$s&cosd=2019-01-01" -o daten/makro/$s.csv
+            wc -l daten/makro/$s.csv
+          done
+      - name: Speichern
+        run: |
+          git config user.name "makro-bot"
+          git config user.email "makro-bot@users.noreply.github.com"
+          git add daten/makro
+          git diff --cached --quiet || (git commit -m "Makro-Daten (FRED) aktualisiert" && git pull --rebase && git push)
