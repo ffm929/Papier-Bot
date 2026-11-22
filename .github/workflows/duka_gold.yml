@@ -1,0 +1,30 @@
+name: Dukascopy Gold H1 (temporaer)
+on:
+  push:
+    paths: [".github/workflows/duka_gold.yml"]
+permissions:
+  contents: write
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Laden
+        run: |
+          mkdir -p daten/duka
+          for y in $(seq 2003 2026); do
+            npx -y dukascopy-node@latest -i xauusd -from ${y}-01-01 -to $((y+1))-01-01 -t h1 -f csv -v true -dir daten/duka -fn xauusd_h1_${y} -r 5 -bs 15 -bp 500 || echo "Fehler $y"
+            ls -la daten/duka | tail -1
+          done
+          head -3 daten/duka/xauusd_h1_2010.csv || true
+          wc -l daten/duka/*.csv
+      - name: Speichern
+        run: |
+          git config user.name "daten-bot"
+          git config user.email "daten-bot@users.noreply.github.com"
+          git add daten/duka
+          git diff --cached --quiet || (git commit -m "Dukascopy Gold H1 (temporaer)" && git pull --rebase && git push)
