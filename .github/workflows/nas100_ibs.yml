@@ -1,0 +1,40 @@
+name: NAS100 IBS-Signal
+
+on:
+  schedule:
+    # Mo-Fr 15:45 New York: 20:45 UTC (US-Winterzeit) bzw. 19:45 UTC (US-Sommerzeit).
+    # Das Skript prueft selbst die New-Yorker Uhrzeit und laeuft nur einmal im passenden Fenster.
+    - cron: "45 20 * * 1-5"
+    - cron: "45 19 * * 1-5"
+  workflow_dispatch: {}   # manuell starten = Status immer per Telegram
+
+permissions:
+  contents: write         # damit das Papier-Journal gespeichert werden darf
+
+concurrency:
+  group: nas100-ibs
+  cancel-in-progress: false
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy requests
+      - run: python nas100_ibs.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      - name: Journal speichern
+        if: always()
+        run: |
+          [ -f nas100_ibs_journal.csv ] || exit 0
+          git config user.name "papier-bot"
+          git config user.email "papier-bot@users.noreply.github.com"
+          git add nas100_ibs_journal.csv
+          git diff --cached --quiet || (git commit -m "NAS100 IBS Journal $(date -u +%F)" && git pull --rebase && git push)
