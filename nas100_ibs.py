@@ -48,7 +48,7 @@ def tageskerzen(df, jetzt_ny):
     cut = df[zeit != 16 * 60 + 0]                                  # 16:00-16:55 gehoert nicht dazu
     cut = cut[~((cut.index.hour == 16) | ((cut.index.hour == 15) & (cut.index.minute > 50)))]
     g = cut.groupby("tag").agg(h=("high", "max"), l=("low", "min"), c=("close", "last"), letzte=("close", lambda s: s.index[-1]))
-    g = g[pd.to_datetime(g.index).weekday < 5]
+    g = g[pd.to_datetime(g.index).day_of_week < 5]
     heute = (jetzt_ny + pd.Timedelta(hours=6)).date()
     fertig = g["letzte"].apply(lambda t: t.hour == 15 and t.minute == 50)
     g["vollstaendig"] = fertig
