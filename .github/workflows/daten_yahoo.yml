@@ -1,0 +1,29 @@
+name: Daten Yahoo (Tageskurse)
+
+# Holt Tageskurse (Indizes, Gold, Silber, Oel, DAX, BTC, Devisen, Zinsen, VIX) fuer die Forschung.
+# Samstags vor der Gold-Forschung und manuell. Handelt nichts, sendet nichts.
+on:
+  schedule:
+    - cron: "17 6 * * 6"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas
+      - run: python daten_yahoo.py
+      - name: Speichern
+        run: |
+          git config user.name "papier-bot"
+          git config user.email "papier-bot@users.noreply.github.com"
+          git add daten/yahoo
+          git diff --cached --quiet || (git commit -m "Yahoo-Tageskurse $(date -u +%F)" && git pull --rebase && git push)

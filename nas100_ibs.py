@@ -91,6 +91,14 @@ def sende(text):
     print("Telegram:", r.status_code)
 
 
+def schon_gemeldet(datum, aktion):
+    """Wurde diese Aktion heute schon gemeldet? (mehrere Laeufe im Zeitfenster -> nur eine Nachricht)"""
+    if not os.path.exists(JOURNAL):
+        return False
+    with open(JOURNAL, newline="", encoding="utf-8") as f:
+        return any(r["datum"] == datum and r["aktion"] == aktion for r in csv.DictReader(f))
+
+
 def journal(zeile):
     neu = not os.path.exists(JOURNAL)
     if not neu:
@@ -109,7 +117,7 @@ def main():
     jetzt_ny = pd.Timestamp(datetime.now(timezone.utc)).tz_convert(TZ)
     immer = os.environ.get("IMMER") == "1"
     minute = jetzt_ny.hour * 60 + jetzt_ny.minute
-    if os.environ.get("OHNE_ZEITFENSTER") != "1" and not immer and not (15 * 60 + 30 <= minute <= 16 * 60 + 40):
+    if os.environ.get("OHNE_ZEITFENSTER") != "1" and not immer and not (15 * 60 + 45 <= minute <= 16 * 60 + 40):
         print(f"Ausserhalb des Zeitfensters ({jetzt_ny:%H:%M} New York) - nichts zu tun.")
         return
     if jetzt_ny.weekday() >= 5:
@@ -132,6 +140,9 @@ def main():
     heute_akt = [a for a in aktionen if a["i"] == i]
 
     for a in heute_akt:
+        if schon_gemeldet(str(heute), "KAUF" if a["art"] == "KAUFEN" else "VERKAUF") and not immer:
+            print(f"{a['art']} für {heute} schon gemeldet – keine zweite Nachricht.")
+            continue
         if a["art"] == "KAUFEN":
             stop = a["preis"] - STOP_ATR * a["atr"]
             text = (f"🟢 NAS100 IBS: KAUFEN{vorl}\n"
