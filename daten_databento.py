@@ -12,7 +12,14 @@ MAX_USD = 5.0
 START = "2010-06-07"
 ENDE = (pd.Timestamp.utcnow().normalize() - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
-client = db.Historical(os.environ["DATABENTO_API_KEY"])
+schluessel = os.environ.get("DATABENTO_API_KEY", "")
+# Pruefung ohne den Schluessel anzuzeigen
+print(f"Schluessel-Pruefung: Laenge {len(schluessel)}, beginnt mit 'db-': {schluessel.strip().startswith('db-')}, "
+      f"Leerzeichen/Zeilenumbruch am Rand: {schluessel != schluessel.strip()}, Leerzeichen innen: {' ' in schluessel.strip()}")
+schluessel = schluessel.strip()
+if not schluessel:
+    sys.exit("Kein Schluessel im Secret DATABENTO_API_KEY gefunden")
+client = db.Historical(schluessel)
 abfrage = dict(dataset="GLBX.MDP3", schema="ohlcv-1h", symbols=["GC.v.0"], stype_in="continuous",
                start=START, end=ENDE)
 kosten = client.metadata.get_cost(**abfrage)
