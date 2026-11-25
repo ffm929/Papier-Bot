@@ -1,4 +1,4 @@
-name: NAS100 IBS-Signal
+name: NAS100 + S&P500 IBS-Signal
 
 on:
   schedule:
@@ -37,8 +37,8 @@ jobs:
       - name: Journal speichern
         if: always()
         run: |
-          [ -f nas100_ibs_journal.csv ] || exit 0
+          ls *_ibs_journal.csv >/dev/null 2>&1 || exit 0
           git config user.name "papier-bot"
           git config user.email "papier-bot@users.noreply.github.com"
-          git add nas100_ibs_journal.csv
-          git diff --cached --quiet || (git commit -m "NAS100 IBS Journal $(date -u +%F)" && git pull --rebase && git push)
+          git add *_ibs_journal.csv
+          git diff --cached --quiet || (git commit -m "IBS Journal $(date -u +%F)" && git pull --rebase && git push)

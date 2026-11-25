@@ -1,5 +1,7 @@
 """
-NAS100 IBS-Signal (Schluss nahe Tagestief kaufen) -> Telegram + Papier-Journal
+NAS100 + S&P 500 IBS-Signal (Schluss nahe Tagestief kaufen) -> Telegram + Papier-Journal
+Seit 25.11.2026 auch S&P 500 (ES=F, Journal spx500_ibs_journal.csv): gleiche Regel, Test Yahoo ^GSPC
+2001-2014 Sharpe 0,70 / 2015-2026 Sharpe 1,03; Korrelation zu NAS100-IBS 0,54 -> halbe Groesse.
 
 Regel (identisch zum EA IBS_NAS100 / Backtest BlackBull 2020-2026: 186 Trades, 68 % Treffer, PF 1,85):
   Handelstag   = ab 18:00 New York (wie der CFD-Tag bei BlackBull)
@@ -24,12 +26,20 @@ import numpy as np
 import pandas as pd
 
 SYMBOL = "NQ=F"
+# Maerkte: (Yahoo-Symbol, Name, Journal, Groessen-Hinweis(atr) )
+MAERKTE = [
+    ("NQ=F", "NAS100", "nas100_ibs_journal.csv", lambda atr: f"NAS100 0,1 Lot kaufen (≈ {atr*0.1:.0f} $ je ATR)"),
+    ("ES=F", "S&P 500", "spx500_ibs_journal.csv", lambda atr: f"US500/SPX500 halb so viel Risiko wie NAS100: ca. 0,5 % des Kontos je ATR ({atr:.0f} Punkte)"),
+]
+NAME = "NAS100"
+HINWEIS = MAERKTE[0][3]
 IBS_IN, IBS_OUT, MAX_DAYS, STOP_ATR = 0.15, 0.70, 10, 5.0
 TZ = "America/New_York"
 JOURNAL = "nas100_ibs_journal.csv"
 
 
 def lade():
+    """laedt SYMBOL (wird je Markt gesetzt)"""
     import yfinance as yf
     df = yf.download(SYMBOL, period="60d", interval="5m", progress=False, auto_adjust=False)
     if isinstance(df.columns, pd.MultiIndex):
@@ -113,7 +123,7 @@ def journal(zeile):
         w.writerow(zeile)
 
 
-def main():
+def markt():
     jetzt_ny = pd.Timestamp(datetime.now(timezone.utc)).tz_convert(TZ)
     immer = os.environ.get("IMMER") == "1"
     minute = jetzt_ny.hour * 60 + jetzt_ny.minute
@@ -126,7 +136,7 @@ def main():
     df = lade()
     g, heute = tageskerzen(df, jetzt_ny)
     if len(g) < 20 or g.index[-1] != heute:
-        msg = f"NAS100 IBS: keine Kurse für heute ({heute}) – Feiertag oder Datenproblem."
+        msg = f"{NAME} IBS: keine Kurse für heute ({heute}) – Feiertag oder Datenproblem."
         print(msg)
         if immer:
             sende(msg)
@@ -145,16 +155,16 @@ def main():
             continue
         if a["art"] == "KAUFEN":
             stop = a["preis"] - STOP_ATR * a["atr"]
-            text = (f"🟢 NAS100 IBS: KAUFEN{vorl}\n"
+            text = (f"🟢 {NAME} IBS: KAUFEN{vorl}\n"
                     f"IBS {ibs[i]:.2f} (< {IBS_IN:.2f}) – Schluss nahe Tagestief\n"
                     f"Tag Hoch {g['h'].iloc[i]:.0f} / Tief {g['l'].iloc[i]:.0f}, Future {a['preis']:.0f}\n"
-                    f"Auf dem Demokonto: NAS100 0,1 Lot kaufen (≈ {a['atr']*0.1:.0f} $ je ATR)\n"
+                    f"Auf dem Demokonto (nicht Gold-Konto 536494!): {HINWEIS(a['atr'])}\n"
                     f"Notstop: {STOP_ATR:.0f} ATR = {STOP_ATR*a['atr']:.0f} Punkte unter Einstieg\n"
                     f"Verkauf, wenn ein Schluss über {g['h'].iloc[i]:.0f} (Future) liegt oder IBS > {IBS_OUT:.2f}, spätestens nach {MAX_DAYS} Tagen{hinweis}")
             journal(dict(datum=str(heute), aktion="KAUF", preis=round(a["preis"], 1), ibs=round(ibs[i], 3), grund=a["grund"], punkte="", tage=""))
         else:
             pkt = a["preis"] - a["einstieg"]
-            text = (f"🔴 NAS100 IBS: VERKAUFEN{vorl}\n"
+            text = (f"🔴 {NAME} IBS: VERKAUFEN{vorl}\n"
                     f"Grund: {a['grund']}\n"
                     f"Einstieg {a['einstieg']:.0f} → jetzt {a['preis']:.0f} = {pkt:+.0f} Punkte nach {a['tage']} Tagen (Future){hinweis}")
             journal(dict(datum=str(heute), aktion="VERKAUF", preis=round(a["preis"], 1), ibs=round(ibs[i], 3), grund=a["grund"], punkte=round(pkt, 1), tage=a["tage"]))
@@ -165,7 +175,18 @@ def main():
             st = f"Position offen seit {g.index[entry_i]} @ {g['c'].iloc[entry_i]:.0f} (Tag {i - entry_i}/{MAX_DAYS}), Verkauf bei Schluss > {g['h'].iloc[i]:.0f}"
         else:
             st = "keine Position"
-        sende(f"NAS100 IBS Status{vorl}: IBS heute {ibs[i]:.2f} (Kauf < {IBS_IN:.2f}) | {st}")
+        sende(f"{NAME} IBS Status{vorl}: IBS heute {ibs[i]:.2f} (Kauf < {IBS_IN:.2f}) | {st}")
+
+
+def main():
+    global SYMBOL, NAME, JOURNAL, HINWEIS
+    for sym, name, jour, hinw in MAERKTE:
+        SYMBOL, NAME, JOURNAL, HINWEIS = sym, name, jour, hinw
+        print(f"--- {name} ({sym}) ---")
+        try:
+            markt()
+        except Exception as e:      # ein Markt darf den anderen nicht blockieren
+            print(f"Fehler bei {name}: {e}")
 
 
 if __name__ == "__main__":
