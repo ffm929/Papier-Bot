@@ -2,7 +2,7 @@ name: Gold-Forschung
 
 # Jeden Samstag (Markt zu): Dukascopy-H1-Daten fuer Gold, EURUSD und Silber
 # aktualisieren, Gold-Bot-Regeln nachrechnen, Filter-Ideen blind testen,
-# Bericht nach forschung/bericht.md und per Telegram. Handelt nichts.
+# Bericht nach forschung/bericht.md (Claude wertet ihn samstags aus). Handelt nichts.
 on:
   schedule:
     - cron: "41 6 * * 6"
@@ -45,10 +45,7 @@ jobs:
             done
           done
           ls -la daten/duka | tail -5
-      - name: Forschung
-        env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Forschung (ohne Telegram, Auswertung macht Claude)
         run: python gold_forschung.py
       - name: Daten und Bericht speichern
         if: always()
