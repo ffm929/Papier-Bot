@@ -1,7 +1,7 @@
 """
 Gold-Forschung (woechentlich, GitHub Actions)
 
-1. Rechnet die Regeln des Gold-Bots (Gold_RVOL_Breakout v1.05 = Logik v1.03) auf allen
+1. Rechnet die Regeln des Gold-Bots (Gold_RVOL_Breakout v1.06: Teilverkauf 1/3 bei 2,5 ATR) auf allen
    Dukascopy-H1-Daten nach (daten/duka/xauusd_h1_*.csv, ab 2003).
 2. Listet die Signale der letzten 7 Tage (zum Abgleich mit den echten Trades auf Telegram/MQL5).
 3. Vergleicht die letzten 52 Wochen mit dem Langzeit-Schnitt.
@@ -19,6 +19,8 @@ import pandas as pd
 
 DATEN = "daten/duka"
 KOSTEN = 0.20  # $ je Trade
+TEIL_ATR = 2.5  # v1.06: Teilverkauf bei +2,5 ATR (v1.05: 1,5)
+TEIL = 1 / 3    # v1.06: Anteil 1/3 (v1.05: 1/2)
 
 
 def lade_bb(sym):
@@ -67,21 +69,21 @@ def bot_trades(d):
             continue
         e, a = o[i + 1], atr[i]
         r1 = 1.5 * a
-        sl, tp, pt = e - sig * r1, e + sig * 4 * a, e + sig * 1.5 * a
+        sl, tp, pt = e - sig * r1, e + sig * 4 * a, e + sig * TEIL_ATR * a
         t0, part, res, art = t[i + 1], False, None, ""
         for j in range(i + 1, n):
             if (t[j] - t0) / np.timedelta64(1, "h") >= 24:
                 rest = (o[j] - e) * sig / r1
-                res, art = ((0.5 + 0.5 * rest) if part else rest), "Zeitstopp"
+                res, art = ((TEIL * TEIL_ATR / 1.5 + (1 - TEIL) * rest) if part else rest), "Zeitstopp"
                 break
             stop = e if part else sl
             if (sig == 1 and l[j] <= stop) or (sig == -1 and h[j] >= stop):
-                res, art = (0.5, "Teil + Einstieg") if part else (-1.0, "Stop")
+                res, art = (TEIL * TEIL_ATR / 1.5, "Teil + Einstieg") if part else (-1.0, "Stop")
                 break
             if not part and ((sig == 1 and h[j] >= pt) or (sig == -1 and l[j] <= pt)):
                 part = True
             if (sig == 1 and h[j] >= tp) or (sig == -1 and l[j] <= tp):
-                res, art = (0.5 + 0.5 * 4 / 1.5, "Teil + Ziel") if part else (4 / 1.5, "Ziel")
+                res, art = (TEIL * TEIL_ATR / 1.5 + (1 - TEIL) * 4 / 1.5, "Teil + Ziel") if part else (4 / 1.5, "Ziel")
                 break
         offen = res is None
         if offen:
