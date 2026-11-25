@@ -5,7 +5,7 @@ import pandas as pd
 import yfinance as yf
 
 SYM = {"ndx": "^NDX", "nq_f": "NQ=F", "spx": "^GSPC", "gold_f": "GC=F", "silber_f": "SI=F", "oel_f": "CL=F",
-       "dax": "^GDAXI", "btc": "BTC-USD", "eurusd": "EURUSD=X", "usdjpy": "JPY=X", "us10y": "^TNX", "vix": "^VIX"}
+       "dax": "^GDAXI", "rut": "^RUT", "dji": "^DJI", "ftse": "^FTSE", "n225": "^N225", "stoxx50": "^STOXX50E", "rty_f": "RTY=F", "ym_f": "YM=F", "btc": "BTC-USD", "eurusd": "EURUSD=X", "usdjpy": "JPY=X", "us10y": "^TNX", "vix": "^VIX"}
 
 os.makedirs("daten/yahoo", exist_ok=True)
 for name, s in SYM.items():
