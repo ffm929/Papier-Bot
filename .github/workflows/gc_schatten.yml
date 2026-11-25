@@ -1,0 +1,36 @@
+name: Gold GC-Volumen Schattentest
+
+# Gold-Bot-Regeln mit echtem Gold-Future-Volumen (Yahoo GC=F) vorwaerts mitrechnen.
+# Handelt nichts, sendet nichts. Jeder Lauf holt die letzten 60 Tage nach, Verspaetungen schaden nicht.
+on:
+  schedule:
+    - cron: "23 1,7,13,19 * * 1-5"
+    - cron: "23 7 * * 6"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gc-schatten
+  cancel-in-progress: false
+
+jobs:
+  schatten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy
+      - run: python gc_schatten.py
+      - name: Journal speichern
+        if: always()
+        run: |
+          [ -f forschung/gc_schatten_journal.csv ] || exit 0
+          git config user.name "papier-bot"
+          git config user.email "papier-bot@users.noreply.github.com"
+          git add forschung/gc_schatten_journal.csv
+          git diff --cached --quiet || (git commit -m "GC-Schattentest $(date -u +%F-%H%M)" && git pull --rebase && git push)
