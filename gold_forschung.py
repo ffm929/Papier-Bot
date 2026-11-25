@@ -21,6 +21,17 @@ DATEN = "daten/duka"
 KOSTEN = 0.20  # $ je Trade
 
 
+def lade_bb(sym):
+    """BlackBull-MT5-Export (UTC), daten/blackbull/<sym>_h1.csv – dieselben Kurse und dasselbe Volumen wie der Live-Bot"""
+    p = f"daten/blackbull/{sym}_h1.csv"
+    if not os.path.exists(p):
+        return None
+    d = pd.read_csv(p)
+    d = d[d.volume > 0].reset_index(drop=True)
+    d["t"] = pd.to_datetime(d.timestamp, unit="ms", utc=True)
+    return d
+
+
 def lade(sym):
     fs = sorted(glob.glob(f"{DATEN}/{sym}_h1_*.csv"))
     if not fs:
@@ -117,10 +128,10 @@ def silber_ausbruch(T, s):
     return np.array(m)
 
 
-def vergleich(T, maske, name):
+def vergleich(T, maske, name, lab=("2003-19", "2020-heute")):
     rows = []
     ok = ~np.isnan(maske)
-    for lab, sel in (("2003-19", T.jahr <= 2019), ("2020-heute", T.jahr >= 2020)):
+    for lab, sel in ((lab[0], T.jahr <= 2019), (lab[1], T.jahr >= 2020)):
         s = sel.values & ok & ~T.offen.values
         R = T.R.values
         mit, ohne = R[s & (maske == 1)], R[s & (maske == 0)]
@@ -154,39 +165,54 @@ def main():
     def kurz(s):
         return f"{len(s)} Trades, Treffer {(s.R > 0).mean() * 100:.0f} %, Ø {s.R.mean():+.3f} R, Summe {s.R.sum():+.1f} R"
 
+    gb = lade_bb("xauusd")
+    TB = bot_trades(gb) if gb is not None else None
     zeilen = [f"# Gold-Forschung {jetzt:%d.%m.%Y}", "",
-              f"Daten bis {g.t.iloc[-1]:%d.%m.%Y %H:%M} UTC.", "",
+              f"Dukascopy-Daten bis {g.t.iloc[-1]:%d.%m.%Y %H:%M} UTC (automatischer Download seit 25.11.2026 gesperrt)."
+              + (f" BlackBull-Daten bis {gb.t.iloc[-1]:%d.%m.%Y %H:%M} UTC." if gb is not None else ""), "",
               "## Bot-Regeln nachgerechnet (Backtest, Kosten 0,20 $)",
-              f"- Gesamt seit {fertig.jahr.min()}: {kurz(fertig)}",
-              f"- Letzte 52 Wochen: {kurz(jahr)}" if len(jahr) else "- Letzte 52 Wochen: keine Trades", "",
-              "## Signale der letzten 7 Tage (Abgleich mit echten Trades)"]
+              f"- Dukascopy gesamt seit {fertig.jahr.min()}: {kurz(fertig)}",
+              f"- Dukascopy letzte 52 Wochen: {kurz(jahr)}" if len(jahr) else "- Dukascopy letzte 52 Wochen: keine Trades"]
+    if TB is not None:
+        fb = TB[~TB.offen]
+        jb = fb[fb.t >= jetzt - timedelta(days=364)]
+        zeilen += [f"- BlackBull (Live-Daten) seit {fb.t.min():%m/%Y}: {kurz(fb)}",
+                   f"- BlackBull letzte 52 Wochen: {kurz(jb)}" if len(jb) else "- BlackBull letzte 52 Wochen: keine Trades"]
+        woche = TB[TB.t >= jetzt - timedelta(days=7)]
+        quelle = "BlackBull"
+    else:
+        quelle = "Dukascopy"
+    zeilen += ["", f"## Signale der letzten 7 Tage ({quelle}, Abgleich mit echten Trades)"]
     if len(woche):
         for _, r in woche.iterrows():
             zeilen.append(f"- {r.t.tz_convert('Europe/Berlin'):%a %d.%m. %H:%M} {'LONG' if r.dir == 1 else 'SHORT'} "
                           f"@ {r.einstieg:.2f} → {r.art} {'' if r.offen else f'{r.R:+.2f} R'}"
-                          f"{'  (⚠ < 12 h nach letztem Signal)' if r.abstand < 12 else ''}")
+                          f"{'  (< 12 h nach letztem Signal)' if r.abstand < 12 else ''}")
     else:
-        zeilen.append("- keine")
+        zeilen.append("- keine (oder Daten zu alt)")
     zeilen += ["", "## Filter-Ideen (Auswahl 2003-19, Prüfung 2020-heute)"]
     zeilen.append(vergleich(T, (T.abstand.values < 12).astype(float), "Signal < 12 h nach dem letzten"))
-    eur = lade("eurusd")
-    m = stunden_bestaetigung(g, T, eur, True)
-    zeilen.append(vergleich(T, m, "Dollar fällt in der Signalstunde (EURUSD in Trade-Richtung)") if m is not None
-                  else "**Dollar-Bestätigung:** EURUSD-Daten fehlen noch")
-    xag = lade("xagusd")
-    m = stunden_bestaetigung(g, T, xag, True)
-    zeilen.append(vergleich(T, m, "Silber läuft in der Signalstunde mit") if m is not None
-                  else "**Silber-Bestätigung:** XAGUSD-Daten fehlen noch")
-    m = silber_ausbruch(T, xag)
-    if m is not None:
-        zeilen.append(vergleich(T, m, "Silber bricht in derselben Stunde aus (20-Kerzen-Spanne)"))
+    # Dollar/Silber: nur BlackBull-Daten (ab 2020) -> eigener Test auf BlackBull-Gold, Auswahl 2020-22, Pruefung 2023-heute
+    eur, xag = lade_bb("eurusd"), lade_bb("xagusd")
+    if TB is not None and eur is not None:
+        TT = TB[~TB.offen].reset_index(drop=True)
+        TT["jahr"] = TT.jahr.where(TT.jahr >= 2023, 2019)  # 2020-22 -> Auswahl, 2023+ -> Pruefung
+        zeilen.append("(Dollar/Silber auf BlackBull-Daten ab 2020)")
+        zeilen.append(vergleich(TT, stunden_bestaetigung(gb, TT, eur, True), "Dollar fällt in der Signalstunde (EURUSD in Trade-Richtung)", ("2020-22", "2023-heute")))
+        if xag is not None:
+            zeilen.append(vergleich(TT, stunden_bestaetigung(gb, TT, xag, True), "Silber läuft in der Signalstunde mit", ("2020-22", "2023-heute")))
+            zeilen.append(vergleich(TT, silber_ausbruch(TT, xag), "Silber bricht in derselben Stunde aus (20-Kerzen-Spanne)", ("2020-22", "2023-heute")))
+    else:
+        zeilen.append("**Dollar/Silber:** BlackBull-Daten fehlen (daten/blackbull/)")
+    if False:
+        m = None
     zeilen += ["", "Hinweis: t über ~2 in BEIDEN Zeiträumen und gleiche Richtung = Kandidat; sonst Zufall."]
     bericht = "\n".join(zeilen)
     os.makedirs("forschung", exist_ok=True)
     open("forschung/bericht.md", "w").write(bericht + "\n")
     T.to_csv("forschung/bot_trades_backtest.csv", index=False)
     print(bericht)
-    telegram(bericht.replace("**", "").replace("## ", "▶ ").replace("# ", "📊 "))
+    # telegram(bericht.replace("**", "").replace("## ", "▶ ").replace("# ", "📊 "))
 
 
 if __name__ == "__main__":
