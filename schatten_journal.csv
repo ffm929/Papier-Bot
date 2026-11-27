@@ -1,8 +1,8 @@
 strategie,richtung,einstieg_zeit,einstieg_kurs,ausstieg_zeit,ausstieg_kurs,pips,swap_naechte,ergebnis_eur,status
-Montag-Long,Long,2026-11-09 07:00 UTC,158.126,2026-11-09 22:00 UTC,157.892,-24.9,0,-14.28,geschlossen
-Montag-Long,Long,2026-11-16 07:00 UTC,159.55,2026-11-16 22:00 UTC,159.454,-11.1,0,-6.37,geschlossen
+Montag-Long,Long,2026-11-09 07:00 UTC,158.126,2026-11-09 22:00 UTC,157.892,-24.9,0,-14.25,geschlossen
+Montag-Long,Long,2026-11-16 07:00 UTC,159.55,2026-11-16 22:00 UTC,159.454,-11.1,0,-6.35,geschlossen
 Montag-Long,Long,2026-11-23 07:00 UTC,158.97,2026-11-23 22:00 UTC,159.01,2.5,0,1.43,geschlossen
-Momentum,Short,2026-11-09 07:00 UTC,158.126,2026-11-16 07:00 UTC,159.55,-143.9,7,-89.0,geschlossen
-Momentum,Long,2026-11-16 07:00 UTC,159.55,2026-11-23 07:00 UTC,158.97,-59.5,7,-31.32,geschlossen
-Momentum,Short,2026-11-23 07:00 UTC,158.97,2026-11-26 04:00 UTC,159.135,-18.0,5,-14.95,offen
-BTC-Momentum,Short,2026-11-13 22:00 UTC,68319.0,2026-11-26 04:00 UTC,60861.0,7417.9,12,663.21,offen
+Momentum,Short,2026-11-09 07:00 UTC,158.126,2026-11-16 07:00 UTC,159.55,-143.9,7,-88.84,geschlossen
+Momentum,Long,2026-11-16 07:00 UTC,159.55,2026-11-23 07:00 UTC,158.97,-59.5,7,-31.26,geschlossen
+Momentum,Short,2026-11-23 07:00 UTC,158.97,2026-11-27 04:00 UTC,159.202,-24.7,6,-19.68,offen
+BTC-Momentum,Short,2026-11-13 22:00 UTC,68319.0,2026-11-27 04:00 UTC,61387.0,6892.4,13,613.27,offen
