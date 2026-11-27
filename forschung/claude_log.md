@@ -35,3 +35,9 @@ Quelle: Chart Fanatics-Folge mit Imre Gams (Failed Auction, Micro-Range-Breakout
 Eigene Trade-Simulation (Basis leicht anders als bot_trades, Vergleich relativ). Kosten 0,20 $, konservative Füllung (Stop vor Ziel in derselben Kerze).
 - **Sniper = Limit x·ATR besser als Eröffnung nach dem Signal, gültig w Std.; Stop/Ziel „fest“ an den Preisen des Sofort-Einstiegs (kleineres Risiko → mehr R) oder „mit“ (gleicher Abstand).** Bester Bereich „fest, 0,5 ATR, 6 Std.“: Σ R Duka A +178 vs +104 / B +79 vs +67, GC A +219 vs +112 / B +98 vs +52, BB 20–22 +19 vs +23 / 23–26 +71 vs +40; ~13 % Signale verpasst, Trefferquote 34–39 % statt 43 %, Rückgänge in R größer (Duka B −28 vs −15, GC B −55 vs −41). Benachbarte Varianten (0,5/3 h, 0,75/6 h fest) ähnlich → Plateau, aber 18 Varianten getestet. **Kandidat in Beobachtung**, braucht EA-Umbau (Pending-Order) + Noman-OK + Demo-Test.
 - **Mehrere Positionen (jedes Signal, auch bei offener Position):** mehr Trades und Σ R, Rückgang wächst etwa mit (Duka A −20 → −36 R bei 2 Pos.). Rendite/Rückgang: Duka schlechter, BB besser, GC A schlechter / B besser → im Kern nur mehr Risiko. Nicht empfohlen bei 4.000 € / 2 %; wenn überhaupt, Risiko je Position halbieren.
+
+## 27.11.2026 – Engerer Stop / besseres CRV (forschung/enger_stop.py; NICHT wiederholen)
+- Stop 1,0 / 0,75 / 0,5 ATR (Ziel 4 ATR + Teil): Trefferquote 35/28/20 %, Serien bis 27–39 Verluste, t fällt überall (Duka A 2,98 → 1,65/1,22/0,19; GC B 1,41 → 0,81/0,76/0,64). 0,5 ATR ≈ wertlos. Gold-Rauschen in der Stunde ~1 ATR → enge Stops werden ausgestoppt.
+- Stop hinter der Volumen-Signalkerze: im Schnitt 1,9 ATR (Ausbruchskerzen sind groß) → weiter, nicht enger; schlechter als v1.06.
+- Limit 50 % der Signalkerze + Stop hinter Kerze (≈1,05 ATR): Ziel 4 ATR/3R/5R alle schlechter als v1.06 (GC A 3R sogar −58 R).
+- Fazit: 1,5 ATR bleibt. Einziger CRV-Gewinn mit Bestand ist der Sniper-Limit 0,5 ATR / 6 h mit festem Stop (siehe oben) – Kandidat, Demo nötig.
