@@ -30,3 +30,8 @@ Quelle: Chart Fanatics-Folge mit Imre Gams (Failed Auction, Micro-Range-Breakout
 - Tages-Struktur (2 Tage in Folge HH/HL/HC in Trade-Richtung): in allen 6 Abschnitten SCHLECHTER (t −1,0/−0,7/−0,1/−0,3/−2,0/−1,0); Balance-Tage eher besser → passt zum Muster „Ausbruch aus ruhigem Markt besser“ (ADX, Kompression, Sweep). Zu schwach als Filter.
 - Vortages-Value-Area (aus H1-Volumen grob nachgebaut): ~94 % der Signale schließen ohnehin außerhalb, Rest widersprüchlich → kein Filter.
 - Orderflow (Absorption, aggressive Orders) mit Tick-Volumen nicht testbar.
+
+## 27.11.2026 – Sniper-Einstieg & mehrere Positionen (forschung/sniper_multi.py)
+Eigene Trade-Simulation (Basis leicht anders als bot_trades, Vergleich relativ). Kosten 0,20 $, konservative Füllung (Stop vor Ziel in derselben Kerze).
+- **Sniper = Limit x·ATR besser als Eröffnung nach dem Signal, gültig w Std.; Stop/Ziel „fest“ an den Preisen des Sofort-Einstiegs (kleineres Risiko → mehr R) oder „mit“ (gleicher Abstand).** Bester Bereich „fest, 0,5 ATR, 6 Std.“: Σ R Duka A +178 vs +104 / B +79 vs +67, GC A +219 vs +112 / B +98 vs +52, BB 20–22 +19 vs +23 / 23–26 +71 vs +40; ~13 % Signale verpasst, Trefferquote 34–39 % statt 43 %, Rückgänge in R größer (Duka B −28 vs −15, GC B −55 vs −41). Benachbarte Varianten (0,5/3 h, 0,75/6 h fest) ähnlich → Plateau, aber 18 Varianten getestet. **Kandidat in Beobachtung**, braucht EA-Umbau (Pending-Order) + Noman-OK + Demo-Test.
+- **Mehrere Positionen (jedes Signal, auch bei offener Position):** mehr Trades und Σ R, Rückgang wächst etwa mit (Duka A −20 → −36 R bei 2 Pos.). Rendite/Rückgang: Duka schlechter, BB besser, GC A schlechter / B besser → im Kern nur mehr Risiko. Nicht empfohlen bei 4.000 € / 2 %; wenn überhaupt, Risiko je Position halbieren.
