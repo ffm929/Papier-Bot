@@ -48,3 +48,13 @@ CRV hier = Ø Gewinn / Ø Verlust je Trade (v1.06: 1,5–1,7 bei 41–46 % Treff
 - (B) Ruhe-Score (niedriger ADX-Drittel, Kompression-Drittel, Sweep Gegenseite, kein 2-Tage-Trend in Richtung; Grenzen aus Auswahlzeit). Score ≥ 1 (≈ 8 % heißeste Ausbrüche raus): t Duka 2,98→3,34 / 1,91→2,19, GC 2,74→3,13 / 1,41→1,59, BB 1,02→0,96 / 1,76→1,76; Treffer +1 Pkt., CRV ≈ gleich. Klein, 5/6 nicht schlechter, aber Bausteine wurden auf denselben Daten gefunden → nicht blind. Score ≥ 2/3 zu wenige Trades, uneinheitlich.
 - (C) Sniper 0,5 ATR/6 h + Score ≥ 1: bestes Gesamtbild (t Duka 4,02/2,39, GC 3,39/2,31, BB 0,80/2,39; CRV 2,0–2,5), Treffer aber 35–40 %.
 - Fazit: Mit Kurs + Tick-Volumen lässt sich Treffer und CRV nicht gleichzeitig deutlich heben. Nächster echter Hebel = neue Information (Orderflow/Delta aus Databento-Trades oder M1-Daten für Einstieg) – Kosten vorher prüfen, nur mit Nomans OK.
+
+## 28.11.2026 – Sniper: mehr Trades? (forschung/sniper_mehr_trades.py)
+Klarstellung: Sniper + Ruhe-Check hat schon ~48 (Duka) / ~51 (BlackBull) Trades pro Jahr (GC 116/J wegen GC-Volumen, nicht vergleichbar). Varianten (Trades/J Duka|BB, Ø R Duka|BB|GC, PF BB):
+- Basis 0,5 ATR/6 h + Check: 48|51, +0,254|+0,236|+0,167, PF 1,37
+- 0,5 ATR/12 h + Check: 50|52, +0,293|+0,281|+0,192, PF 1,45; t in allen 6 Abschnitten ≥ Basis; DD BB −18,7 (besser) → beste Variante
+- ohne Ruhe-Check: 53|57, +0,225|+0,224|+0,155, PF 1,35, DD größer (Duka −28, BB −23)
+- 0,25 ATR/6 h + Check: 52|55, +0,189|+0,187|+0,118, Treffer 40–43 %, PF 1,32
+- Hybrid Markt bei Sweep, sonst 0,5/6 h: 50|53, +0,236|+0,256|+0,161, PF 1,42, Serie 8–9
+- 0,4/8 h: 50|53, +0,248|+0,242|+0,153
+Empfehlung Spezifikation: Gültigkeit 12 h statt 6 h. Optional: Ruhe-Check weglassen (+6 Trades/J, Ø R bleibt > +0,15, DD größer).
