@@ -41,3 +41,10 @@ Eigene Trade-Simulation (Basis leicht anders als bot_trades, Vergleich relativ).
 - Stop hinter der Volumen-Signalkerze: im Schnitt 1,9 ATR (Ausbruchskerzen sind groß) → weiter, nicht enger; schlechter als v1.06.
 - Limit 50 % der Signalkerze + Stop hinter Kerze (≈1,05 ATR): Ziel 4 ATR/3R/5R alle schlechter als v1.06 (GC A 3R sogar −58 R).
 - Fazit: 1,5 ATR bleibt. Einziger CRV-Gewinn mit Bestand ist der Sniper-Limit 0,5 ATR / 6 h mit festem Stop (siehe oben) – Kandidat, Demo nötig.
+
+## 28.11.2026 – Treffer UND CRV erhöhen (forschung/beides_erhoehen.py)
+CRV hier = Ø Gewinn / Ø Verlust je Trade (v1.06: 1,5–1,7 bei 41–46 % Treffern).
+- (A) Frühausstieg „nach k Std. nie +m ATR → raus“ (k 2/3/4/6, m 0,5/1,0): CRV ↑ auf 1,7–2,1, Treffer ↓, Σ R gleich oder kleiner; k=4/m=0,5 senkt Rückgänge etwas (Duka A −18 → −13, BB 20–22 −18 → −13). Kein Doppelgewinn → nicht einbauen.
+- (B) Ruhe-Score (niedriger ADX-Drittel, Kompression-Drittel, Sweep Gegenseite, kein 2-Tage-Trend in Richtung; Grenzen aus Auswahlzeit). Score ≥ 1 (≈ 8 % heißeste Ausbrüche raus): t Duka 2,98→3,34 / 1,91→2,19, GC 2,74→3,13 / 1,41→1,59, BB 1,02→0,96 / 1,76→1,76; Treffer +1 Pkt., CRV ≈ gleich. Klein, 5/6 nicht schlechter, aber Bausteine wurden auf denselben Daten gefunden → nicht blind. Score ≥ 2/3 zu wenige Trades, uneinheitlich.
+- (C) Sniper 0,5 ATR/6 h + Score ≥ 1: bestes Gesamtbild (t Duka 4,02/2,39, GC 3,39/2,31, BB 0,80/2,39; CRV 2,0–2,5), Treffer aber 35–40 %.
+- Fazit: Mit Kurs + Tick-Volumen lässt sich Treffer und CRV nicht gleichzeitig deutlich heben. Nächster echter Hebel = neue Information (Orderflow/Delta aus Databento-Trades oder M1-Daten für Einstieg) – Kosten vorher prüfen, nur mit Nomans OK.
