@@ -23,3 +23,10 @@ Merkmale: FVG durch Signalkerze (Displacement), FVG mit/gegen Richtung in 5 Kerz
 RSI14, ADX14, Effizienz-Ratio 20, RVOL Vorkerze, Volumen-Aufbau 3 Kerzen, Alter des durchbrochenen Extrems, Equal Highs/Lows, Tagesvolatilität ATR5/ATR60, D1-Trend SMA200/SMA50, W1-Trend 10-Wochen-SMA, Equity-Kurven-Filter (letzte 10 Trades). → Kein Kandidat.
 - Beobachtung: **hoher ADX14 eher schlechter** in allen 6 Abschnitten (t −0,7/−0,6/0,0/−1,8/−3,1/−0,5; oberes Drittel Ø ~+0,05 R vs. unteres ~+0,17 R) – passt zu „Ausbruch aus ruhigem Markt besser“ (vgl. Kompression, Sweep). Dukascopy-t zu klein → nicht einbauen.
 - W1-Trend in Richtung 5/6 leicht positiv (t ≤ 1,5) – zu schwach. Equity-Kurven-Filter schadet eher.
+
+## 27.11.2026 – Ideen Imre Gams / Auction Market Theory (forschung/amt_tests.py; NICHT wiederholen)
+Quelle: Chart Fanatics-Folge mit Imre Gams (Failed Auction, Micro-Range-Breakout nach Akzeptanz, Tages-Struktur HH/HL/HC). Daten Duka 03–19/20–26, BB 20–22/23–26, GC 10–19/20–26.
+- Einstieg erst nach Akzeptanz (1/2/3 Std.-Schlüsse jenseits der Ausbruchslinie) bzw. erst beim gehaltenen Rücksetzer auf die Linie (6/12 h): auf Duka und GC in beiden Zeiträumen klar SCHLECHTER als Sofort-Einstieg (z. B. Duka A Σ +117 R → +46…+64 R; GC A +134 → +15…+43 R). Nur BB 23–26 bei 1–2 Std. besser (Zufall). → Sofort-Einstieg bleibt; für diesen Bot gilt „ersten Ausbruch kaufen“.
+- Tages-Struktur (2 Tage in Folge HH/HL/HC in Trade-Richtung): in allen 6 Abschnitten SCHLECHTER (t −1,0/−0,7/−0,1/−0,3/−2,0/−1,0); Balance-Tage eher besser → passt zum Muster „Ausbruch aus ruhigem Markt besser“ (ADX, Kompression, Sweep). Zu schwach als Filter.
+- Vortages-Value-Area (aus H1-Volumen grob nachgebaut): ~94 % der Signale schließen ohnehin außerhalb, Rest widersprüchlich → kein Filter.
+- Orderflow (Absorption, aggressive Orders) mit Tick-Volumen nicht testbar.
