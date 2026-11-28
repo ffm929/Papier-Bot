@@ -1,4 +1,4 @@
-# Gold-Forschung 25.11.2026
+# Gold-Forschung 28.11.2026
 
 Dukascopy-Daten bis 20.11.2026 21:00 UTC (automatischer Download seit 25.11.2026 gesperrt). BlackBull-Daten bis 25.11.2026 16:00 UTC.
 
@@ -9,9 +9,6 @@ Dukascopy-Daten bis 20.11.2026 21:00 UTC (automatischer Download seit 25.11.2026
 - BlackBull letzte 52 Wochen: 76 Trades, Treffer 45 %, Ø +0.298 R, Summe +22.7 R
 
 ## Signale der letzten 7 Tage (BlackBull, Abgleich mit echten Trades)
-- Wed 18.11. 20:00 SHORT @ 3722.55 → Stop -1.01 R
-- Thu 19.11. 21:00 SHORT @ 3659.94 → Teil + Ziel +2.33 R
-- Fri 20.11. 02:00 SHORT @ 3559.91 → Zeitstopp +0.05 R  (< 12 h nach letztem Signal)
 - Tue 24.11. 16:00 SHORT @ 3568.93 → Teil + Ziel +2.33 R
 - Wed 25.11. 14:00 SHORT @ 3476.60 → offen 
 
