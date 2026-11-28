@@ -1,6 +1,7 @@
 # Claude-Log Gold-Forschung
 
 ## Zur Entscheidung (Noman)
+- **IBS-Signal trifft das Zeitfenster nicht (Woche 23.–27.11.2026):** GitHub startet von den 9 geplanten Läufen pro Tag nur 2–3, und zwar 6–7 h zu spät (02:07–03:47 UTC = 21:07–22:47 New York). An KEINEM regulären Handelstag (Di 24., Mi 25., Fr 27. halber Tag) lag ein geplanter Lauf in 15:45–16:40 NY → alle mit „Ausserhalb des Zeitfensters“ = verpasst. Nur Mo 23. lief per Hand (16:19 NY). Laut Tageskerzen wäre Di/Mi kein Kauf gewesen (IBS NQ 0,27/0,75, S&P 0,73/0,98), es fehlt also noch kein Trade – aber so sammelt der Schattentest keine Daten. Mehr Startzeiten helfen offenbar nicht. Möglichkeiten (nichts geändert): (1) externer Wecker (z. B. cron-job.org) startet den Workflow per API pünktlich – Achtung: manueller Start schickt wegen IMMER=1 jedes Mal Status-Telegram, bräuchte eigene Kennung; (2) Skript auf dem VPS per Windows-Aufgabenplanung; (3) für den reinen Schattentest: Papier-Journal nachträglich aus Tagesschlusskursen führen (etwas optimistischer als 15:45-Kurs). Für Echtgeld später wäre (1) oder (2) nötig.
 - **Teilverkauf kostet Rendite (25.11.2026):** BlackBull-Daten 2020–2026: v1.01 (kein Teilverkauf, keine Filter) 598 Trades, 37 % Treffer, Ø +0,122 R, +73 R (t 1,97) – v1.05 live 449 Trades, 51 % Treffer, Ø +0,059 R, +26,5 R (t 1,14). Dukascopy 2003–2026: v1.01 +206 R vs. v1.03 +166 R. EA nicht geändert.
 
 ## 25.11.2026
@@ -62,3 +63,19 @@ Empfehlung Spezifikation: Gültigkeit 12 h statt 6 h. Optional: Ruhe-Check wegla
 ## 28.11.2026 – Sniper Papier-Vorwärtstest gestartet (Noman: „Ja“)
 Sniper final (Spec backtests/gold-sniper-spec.md, EA ea/Gold_RVOL_Sniper_v1.00.mq5) läuft NICHT auf einem Konto (nur ein VPS, belegt durch Live-v1.06). Stattdessen: `python3 forschung/sniper_forward.py` auf jedem neuen BlackBull-Export → forschung/sniper_forward.md (Signale ab 28.11.2026, Sniper vs. v1.06 im selben Zeitraum). Freigabe-Regel: ≥ 30 abgeschlossene Sniper-Trades, Ø R > 0, nicht deutlich schlechter als v1.06 → dann „Zur Entscheidung“ (2. VPS mit Demo oder kleines Risiko live).
 Forschungs-Skripte nutzen jetzt forschung/gold_ausstieg.py (vorher Pfad außerhalb des Repos).
+
+## 28.11.2026 – Wochenlauf (Samstag)
+- **Datenstand:** Dukascopy bis 20.11.2026 (403, bekannt). BlackBull-Export bis 25.11.2026 16:00 UTC (3 Tage alt, ok). Yahoo-Tageskerzen bis 25.11.2026 (Samstags-Lauf „Daten Yahoo“ 06:17 UTC bis 08:15 UTC noch nicht gestartet – GitHub-Verspätung). Kein Ordner daten/live/.
+- **Workflows:** Gold-Forschung letzter Lauf 25.11. (manuell) ok, heutiger geplanter Lauf noch nicht gestartet → forschung/bericht.md Stand 25.11. Daten Yahoo 25.11. ok (3×). hl_btc: tägliche Läufe 21.–27.11. alle erfolgreich (meist 5–6 h verspätet), BTC SHORT seit 13.11., Stop 75.755 $, Buchgewinn +31 $, Konto 159,60 $. nas100_ibs: alle Läufe „success“, keine „Fehler bei …“, aber kein geplanter Lauf im Zeitfenster (siehe „Zur Entscheidung“).
+- **Bericht 52 Wochen vs. Langzeit:** Dukascopy 73 Tr., 44 %, Ø +0,278 R (gesamt seit 2003 Ø +0,129 R); BlackBull 76 Tr., 45 %, Ø +0,298 R (seit 2020 Ø +0,133 R) → letztes Jahr gut doppelt so stark wie der Schnitt, keine Auffälligkeit nach unten. Letzte Signale 18.–25.11. alle SHORT (Gold unter SMA200), 24.11. +2,33 R.
+- **IBS-Schattentest:** 0 abgeschlossene Trades (NAS 0, S&P 0; Journale noch leer – der 23.11.-Testeintrag wurde gelöscht), keine offene Position. Regel ≥ 20 Trades / PF > 1,2 nach Kosten: noch nicht prüfbar.
+- **Sniper-Vorwärtstest:** 0/30 Trades (kein BlackBull-Export nach dem Start am 28.11. → Skript nicht neu gelaufen). v1.06 im selben Zeitraum: 0.
+- **Trade-Analyse:** (a) Kein Kontoverlauf in daten/live/; Bot erst seit 25.11. live → Export-Bitte ab ~25.12.2026 fällig. Letztes BlackBull-Signal vor Live-Start (25.11. 14:00 SHORT) – Live-Trades danach ohne neuere Kursdaten nicht abgleichbar. (b) MAE/MFE erst am ersten Samstag im Dezember (05.12.).
+- **Idee der Woche (c, Portfolio-Steuerung): Zins-Regime für IBS** (forschung/ibs_zinsregime.py). Logik: bei steigenden Zinsen (2022) sind Rücksetzer eher Trend als Übertreibung → IBS schwächer? Yahoo ^NDX/^GSPC/^TNX (TNX vom Vortag), Kosten 0,05 ATR, A 2001–14 / B 2015–26, **3 Varianten**:
+  | Regime | NDX A (mit/ohne, t) | NDX B | S&P A | S&P B |
+  |---|---|---|---|---|
+  | TNX > SMA200 | +0,25/+0,16, t +1,1 | +0,18/+0,32, t −1,2 | +0,22/+0,14, t +0,8 | +0,19/+0,31, t −1,0 |
+  | TNX 20 T oberes Drittel | +0,30/+0,15, t +1,6 | +0,19/+0,27, t −0,7 | +0,27/+0,13, t +1,4 | +0,15/+0,29, t −1,1 |
+  | Zins-Schock +0,2 Pkt/5 T | t +1,0 (29 Tr.) | t +0,5 | t −0,4 | t +0,4 |
+  Halbe Größe im Regime: Sharpe NDX A 1,26 → 1,09–1,21, B 1,29 → 1,27–1,30; S&P A 1,01 → 0,86–1,01, B 1,10 → 1,07–1,14.
+  **Fazit: verworfen.** Vorzeichen kippt zwischen A und B (vor 2015 war IBS bei steigenden Zinsen sogar besser, danach schlechter), nirgends |t| > 2. Seit 2015 leicht schwächer bei steigenden Zinsen – Zufall nicht auszuschließen, nur Beobachtung. IBS ohne Zinssteuerung lassen.
