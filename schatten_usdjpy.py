@@ -33,6 +33,9 @@ BTC_SWAP_LONG_PCT = float(os.environ.get("BTC_SWAP_LONG_PCT", "-15.4"))
 BTC_SWAP_SHORT_PCT = float(os.environ.get("BTC_SWAP_SHORT_PCT", "-6.6"))
 BTC_STOP_ATR = float(os.environ.get("BTC_STOP_ATR", "3"))      # Notfall-Stop in ATR (0 = aus)
 BTC_ATR_TAGE = 14
+# BTC laeuft seit 21.11.2026 mit Echtgeld ueber hl_btc_bot.py (eigene Telegram-Meldung).
+# 28.11.2026: BTC aus der Schatten-Meldung genommen; Journal rechnet BTC weiter mit (Vergleich). "1" = wieder anzeigen.
+BTC_IN_MELDUNG = os.environ.get("SCHATTEN_BTC", "0") == "1"
 JOURNAL = "schatten_journal.csv"
 
 
@@ -278,7 +281,7 @@ def main(now=None):
     montag_heute = (tag_ny == 0 or immer) and m_rows and m_rows[-1]["ausstieg_zeit"][:10] == now.strftime("%Y-%m-%d")
     st = binfo["gestoppt"]
     fenster = pd.Timedelta(hours=74 if tag_ny == 0 else 26)       # Montag deckt das Wochenende ab
-    btc_stop_neu = st is not None and now - st[0] <= fenster
+    btc_stop_neu = BTC_IN_MELDUNG and st is not None and now - st[0] <= fenster
     if not (montag_heute or tag_ny == 4 or immer or btc_stop_neu):
         print("Kein Versandtag. Journal aktualisiert:", len(j), "Zeilen")
         return
@@ -330,8 +333,10 @@ def main(now=None):
               f"• USD/JPY Montag-Long: {de_zahl(r['einstieg_kurs'], 3)} → {de_zahl(r['ausstieg_kurs'], 3)}"
               f" = {r['pips']:+.1f} Pips / {de_eur(r['ergebnis_eur'])}".replace(".", ","), ""]
 
-    t += ["👉 WAS DU JETZT TUN MUSST (BTC von Hand)"] + tun + [""]
-    offen = [x for x in (offen_text(j, "Momentum", mo_aus), offen_text(j, "BTC-Momentum", btc_aus)) if x]
+    if BTC_IN_MELDUNG:
+        t += ["👉 WAS DU JETZT TUN MUSST (BTC von Hand)"] + tun + [""]
+    offen = [x for x in (offen_text(j, "Momentum", mo_aus),
+                         offen_text(j, "BTC-Momentum", btc_aus) if BTC_IN_MELDUNG else None) if x]
     t.append("📌 OFFENE POSITIONEN")
     t += offen if offen else ["• keine"]
     t += ["", "📅 ALS NÄCHSTES",
@@ -339,7 +344,9 @@ def main(now=None):
     if pos == 0 and plan:                                     # noch nichts offen, aber Einstieg geplant
         t.append(f"• USD/JPY Momentum: {mo_aus}")
     t += ["", "📊 FESTE ERGEBNISSE (nur abgeschlossene Trades)",
-          fest_text(j, "Montag-Long"), fest_text(j, "Momentum"), fest_text(j, "BTC-Momentum")]
+          fest_text(j, "Montag-Long"), fest_text(j, "Momentum")]
+    if BTC_IN_MELDUNG:
+        t.append(fest_text(j, "BTC-Momentum"))
     sende("\n".join(t))
 
 
