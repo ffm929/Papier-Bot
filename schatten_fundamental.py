@@ -279,6 +279,43 @@ def auswerten(paar, cfg, h, now, zinsen, gesperrt, eur_kurs):
 
 FREIGABE_TRADES, FREIGABE_PF = 20, 1.2   # am 10.11.2026 vorab festgelegt
 
+# Waehrungs-Limit (ab 28.11.2026): hoechstens 1 offene Position je Waehrung und Richtung
+# (z. B. nur ein AUD-Long: AUDJPY Long, AUDNZD Long und EURAUD Short sind alle AUD-Long).
+# Backtest BlackBull-Kurse 06/2020–11/2026, 9 Paare (ohne SEK/NOK), 0,1 Lot:
+#   alle Signale 77 Tr., -394 EUR, PF 0,93, max. Rueckgang -2.183 EUR (2020–23 -489 / 2024–26 +96)
+#   max. 1 je Waehrung 59 Tr., +1.099 EUR, PF 1,33, max. Rueckgang -1.030 EUR (2020–23 +340 / 2024–26 +759)
+# Gilt fuer Einstiege ab FILTER_START; aeltere Schatten-Trades bleiben unveraendert.
+FILTER_START = pd.Timestamp("2026-11-28", tz="UTC")
+MAX_JE_WAEHRUNG = 1
+
+
+def exposure(paar, richtung):
+    s = 1 if richtung in (1, "Long") else -1
+    return {paar[:3]: s, paar[3:]: -s}
+
+
+def konflikt(paar, richtung, offene):
+    """Waehrung, die schon MAX_JE_WAEHRUNG-mal in dieselbe Richtung belegt ist (sonst None)."""
+    for cur, sg in exposure(paar, richtung).items():
+        if sum(1 for p, r in offene if exposure(p, r).get(cur) == sg) >= MAX_JE_WAEHRUNG:
+            return cur
+    return None
+
+
+def waehrungs_filter(rows):
+    """Entfernt Trades ab FILTER_START, deren Waehrung beim Einstieg schon belegt war. -> (behalten, entfernt)"""
+    zeit = lambda x: pd.Timestamp(x.replace(" UTC", ""), tz="UTC")
+    behalten, entfernt = [], []
+    for r in sorted(rows, key=lambda r: zeit(r["einstieg_zeit"])):
+        te = zeit(r["einstieg_zeit"])
+        offene = [(o["paar"], o["richtung"]) for o in behalten
+                  if o["status"] == "offen" or zeit(o["ausstieg_zeit"]) > te]
+        if te >= FILTER_START and konflikt(r["paar"], r["richtung"], offene):
+            entfernt.append(r)
+        else:
+            behalten.append(r)
+    return behalten, entfernt
+
 
 def freigabe_check(g):
     """Fortschritt Richtung Echtgeld-Freigabe (nur geschlossene Schatten-Trades)."""
@@ -335,6 +372,29 @@ def main():
             continue
         alle += rows
         infos.append((paar, pos, plan, info))
+    # Waehrungs-Limit anwenden (Journal, offene Positionen, Plan fuer morgen)
+    alle, entfernt = waehrungs_filter(alle)
+    weg = {(r["paar"], r["einstieg_zeit"]) for r in entfernt if r["status"] == "offen"}
+    offen_paare = {r["paar"] for r in alle if r["status"] == "offen"}
+    neu_infos = []
+    for p, pos, plan, i in infos:
+        if pos != 0 and p not in offen_paare:          # virtuelle Position (wegen Limit nicht genommen)
+            if plan is not None and plan[0] == "zu":
+                plan = None
+            pos = 0 if any(w[0] == p for w in weg) else pos
+        neu_infos.append((p, pos, plan, i))
+    infos = neu_infos
+    belegt = [(r["paar"], r["richtung"]) for r in alle if r["status"] == "offen"]
+    for k, (p, pos, plan, i) in enumerate(infos):
+        if plan is not None and plan[0] == "zu":
+            belegt = [b for b in belegt if b[0] != p]   # wird morgen geschlossen -> Waehrung wieder frei
+    for k, (p, pos, plan, i) in enumerate(infos):
+        if plan is not None and plan[0] == "auf":
+            cur = konflikt(p, plan[1], belegt)
+            if cur:
+                infos[k] = (p, pos, ("limit", plan[1], cur), i)
+            else:
+                belegt.append((p, plan[1]))
     cols = ["paar", "richtung", "einstieg_zeit", "einstieg_kurs", "ausstieg_zeit", "ausstieg_kurs",
             "pips", "swap_naechte", "ergebnis_eur", "status"]
     j = pd.DataFrame(alle, columns=cols)
@@ -349,8 +409,11 @@ def main():
     teile = [f"🧭 Schatten-Test MR + Zinsfilter (kein Echtgeld) – Start {START.date()}"]
     if aktionen:
         teile.append("\nMorgen 8 Uhr:")
-        for p, pos, (art, x), i in aktionen:
-            if art == "auf":
+        for p, pos, pl, i in aktionen:
+            art, x = pl[0], pl[1]
+            if art == "limit":
+                teile.append(f"⛔ {p}: {RICHT[x]}-Signal übersprungen ({pl[2]} schon in dieser Richtung belegt)")
+            elif art == "auf":
                 teile.append(f"➡️ {p}: {RICHT[x]} eröffnen (Z {i['z']:+.2f}, {i['grund']})")
             elif art == "zu":
                 teile.append(f"⚪ {p}: {RICHT[pos]} schließen ({x})")
