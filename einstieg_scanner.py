@@ -266,9 +266,18 @@ def pf_txt(p):
     return "–" if p is None else ("kein Verlust bisher" if p >= 99 else f"{p:.2f}")
 
 
-def message(st, data, events, day, src, n_universe):
+def zu_spaet(day, now_utc):
+    """True, wenn die Meldung nach 23 Uhr (Berlin) am Signaltag kommt – dann ist kein Einstieg zum Schluss mehr moeglich."""
+    frist = datetime.combine(pd.Timestamp(day).date(), datetime.min.time().replace(hour=23), ZoneInfo("Europe/Berlin"))
+    return now_utc > frist
+
+
+def message(st, data, events, day, src, n_universe, now_utc=None):
     L = [f"🎯 *Einstiegs-Scanner S&P 500* (Schattenmodus) – Start {st['start']}",
          f"Handelstag {pd.Timestamp(day):%d.%m.%Y} · {len(data)} Aktien geprüft ({src})", ""]
+    if now_utc is not None and zu_spaet(day, now_utc):
+        L[-1:] = [f"⚠️ *Verspätet* (Meldung {now_utc.astimezone(ZoneInfo('Europe/Berlin')):%d.%m. %H:%M} Uhr): "
+                  "Einstieg zum Schlusskurs nicht mehr möglich – Kaufsignale nicht nachkaufen.", ""]
     if events["entry"] or events["exit"]:
         L.append("Signale (Knock-out bei Trade Republic bis 23 Uhr handelbar):")
         L += events["exit"] + events["entry"]
@@ -403,7 +412,7 @@ def run(now, loader=load_all, lister=sp500_list):
         st["last_day"] = d
     json.dump(st, open(STATE, "w"), indent=1)
     write_journal(st["trades"])
-    text = message(st, data, events, new_days[-1], src, len(universe))
+    text = message(st, data, events, new_days[-1], src, len(universe), now)
     print(text)
     telegram(text)
     return text
