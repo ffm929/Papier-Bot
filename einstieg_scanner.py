@@ -43,6 +43,11 @@ FREIGABE_TRADES, FREIGABE_PF = 20, 1.2
 # Empfehlung je Signal: Hebel 10 nur bei ruhigen Aktien (ATR14 <= 2 % vom Kurs), sonst Hebel 5.
 # Einsatz = maximaler Verlust (Knock-out = Totalverlust). Aenderbar ueber die Repo-Variable EINSATZ_EUR.
 ATR_MAX_HEBEL10 = 0.02
+# Datenpruefung (28.11.2026, Anlass TECH 25.11.: Schwankung 0,2 %/Tag, IBS 0,00 -> eingefrorene Yahoo-Kerzen):
+# Aktie wird an diesem Tag uebersprungen, wenn die Signalkerze keine Spanne hat, die Schwankung (ATR14) unter
+# 0,5 % vom Kurs liegt oder in den letzten 14 Tagen mehr als 1 Kerze ohne Spanne / mehr als 2 unveraenderte
+# Schlusskurse vorkommen. Normale S&P-500-Aktien liegen bei ~1-4 %/Tag.
+MIN_ATR_P, MAX_ZERO_RANGE, MAX_STALE = 0.005, 1, 2
 try:
     EINSATZ_EUR = float(os.environ.get("EINSATZ_EUR") or 100)
 except ValueError:
@@ -128,6 +133,19 @@ def indicators(d):
                 pos={dt: k for k, dt in enumerate(d.index.strftime("%Y-%m-%d"))}, idx=d.index)
 
 
+def daten_ok(x, i):
+    """False bei unplausiblen Kursdaten (eingefrorene/leere Kerzen) an Tag i."""
+    if i < 15:
+        return False
+    c = x["c"][i]
+    atr = x["atr"][i]
+    if not (np.isfinite(atr) and c > 0) or atr / c < MIN_ATR_P or x["h"][i] <= x["l"][i]:
+        return False
+    zero = int((x["h"][i - 13:i + 1] - x["l"][i - 13:i + 1] <= 0).sum())
+    stale = int((np.diff(x["c"][i - 14:i + 1]) == 0).sum())
+    return zero <= MAX_ZERO_RANGE and stale <= MAX_STALE
+
+
 # ---------------------------------------------------------------- Kern: ein Handelstag fuer alle Aktien
 def ko_result(x, e, i, nights, lev, spread):
     knocked = bool((x["l"][e + 1:i + 1] <= x["c"][e] * (1 - 1 / lev)).any())
@@ -185,6 +203,10 @@ def process_day(st, data, day, events, live=True, allowed=None):
         if allowed is not None and t not in allowed:
             continue
         if x["ibs"][i] < 0.2 and x["c"][i] > x["sma200"][i]:
+            if not daten_ok(x, i):
+                if live:
+                    events.setdefault("datenfehler", []).append(t)
+                continue
             cands.append((float(x["c"][i] / x["sma200"][i] - 1), t, i))
     cands.sort(key=lambda z: -z[0])
     free = min(MAX_NEW, MAX_OPEN - len(st["taken"]))
@@ -254,6 +276,8 @@ def message(st, data, events, day, src, n_universe):
         L.append("Heute kein neues Signal.")
     if events["skipped"]:
         L.append(f"({events['skipped']} weitere Rücksetzer nicht genommen – Rangliste/Limit 5 offene)")
+    if events.get("datenfehler"):
+        L.append(f"⚠️ Wegen unplausibler Kursdaten übersprungen: {', '.join(events['datenfehler'])}")
     if len(data) < 0.9 * n_universe:
         L.append(f"⚠️ Nur {len(data)} von {n_universe} Aktien geladen.")
     L += ["", f"Offen ({len(st['taken'])}/{MAX_OPEN}):" + (" keine" if not st["taken"] else "")]
