@@ -153,7 +153,58 @@ def ko_result(x, e, i, nights, lev, spread):
     return knocked, ko
 
 
-def process_day(st, data, day, events, live=True, allowed=None):
+# ---------------------------------------------------------------- Quartalszahlen-Sperre
+# Kein neuer Einstieg, wenn die Firma zwischen Signaltag und Signaltag + QZ_TAGE Kalendertagen Zahlen meldet
+# (10 Handelstage Haltedauer ~ 14 Kalendertage). Ein Kurssprung nach den Zahlen kann den Knock-out sofort
+# ausloesen. Termin unbekannt -> Einstieg erlaubt (mit Hinweis). Gilt nur live, nicht im Selbsttest.
+QZ_TAGE = 14
+
+
+def zahlen_termine(t):
+    """Liste kommender/aktueller Quartalszahlen-Termine (date) von Yahoo; None, wenn nicht ermittelbar."""
+    import yfinance as yf
+    tk = yf.Ticker(t)
+    out = set()
+    try:
+        cal = tk.calendar
+        ed = cal.get("Earnings Date") if isinstance(cal, dict) else None
+        if ed is None and hasattr(cal, "loc"):
+            ed = list(cal.loc["Earnings Date"]) if "Earnings Date" in cal.index else None
+        for e in (ed if isinstance(ed, (list, tuple)) else [ed] if ed is not None else []):
+            out.add(pd.Timestamp(e).date())
+    except Exception as e:
+        print(f"Quartalszahlen {t} (calendar) nicht geladen:", e, flush=True)
+    if not out:
+        try:
+            df = tk.get_earnings_dates(limit=8)
+            if df is not None and len(df):
+                out |= {pd.Timestamp(d).date() for d in df.index}
+        except Exception as e:
+            print(f"Quartalszahlen {t} (earnings_dates) nicht geladen:", e, flush=True)
+    return sorted(out) or None
+
+
+def make_quartal_check(lookup=zahlen_termine):
+    cache, unbekannt = {}, set()
+
+    def check(t, day):
+        if t not in cache:
+            try:
+                cache[t] = lookup(t)
+            except Exception as e:
+                print(f"Quartalszahlen {t}:", e, flush=True)
+                cache[t] = None
+        if cache[t] is None:
+            unbekannt.add(t)
+            return None
+        d0 = pd.Timestamp(day).date()
+        hit = [e for e in cache[t] if 0 <= (e - d0).days <= QZ_TAGE]
+        return hit[0] if hit else None
+    check.unbekannt = unbekannt
+    return check
+
+
+def process_day(st, data, day, events, live=True, allowed=None, quartal=None):
     exited, cands = set(), []
     # 1) Ausstiege (virtuell und genommen)
     for t, x in data.items():
@@ -210,10 +261,18 @@ def process_day(st, data, day, events, live=True, allowed=None):
             cands.append((float(x["c"][i] / x["sma200"][i] - 1), t, i))
     cands.sort(key=lambda z: -z[0])
     free = min(MAX_NEW, MAX_OPEN - len(st["taken"]))
-    for k, (trend, t, i) in enumerate(cands):
+    n_taken, n_qz = 0, 0
+    for trend, t, i in cands:
         st["virt"][t] = day
         x = data[t]
-        if k < free and st["take"]:
+        if n_taken < free and st["take"]:
+            qz = quartal(t, day) if quartal else None
+            if qz:
+                n_qz += 1
+                if live:
+                    events.setdefault("quartal", []).append(f"{t} ({qz:%d.%m.})")
+                continue
+            n_taken += 1
             c = float(x["c"][i])
             atr_p = float(x["atr"][i] / c) if np.isfinite(x["atr"][i]) else 1.0
             hb = 10 if atr_p <= ATR_MAX_HEBEL10 else 5
@@ -227,9 +286,10 @@ def process_day(st, data, day, events, live=True, allowed=None):
                     f"   Einsatz: *{EINSATZ_EUR:,.0f} €* (= maximaler Verlust)\n"
                     f"   Ausstieg: Schluss über Vortageshoch, spätestens nach {MAX_DAYS} Tagen\n"
                     f"   Info: Schwankung {atr_p * 100:.1f} %/Tag · IBS {x['ibs'][i]:.2f} · Trend +{trend * 100:.0f} % über SMA200"
-                    f" · Alternative Hebel {other}: KO um {c * (1 - 1 / other):,.2f} $")
+                    f" · Alternative Hebel {other}: KO um {c * (1 - 1 / other):,.2f} $"
+                    + (" · ⚠️ Termin Quartalszahlen unbekannt – selbst prüfen" if quartal and t in getattr(quartal, "unbekannt", ()) else ""))
     if live:
-        events["skipped"] += max(0, len(cands) - max(free, 0))
+        events["skipped"] += max(0, len(cands) - n_taken - n_qz)
 
 
 def all_days(data):
@@ -285,6 +345,8 @@ def message(st, data, events, day, src, n_universe, now_utc=None):
         L.append("Heute kein neues Signal.")
     if events["skipped"]:
         L.append(f"({events['skipped']} weitere Rücksetzer nicht genommen – Rangliste/Limit 5 offene)")
+    if events.get("quartal"):
+        L.append(f"📅 Wegen Quartalszahlen ausgelassen: {', '.join(events['quartal'])}")
     if events.get("datenfehler"):
         L.append(f"⚠️ Übersprungen (Kursdaten unplausibel oder Übernahmekandidat): {', '.join(events['datenfehler'])}")
     if len(data) < 0.9 * n_universe:
@@ -365,7 +427,7 @@ def warmup(st, data, until_day, allowed=None):
     st["last_day"] = until_day
 
 
-def run(now, loader=load_all, lister=sp500_list):
+def run(now, loader=load_all, lister=sp500_list, quartal_lookup=zahlen_termine):
     old = json.load(open(STATE)) if os.path.exists(STATE) else None
     tick, src, fresh = lister(old)
     allowed = set(tick)
@@ -407,8 +469,9 @@ def run(now, loader=load_all, lister=sp500_list):
         print("Kein neuer fertiger Handelstag.")
         return None
     events = dict(entry=[], exit=[], skipped=0)
+    qcheck = make_quartal_check(quartal_lookup) if quartal_lookup else None
     for d in new_days:
-        process_day(st, data, d, events, allowed=allowed)
+        process_day(st, data, d, events, allowed=allowed, quartal=qcheck)
         st["last_day"] = d
     json.dump(st, open(STATE, "w"), indent=1)
     write_journal(st["trades"])
@@ -419,6 +482,10 @@ def run(now, loader=load_all, lister=sp500_list):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "quartalszahlen":  # Test: python einstieg_scanner.py quartalszahlen AAPL MSFT
+        for t in sys.argv[2:]:
+            print(t, zahlen_termine(t))
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "selbsttest":
         return selbsttest()
     run(datetime.now(timezone.utc))
