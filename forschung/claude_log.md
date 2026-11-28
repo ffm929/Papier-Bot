@@ -58,3 +58,7 @@ Klarstellung: Sniper + Ruhe-Check hat schon ~48 (Duka) / ~51 (BlackBull) Trades 
 - Hybrid Markt bei Sweep, sonst 0,5/6 h: 50|53, +0,236|+0,256|+0,161, PF 1,42, Serie 8–9
 - 0,4/8 h: 50|53, +0,248|+0,242|+0,153
 Empfehlung Spezifikation: Gültigkeit 12 h statt 6 h. Optional: Ruhe-Check weglassen (+6 Trades/J, Ø R bleibt > +0,15, DD größer).
+
+## 28.11.2026 – Sniper Papier-Vorwärtstest gestartet (Noman: „Ja“)
+Sniper final (Spec backtests/gold-sniper-spec.md, EA ea/Gold_RVOL_Sniper_v1.00.mq5) läuft NICHT auf einem Konto (nur ein VPS, belegt durch Live-v1.06). Stattdessen: `python3 forschung/sniper_forward.py` auf jedem neuen BlackBull-Export → forschung/sniper_forward.md (Signale ab 28.11.2026, Sniper vs. v1.06 im selben Zeitraum). Freigabe-Regel: ≥ 30 abgeschlossene Sniper-Trades, Ø R > 0, nicht deutlich schlechter als v1.06 → dann „Zur Entscheidung“ (2. VPS mit Demo oder kleines Risiko live).
+Forschungs-Skripte nutzen jetzt forschung/gold_ausstieg.py (vorher Pfad außerhalb des Repos).
