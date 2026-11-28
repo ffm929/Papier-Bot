@@ -277,7 +277,7 @@ def message(st, data, events, day, src, n_universe):
     if events["skipped"]:
         L.append(f"({events['skipped']} weitere Rücksetzer nicht genommen – Rangliste/Limit 5 offene)")
     if events.get("datenfehler"):
-        L.append(f"⚠️ Wegen unplausibler Kursdaten übersprungen: {', '.join(events['datenfehler'])}")
+        L.append(f"⚠️ Übersprungen (Kursdaten unplausibel oder Übernahmekandidat): {', '.join(events['datenfehler'])}")
     if len(data) < 0.9 * n_universe:
         L.append(f"⚠️ Nur {len(data)} von {n_universe} Aktien geladen.")
     L += ["", f"Offen ({len(st['taken'])}/{MAX_OPEN}):" + (" keine" if not st["taken"] else "")]
