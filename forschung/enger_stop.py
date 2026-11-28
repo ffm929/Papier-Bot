@@ -1,6 +1,6 @@
 # Engerer Stop / besseres CRV: Stop an der Volumen-Signalkerze ("wo die Großen eingestiegen sind") – 27.11.2026
 import pandas as pd, numpy as np, warnings; warnings.filterwarnings('ignore')
-exec(open('/home/claude/scripts/gold_ausstieg.py').read().split('D=vorbereiten(')[0])
+exec(open('forschung/gold_ausstieg.py').read().split('D=vorbereiten(')[0])
 g=pd.read_csv('daten/databento/gc_h1.csv'); g['t']=pd.to_datetime(g.ts_event,utc=True)
 GC=g[['t','open','high','low','close','volume']].sort_values('t').reset_index(drop=True)
 DS=[('Duka',gf.lade('xauusd'),2019),('BB',gf.lade_bb('xauusd'),2022),('GC',GC,2019)]

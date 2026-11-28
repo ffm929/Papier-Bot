@@ -1,6 +1,6 @@
 # Ideen aus Imre Gams (Chart Fanatics, Auction Market Theory) für den Gold-Bot v1.06 – 27.11.2026
 import pandas as pd, numpy as np, sys, warnings; warnings.filterwarnings('ignore')
-exec(open('/home/claude/scripts/gold_ausstieg.py').read().split('D=vorbereiten(')[0])   # gf, vorbereiten, sim, kz
+exec(open('forschung/gold_ausstieg.py').read().split('D=vorbereiten(')[0])   # gf, vorbereiten, sim, kz
 
 g=pd.read_csv('daten/databento/gc_h1.csv'); g['t']=pd.to_datetime(g.ts_event,utc=True)
 GC=g[['t','open','high','low','close','volume']].sort_values('t').reset_index(drop=True)
