@@ -1,0 +1,26 @@
+name: Daten Gold-Extra (COT, GLD, Termine)
+
+# Nur manuell. Holt COT-Positionierung, GLD-Bestaende und Termine (FOMC, NFP, CPI, PPI). Handelt nichts.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas
+      - run: python daten_gold_extra.py
+      - name: Speichern
+        run: |
+          git config user.name "papier-bot"
+          git config user.email "papier-bot@users.noreply.github.com"
+          git add daten/gold_extra
+          git diff --cached --quiet || (git commit -m "Daten Gold-Extra $(date -u +%F)" && git pull --rebase && git push)
