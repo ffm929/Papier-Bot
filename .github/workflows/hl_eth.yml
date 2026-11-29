@@ -4,7 +4,12 @@ on:
   schedule:
     # taeglich 22:20 UTC = 23:20 Berlin (Winter): freitags Signal ausfuehren, sonst Stop pruefen
     - cron: "35 22 * * *"
-  workflow_dispatch: {}   # manuell starten = sofort pruefen, Telegram immer
+  workflow_dispatch:      # manuell starten = sofort pruefen, Telegram immer
+    inputs:
+      aufstocken:
+        description: "Offene Position auf normale Groesse nachkaufen (Risiko % bis zum Stop)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write         # damit hl_eth_status.json gespeichert werden darf
@@ -29,6 +34,7 @@ jobs:
           HL_SECRET_KEY: ${{ secrets.HL_SECRET_KEY }}
           HL_ACCOUNT_ADDRESS: ${{ secrets.HL_ACCOUNT_ADDRESS }}
           HL_NETZ: ${{ vars.HL_NETZ || 'mainnet' }}
+          HL_AUFSTOCKEN: ${{ github.event.inputs.aufstocken || 'false' }}
           HL_ETH_AKTIV: ${{ vars.HL_ETH_AKTIV || '0' }}   # 1 = Bot handelt (Echtgeld bei HL_NETZ=mainnet)
           HL_ETH_GROESSE: ${{ vars.HL_ETH_GROESSE || '0' }}
           HL_ETH_RISIKO_PCT: ${{ vars.HL_ETH_RISIKO_PCT || '10' }}

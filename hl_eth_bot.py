@@ -32,6 +32,9 @@ COIN = "ETH"
 LOOKBACK_TAGE = 28
 ETH_START = pd.Timestamp(os.environ.get("HL_ETH_START", "2026-11-27"), tz="UTC")   # erstes Freitagssignal
 AKTIV = os.environ.get("HL_ETH_AKTIV", "0") == "1"
+# Nur bei manuellem Start mit Haken "aufstocken": offene Position auf die Soll-Groesse (Risiko % bis zum
+# bestehenden Stop, aktueller Kontowert) nachkaufen. Nie verkleinern, nie gegen das Signal, nie ohne Stop.
+AUFSTOCKEN = os.environ.get("HL_AUFSTOCKEN", "false").lower() == "true"
 STATUS_DATEI = os.environ.get("HL_ETH_STATUS_DATEI", "hl_eth_status.json")
 NETZ = os.environ.get("HL_NETZ", "testnet").strip().lower()
 GROESSE = float(os.environ.get("HL_ETH_GROESSE", "0") or 0)   # >0 = feste Groesse, 0 = nach Risiko
@@ -276,6 +279,24 @@ def main():
                           f" (~{menge * kurs:,.0f} $, Kurs {kurs:,.0f} $, {grund})\n"
                           f"Konto {konto:,.0f} $ | Verlust bei Stop ca. {verlust:,.0f} $ ({verlust / konto * 100:.0f} %)")
             gemacht = True
+        if AUFSTOCKEN and p["aktion"] == "nichts" and p["stop"] is not None and p["ziel"] != 0 \
+                and p["ziel"] == signal["pos"] and abs(hl_pos) > 1e-9:
+            kurs, konto = hl.kurs(), hl.konto()
+            if (p["ziel"] < 0 and kurs >= p["stop"]) or (p["ziel"] > 0 and kurs <= p["stop"]):
+                raise RuntimeError("Kurs liegt schon jenseits des Stops - kein Aufstocken.")
+            soll, grund = groesse(konto, kurs, p["stop"], hl.andere_positionen(), hl.freie_margin() + abs(hl_pos) * kurs / HEBEL)
+            dazu = sz(soll - abs(hl_pos))
+            if dazu * kurs < 11:
+                zeilen.append(f"Aufstocken nicht noetig: Ist {abs(hl_pos):g} ETH, Soll {soll:g} ETH ({grund}).")
+            else:
+                if not TROCKEN:
+                    hl.eroeffnen(p["ziel"], dazu)
+                gesamt = abs(hl_pos) + dazu
+                verlust = gesamt * abs(kurs - p["stop"])
+                zeilen.append(f"{'Wuerde' if TROCKEN else '✅'} aufstocken: +{dazu:g} ETH {richtung_txt(p['ziel'])} "
+                              f"(~{dazu * kurs:,.0f} $, Kurs {kurs:,.2f} $) -> gesamt {gesamt:g} ETH, {grund}\n"
+                              f"Konto {konto:,.0f} $ | Verlust bei Stop ca. {verlust:,.0f} $ ({verlust / konto * 100:.0f} %)")
+                gemacht = True
         if p["aktion"] in ("eroeffnen", "drehen", "uebernehmen") and not TROCKEN:
             status = {"signal": signal["wechsel"], "richtung": p["ziel"], "stop": p["stop"]}
             speichere_status(status)
