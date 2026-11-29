@@ -16,7 +16,7 @@ Umgebungsvariablen:
   HL_SECRET_KEY        privater Schluessel der API-Wallet (GitHub-Secret, darf nur handeln)
   HL_ACCOUNT_ADDRESS   Adresse deines Hauptkontos (0x...), nicht die der API-Wallet
   HL_NETZ              "testnet" (Standard) oder "mainnet" (echtes Geld)
-  HL_RISIKO_PCT        % vom Kontostand, den ein Notfall-Stop kosten darf (Standard 40) -> Groesse waechst mit
+  HL_RISIKO_PCT        % vom Kontostand, den ein Notfall-Stop kosten darf (Standard 20, bis 29.11.2026: 40) -> Groesse waechst mit
   HL_BTC_GROESSE       feste Groesse in BTC statt Risiko-Rechnung (Standard 0 = aus)
   HL_HEBEL             Hebel (cross), Standard 2
   HL_TROCKEN           "1" = nichts senden, nur anzeigen was passieren wuerde
@@ -34,7 +34,7 @@ COIN = "BTC"
 STATUS_DATEI = os.environ.get("HL_STATUS_DATEI", "hl_status.json")
 NETZ = os.environ.get("HL_NETZ", "testnet").strip().lower()
 GROESSE = float(os.environ.get("HL_BTC_GROESSE", "0") or 0)   # >0 = feste Groesse, 0 = nach Risiko
-RISIKO = float(os.environ.get("HL_RISIKO_PCT", "40"))           # % vom Konto, den ein Stop kosten darf
+RISIKO = float(os.environ.get("HL_RISIKO_PCT", "20"))           # % vom Konto, den ein Stop kosten darf
 HEBEL = int(os.environ.get("HL_HEBEL", "5"))                  # zugleich Obergrenze: Position <= Hebel x Konto
 TROCKEN = os.environ.get("HL_TROCKEN", "0") == "1"
 IMMER = os.environ.get("HL_IMMER", "0") == "1"
@@ -113,6 +113,12 @@ class Hyperliquid:
         st = self.info.user_state(self.addr)
         return float(st.get("marginSummary", {}).get("accountValue", 0))
 
+    def andere_positionen(self):
+        """Positionswert (USD) aller anderen Coins auf dem Konto (z. B. ETH-Bot)."""
+        st = self.info.user_state(self.addr)
+        return sum(abs(float(ap["position"].get("positionValue") or 0)) for ap in st.get("assetPositions", [])
+                   if ap.get("position", {}).get("coin") != COIN)
+
     def stop_orders(self):
         return [o for o in self.info.frontend_open_orders(self.addr)
                 if o.get("coin") == COIN and o.get("isTrigger") and o.get("reduceOnly")
@@ -141,13 +147,13 @@ class Hyperliquid:
         return pruefe(self.ex.order(COIN, kaufen, sz(menge), px(limit), typ, reduce_only=True), "Stop setzen")
 
 
-def groesse(konto, kurs, stop):
-    """BTC-Menge: Verlust bis Stop = RISIKO % vom Konto, hoechstens 90 % von Hebel x Konto."""
+def groesse(konto, kurs, stop, andere=0.0):
+    """BTC-Menge: Verlust bis Stop = RISIKO % vom Konto, hoechstens 90 % von (Hebel x Konto - andere Positionen)."""
+    deckel = max(0.0, 0.9 * HEBEL * konto - andere) / kurs
     if GROESSE > 0:
-        return sz(GROESSE), "fest"
+        return sz(min(GROESSE, deckel)), "fest" if GROESSE <= deckel else f"fest, gedeckelt auf {HEBEL}x Hebel"
     abstand = abs(kurs - stop)
     menge = konto * RISIKO / 100 / abstand if abstand > 0 else 0
-    deckel = 0.9 * HEBEL * konto / kurs
     grund = f"{RISIKO:g} % Risiko"
     if menge > deckel:
         menge, grund = deckel, f"Deckel {HEBEL}x Hebel"
@@ -223,7 +229,7 @@ def main():
                     hl.schliessen()
                 hl.hebel()
             kurs, konto = hl.kurs(), hl.konto()
-            menge, grund = groesse(konto, kurs, p["stop"])
+            menge, grund = groesse(konto, kurs, p["stop"], hl.andere_positionen())
             if menge * kurs < 11:
                 raise RuntimeError(f"Position waere nur {menge * kurs:.0f} $ (Minimum 10 $) - Konto {konto:.0f} $ zu klein.")
             if not TROCKEN:

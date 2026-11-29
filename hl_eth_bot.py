@@ -13,7 +13,7 @@ Sicherheit:
 
 Umgebungsvariablen (zusaetzlich zu HL_SECRET_KEY, HL_ACCOUNT_ADDRESS, HL_NETZ):
   HL_ETH_AKTIV        "1" = Bot handelt, sonst ruht er
-  HL_ETH_RISIKO_PCT   % vom Kontostand, den ein Notfall-Stop kosten darf (Standard 20)
+  HL_ETH_RISIKO_PCT   % vom Kontostand, den ein Notfall-Stop kosten darf (Standard 10)
   HL_ETH_GROESSE      feste Groesse in ETH statt Risiko-Rechnung (Standard 0 = aus)
   HL_HEBEL            Hebel (cross), Standard 5 (gleich wie ETH-Bot)
   HL_TROCKEN          "1" = nichts senden, nur anzeigen was passieren wuerde
@@ -35,7 +35,7 @@ AKTIV = os.environ.get("HL_ETH_AKTIV", "0") == "1"
 STATUS_DATEI = os.environ.get("HL_ETH_STATUS_DATEI", "hl_eth_status.json")
 NETZ = os.environ.get("HL_NETZ", "testnet").strip().lower()
 GROESSE = float(os.environ.get("HL_ETH_GROESSE", "0") or 0)   # >0 = feste Groesse, 0 = nach Risiko
-RISIKO = float(os.environ.get("HL_ETH_RISIKO_PCT", "20"))           # % vom Konto, den ein Stop kosten darf
+RISIKO = float(os.environ.get("HL_ETH_RISIKO_PCT", "10"))           # % vom Konto, den ein Stop kosten darf
 HEBEL = int(os.environ.get("HL_HEBEL", "5"))                  # zugleich Obergrenze: Position <= Hebel x Konto
 TROCKEN = os.environ.get("HL_TROCKEN", "0") == "1"
 IMMER = os.environ.get("HL_IMMER", "0") == "1"

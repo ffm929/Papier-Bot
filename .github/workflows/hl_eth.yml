@@ -31,7 +31,7 @@ jobs:
           HL_NETZ: ${{ vars.HL_NETZ || 'mainnet' }}
           HL_ETH_AKTIV: ${{ vars.HL_ETH_AKTIV || '0' }}   # 1 = Bot handelt (Echtgeld bei HL_NETZ=mainnet)
           HL_ETH_GROESSE: ${{ vars.HL_ETH_GROESSE || '0' }}
-          HL_ETH_RISIKO_PCT: ${{ vars.HL_ETH_RISIKO_PCT || '20' }}
+          HL_ETH_RISIKO_PCT: ${{ vars.HL_ETH_RISIKO_PCT || '10' }}
           HL_HEBEL: ${{ vars.HL_HEBEL || '5' }}
           HL_TROCKEN: ${{ vars.HL_TROCKEN || '0' }}   # 1 = nur anzeigen, keine Orders
           HL_IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
