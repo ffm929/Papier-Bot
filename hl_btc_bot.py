@@ -34,7 +34,10 @@ COIN = "BTC"
 STATUS_DATEI = os.environ.get("HL_STATUS_DATEI", "hl_status.json")
 NETZ = os.environ.get("HL_NETZ", "testnet").strip().lower()
 GROESSE = float(os.environ.get("HL_BTC_GROESSE", "0") or 0)   # >0 = feste Groesse, 0 = nach Risiko
-RISIKO = float(os.environ.get("HL_RISIKO_PCT", "20"))           # % vom Konto, den ein Stop kosten darf
+RISIKO = float(os.environ.get("HL_RISIKO_PCT", "20"))
+# Nur bei manuellem Start mit Haken "verkleinern": offene Position auf die Soll-Groesse (RISIKO % bis zum
+# bestehenden Stop, aktueller Kontowert) teilweise schliessen. Nie vergroessern, Stop danach auf Restmenge.
+VERKLEINERN = os.environ.get("HL_VERKLEINERN", "false").lower() == "true"           # % vom Konto, den ein Stop kosten darf
 HEBEL = int(os.environ.get("HL_HEBEL", "5"))                  # zugleich Obergrenze: Position <= Hebel x Konto
 TROCKEN = os.environ.get("HL_TROCKEN", "0") == "1"
 IMMER = os.environ.get("HL_IMMER", "0") == "1"
@@ -151,6 +154,9 @@ class Hyperliquid:
     def schliessen(self):
         return pruefe(self.ex.market_close(COIN, slippage=SLIPPAGE), "Position schliessen")
 
+    def teil_schliessen(self, menge):
+        return pruefe(self.ex.market_close(COIN, sz=sz(menge), slippage=SLIPPAGE), "Teil schliessen")
+
     def eroeffnen(self, richtung, menge):
         return pruefe(self.ex.market_open(COIN, richtung > 0, sz(menge), None, SLIPPAGE), "Position eroeffnen")
 
@@ -260,6 +266,21 @@ def main():
                           f" (~{menge * kurs:,.0f} $, Kurs {kurs:,.0f} $, {grund})\n"
                           f"Konto {konto:,.0f} $ | Verlust bei Stop ca. {verlust:,.0f} $ ({verlust / konto * 100:.0f} %)")
             gemacht = True
+        if VERKLEINERN and p["aktion"] == "nichts" and p["stop"] is not None and abs(hl_pos) > 1e-9:
+            kurs, konto = hl.kurs(), hl.konto()
+            soll, grund = groesse(konto, kurs, p["stop"], hl.andere_positionen(), hl.freie_margin() + abs(hl_pos) * kurs / HEBEL)
+            weg = sz(abs(hl_pos) - soll)
+            if weg * kurs < 11:
+                zeilen.append(f"Verkleinern nicht noetig: Ist {abs(hl_pos):g} BTC, Soll {soll:g} BTC ({grund}).")
+            else:
+                if not TROCKEN:
+                    hl.teil_schliessen(weg)
+                rest = abs(hl_pos) - weg
+                verlust = rest * abs(kurs - p["stop"])
+                zeilen.append(f"{'Wuerde' if TROCKEN else '✅'} verkleinern: -{weg:g} BTC (~{weg * kurs:,.0f} $, Kurs {kurs:,.0f} $)"
+                              f" -> Rest {rest:g} BTC, {grund}\n"
+                              f"Konto {konto:,.0f} $ | Verlust bei Stop ca. {verlust:,.0f} $ ({verlust / konto * 100:.0f} %)")
+                gemacht = True
         if p["aktion"] in ("eroeffnen", "drehen", "uebernehmen") and not TROCKEN:
             status = {"signal": signal["wechsel"], "richtung": p["ziel"], "stop": p["stop"]}
             speichere_status(status)
