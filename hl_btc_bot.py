@@ -109,15 +109,27 @@ class Hyperliquid:
                 return float(p.get("szi", 0)), st
         return 0.0, st
 
+    def spot_usdc(self):
+        """Freie USDC im Spot-Guthaben. Seit 29.11.2026 bekannt: Einzahlungen ueber die Base-App landen dort und
+        zaehlen bei Hyperliquid als Sicherheit (Unified Account), stehen aber NICHT im Perps-accountValue."""
+        try:
+            for b in self.info.spot_user_state(self.addr).get("balances", []):
+                if b.get("coin") == "USDC":
+                    return max(0.0, float(b.get("total", 0)) - float(b.get("hold", 0)))
+        except Exception as e:
+            print("Spot-Guthaben nicht lesbar:", e)
+        return 0.0
+
     def konto(self):
+        """Gesamtwert = Perps-Kontowert + freie Spot-USDC."""
         st = self.info.user_state(self.addr)
-        return float(st.get("marginSummary", {}).get("accountValue", 0))
+        return float(st.get("marginSummary", {}).get("accountValue", 0)) + self.spot_usdc()
 
     def freie_margin(self):
         """Kontowert minus bereits gebundene Margin (Cross) = was fuer eine neue Position frei ist."""
         st = self.info.user_state(self.addr)
         ms = st.get("crossMarginSummary") or st.get("marginSummary", {})
-        return max(0.0, float(ms.get("accountValue", 0)) - float(ms.get("totalMarginUsed", 0)))
+        return max(0.0, float(ms.get("accountValue", 0)) - float(ms.get("totalMarginUsed", 0))) + self.spot_usdc()
 
     def andere_positionen(self):
         """Positionswert (USD) aller anderen Coins auf dem Konto (z. B. ETH-Bot)."""
@@ -290,7 +302,7 @@ def main():
         try:
             pos, st = hl.position()
             ap = next((a["position"] for a in st.get("assetPositions", []) if a["position"].get("coin") == COIN), None)
-            konto = float(st.get("marginSummary", {}).get("accountValue", 0))
+            konto = float(st.get("marginSummary", {}).get("accountValue", 0)) + hl.spot_usdc()
             if ap:
                 upnl = float(ap.get("unrealizedPnl") or 0)
                 zeilen.append(f"Position: {'SHORT' if float(ap['szi']) < 0 else 'LONG'} {abs(float(ap['szi'])):g} BTC "
