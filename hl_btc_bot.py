@@ -51,7 +51,7 @@ def px(x):
 
 
 def sz(x):
-    return math.floor(abs(x) * 1e5) / 1e5          # BTC: 5 Nachkommastellen
+    return math.floor(abs(x) * 1e5 + 1e-6) / 1e5          # BTC: 5 Nachkommastellen
 
 
 def lade_status():

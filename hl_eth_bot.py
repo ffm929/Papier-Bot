@@ -55,7 +55,7 @@ def px(x):
 
 
 def sz(x):
-    return math.floor(abs(x) * 1e4) / 1e4          # ETH: 4 Nachkommastellen
+    return math.floor(abs(x) * 1e4 + 1e-6) / 1e4          # ETH: 4 Nachkommastellen
 
 
 def eth_momentum(he, now):
