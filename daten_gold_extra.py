@@ -14,7 +14,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 def hole(url, versuche=3):
     for k in range(versuche):
         try:
-            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read()
         except Exception as e:
             print("  Fehler", url, e)
             time.sleep(3 + 5 * k)
