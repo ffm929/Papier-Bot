@@ -127,6 +127,12 @@ class Hyperliquid:
         st = self.info.user_state(self.addr)
         return float(st.get("marginSummary", {}).get("accountValue", 0))
 
+    def freie_margin(self):
+        """Kontowert minus bereits gebundene Margin (Cross) = was fuer eine neue Position frei ist."""
+        st = self.info.user_state(self.addr)
+        ms = st.get("crossMarginSummary") or st.get("marginSummary", {})
+        return max(0.0, float(ms.get("accountValue", 0)) - float(ms.get("totalMarginUsed", 0)))
+
     def andere_positionen(self):
         """Positionswert (USD) aller anderen Coins auf dem Konto (z. B. ETH-Bot)."""
         st = self.info.user_state(self.addr)
@@ -161,9 +167,11 @@ class Hyperliquid:
         return pruefe(self.ex.order(COIN, kaufen, sz(menge), px(limit), typ, reduce_only=True), "Stop setzen")
 
 
-def groesse(konto, kurs, stop, andere=0.0):
+def groesse(konto, kurs, stop, andere=0.0, frei=None):
     """ETH-Menge: Verlust bis Stop = RISIKO % vom Konto, hoechstens 90 % von (Hebel x Konto - andere Positionen)."""
     deckel = max(0.0, 0.9 * HEBEL * konto - andere) / kurs
+    if frei is not None:                       # nicht mehr als die freie Margin erlaubt (andere Coins binden Margin)
+        deckel = min(deckel, 0.85 * HEBEL * frei / kurs)
     if GROESSE > 0:
         return sz(min(GROESSE, deckel)), "fest" if GROESSE <= deckel else f"fest, gedeckelt auf {HEBEL}x Hebel"
     abstand = abs(kurs - stop)
@@ -245,9 +253,10 @@ def main():
                     hl.schliessen()
                 hl.hebel()
             kurs, konto = hl.kurs(), hl.konto()
-            menge, grund = groesse(konto, kurs, p["stop"], hl.andere_positionen())
+            menge, grund = groesse(konto, kurs, p["stop"], hl.andere_positionen(), hl.freie_margin())
             if menge * kurs < 11:
-                raise RuntimeError(f"Position waere nur {menge * kurs:.0f} $ (Minimum 10 $) - Konto {konto:.0f} $ zu klein.")
+                raise RuntimeError(f"Position waere nur {menge * kurs:.0f} $ (Minimum 10 $) - Konto {konto:.0f} $, davon frei "
+                                   f"{hl.freie_margin():.0f} $ Margin (Rest gebunden durch andere Positionen). Mehr einzahlen oder warten.")
             if not TROCKEN:
                 hl.eroeffnen(p["ziel"], menge)
             verlust = menge * abs(kurs - p["stop"])
