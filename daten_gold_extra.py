@@ -58,7 +58,10 @@ def fomc():
     for u in seiten:
         b = hole(u)
         if b:
-            for m in re.findall(r"monetary(\d{8})a\d?\.htm", b.decode("utf-8", "ignore")):
+            t = b.decode("utf-8", "ignore")
+            for m in re.findall(r"monetary(\d{8})a\d?\.htm", t):
+                daten.add(m)
+            for m in re.findall(r"/boarddocs/press/monetary/\d{4}/(\d{8})/", t):   # alte Seiten 2003-2010
                 daten.add(m)
         time.sleep(1)
     pd.DataFrame({"typ": "FOMC", "datum": sorted(daten)}).to_csv(f"{OUT}/termine_fomc.csv", index=False)
@@ -78,10 +81,29 @@ def bls():
     pd.DataFrame(zeilen, columns=["typ", "datum"]).sort_values(["typ", "datum"]).to_csv(f"{OUT}/termine_bls.csv", index=False)
 
 
+def alfred():
+    """Veroeffentlichungstermine aus ALFRED (Vintage-Daten = Tag der Veroeffentlichung)."""
+    zeilen = []
+    for typ, sid in (("NFP", "PAYEMS"), ("CPI", "CPIAUCSL"), ("PPI", "PPIFIS"), ("Arbeitslosenantraege", "ICSA"),
+                     ("Einzelhandel", "RSAFS"), ("BIP", "GDP"), ("PCE", "PCEPI"), ("ISM", "NAPM"), ("Industrieproduktion", "INDPRO")):
+        b = hole(f"https://alfred.stlouisfed.org/series/downloaddata?seid={sid}")
+        tx = b.decode("utf-8", "ignore") if b else ""
+        ds = set(re.findall(r"(\d{4}-\d{2}-\d{2})", tx))
+        if len(ds) < 20:
+            b = hole(f"https://alfred.stlouisfed.org/series?seid={sid}")
+            tx = b.decode("utf-8", "ignore") if b else ""
+            ds = set(re.findall(r"(\d{4}-\d{2}-\d{2})", tx))
+        zeilen += [(typ, d.replace("-", "")) for d in ds if d >= "2000-01-01"]
+        print(typ, sid, len(ds))
+        time.sleep(1)
+    pd.DataFrame(zeilen, columns=["typ", "datum"]).sort_values(["typ", "datum"]).to_csv(f"{OUT}/termine_alfred.csv", index=False)
+
+
 if __name__ == "__main__":
     import os
     os.makedirs(OUT, exist_ok=True)
-    for f in (cot, gld, fomc, bls):
+    import sys
+    for f in ([globals()[n] for n in sys.argv[1:]] or (cot, gld, fomc, bls, alfred)):
         try:
             f()
         except Exception as e:

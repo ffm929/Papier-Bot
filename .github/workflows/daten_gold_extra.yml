@@ -2,7 +2,12 @@ name: Daten Gold-Extra (COT, GLD, Termine)
 
 # Nur manuell. Holt COT-Positionierung, GLD-Bestaende und Termine (FOMC, NFP, CPI, PPI). Handelt nichts.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      teile:
+        description: "Nur diese Teile (z. B. 'fomc alfred'), leer = alles"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -17,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pandas
-      - run: python daten_gold_extra.py
+      - run: python daten_gold_extra.py ${{ github.event.inputs.teile }}
       - name: Speichern
         run: |
           git config user.name "papier-bot"
