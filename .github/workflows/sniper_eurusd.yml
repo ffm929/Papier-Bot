@@ -1,0 +1,40 @@
+name: Sniper EURUSD
+
+on:
+  schedule:
+    # alle 15 Minuten Mo-Fr 05-20 UTC (06-21:45 Berlin Winterzeit); das Skript prueft die Berliner Zeit selbst:
+    # neue Signale 08-19 Uhr, Limit verfaellt 21:00, offener Trade wird 21:30 geschlossen.
+    - cron: "4,19,34,49 5-20 * * 1-5"
+  workflow_dispatch: {}   # manuell starten = Status per Telegram
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sniper-eurusd
+  cancel-in-progress: false
+
+jobs:
+  sniper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install tzdata
+      - name: Sniper-Durchlauf
+        run: python sniper_eurusd.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RISK_EUR: "5"
+          IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+      - name: Zustand speichern
+        if: always()
+        run: |
+          git config user.name "sniper-bot"
+          git config user.email "sniper-bot@users.noreply.github.com"
+          git add sniper_state.json sniper_journal.csv 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Sniper-Zustand" && git pull --rebase && git push)
