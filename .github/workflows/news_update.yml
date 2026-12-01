@@ -1,0 +1,35 @@
+name: News-Sperren aktualisieren
+
+on:
+  schedule:
+    # taeglich 04:40 UTC (05:40 Berlin Winter), vor dem ersten Sniper-Lauf; auch Sonntag fuer die neue Woche
+    - cron: "40 4 * * 0-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-update
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install tzdata
+      - run: python news_update.py
+      - name: Sperren speichern
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add news_sperren.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "News-Sperren aktualisiert"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 15; done
+          exit 1
