@@ -95,6 +95,7 @@ def sentiment_api():
     from urllib.parse import unquote
     em, pw = os.environ.get("MYFXBOOK_EMAIL"), os.environ.get("MYFXBOOK_PASSWORD")
     if not em or not pw:
+        print("Myfxbook-API übersprungen: " + ("MYFXBOOK_EMAIL" if not em else "MYFXBOOK_PASSWORD") + " fehlt oder ist leer")
         return None
     base = "https://www.myfxbook.com/api/"
     lg = requests.get(base + "login.json", params={"email": em, "password": pw}, headers=UA, timeout=60).json()
