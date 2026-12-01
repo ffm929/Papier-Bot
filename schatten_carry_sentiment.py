@@ -89,7 +89,39 @@ def leitzinsen():
 
 
 # ---------------------------------------------------------------- Myfxbook-Positionierung
+def sentiment_api():
+    """Offizielle Myfxbook-API mit eigenem (kostenlosem) Konto: Secrets MYFXBOOK_EMAIL / MYFXBOOK_PASSWORD."""
+    import requests
+    from urllib.parse import unquote
+    em, pw = os.environ.get("MYFXBOOK_EMAIL"), os.environ.get("MYFXBOOK_PASSWORD")
+    if not em or not pw:
+        return None
+    base = "https://www.myfxbook.com/api/"
+    lg = requests.get(base + "login.json", params={"email": em, "password": pw}, headers=UA, timeout=60).json()
+    if lg.get("error"):
+        raise RuntimeError("Myfxbook-Login: " + str(lg.get("message"))[:60])
+    sess = unquote(lg["session"])
+    try:
+        d = requests.get(base + "get-community-outlook.json", params={"session": sess}, headers=UA, timeout=60).json()
+        if d.get("error"):
+            raise RuntimeError("Myfxbook-API: " + str(d.get("message"))[:60])
+        out = {}
+        for s in d.get("symbols", []):
+            n = str(s.get("name", "")).upper()
+            if n in PAARE:
+                out[n] = (int(round(float(s["longPercentage"]))), int(round(float(s["shortPercentage"]))))
+        return out
+    finally:
+        try:
+            requests.get(base + "logout.json", params={"session": sess}, headers=UA, timeout=30)
+        except Exception:
+            pass
+
+
 def sentiment():
+    api = sentiment_api()
+    if api:
+        return api
     import requests
     r = requests.get("https://www.myfxbook.com/community/outlook", headers=UA, timeout=60)
     r.raise_for_status()
