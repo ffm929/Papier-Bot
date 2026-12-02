@@ -6,7 +6,6 @@ on:
       immer:
         description: "Status immer per Telegram senden (1/0)"
         default: "1"
-    inputs:
       aufstocken:
         description: "Offene Position auf normale Groesse nachkaufen (Risiko % bis zum Stop)"
         type: boolean

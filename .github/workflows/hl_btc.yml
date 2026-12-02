@@ -6,7 +6,6 @@ on:
       immer:
         description: "Status immer per Telegram senden (1/0)"
         default: "1"
-    inputs:
       verkleinern:
         description: "Offene Position auf normale Groesse verkleinern (Risiko % bis zum Stop)"
         type: boolean
