@@ -53,6 +53,7 @@ PIP = 0.0001
 
 P = {"ema": 20, "piv": 3, "look_h": 72, "imp_min": 25.0, "imp_adr": 0.5, "bos_n": 12,
      "half_min": 6.0, "half_atr": 1.0, "tp_buf": 2.0, "min_crv": 2.0, "min_dist": 3.0,
+     "rund": True, "rund_zone": 6.0, "rund_sl": 10.0, "rund_tp": 2.0,
      "start_h": 8, "end_h": 19, "fri_end_h": 16, "cancel_h": 21, "close_h": 21, "close_m": 30}
 
 FED = {"2026-12-09", "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15",
@@ -194,6 +195,24 @@ def atr15(b, n=14):
     return sum(tr) / len(tr) if tr else 0
 
 
+
+def rund_anpassen(d, entry, sl, tp):
+    """Runde Zahlen (Test 02.12.2026, 10 Paare M15: an xx00/xx50 bricht der Kurs oefter durch, Stops liegen knapp dahinter).
+    Stop, der hoechstens 6 Pips an einer runden Zahl liegt -> 10 Pips hinter die runde Zahl.
+    Ziel, das nur knapp (<= 6 Pips) jenseits einer runden Zahl liegt -> 2 Pips davor."""
+    if not P["rund"]:
+        return sl, tp
+    g = 50 * PIP
+    r = round(sl / g) * g
+    if abs(sl - r) <= P["rund_zone"] * PIP:
+        sl = r + P["rund_sl"] * PIP if d == -1 else r - P["rund_sl"] * PIP
+    r = round(tp / g) * g
+    if d == -1 and tp < r and r - tp <= P["rund_zone"] * PIP:
+        tp = r + P["rund_tp"] * PIP
+    elif d == 1 and tp > r and tp - r <= P["rund_zone"] * PIP:
+        tp = r - P["rund_tp"] * PIP
+    return sl, tp
+
 def setup(b15, days):
     """Sucht den Sniper-Einstieg auf den 15m-Kerzen b15 (letzte = zuletzt abgeschlossene). None oder dict."""
     d, ema = trend(days)
@@ -243,12 +262,17 @@ def setup(b15, days):
             tp = high - P["tp_buf"] * PIP
             if price - entry < P["min_dist"] * PIP:
                 continue
+        sl_roh, tp_roh = sl, tp
+        sl, tp = rund_anpassen(d, entry, sl, tp)
+        if (tp - entry) * d <= 0:
+            continue
         crv = abs(tp - entry) / abs(entry - sl)
         if crv < P["min_crv"]:
             continue
         return {"id": "%s_%d_%s" % ("S" if d == -1 else "L", b15[p]["t"], bt(now_t).strftime("%Y%m%d")),
                 "dir": d, "entry": round(entry, 5), "sl": round(sl, 5), "tp": round(tp, 5),
                 "crv": round(crv, 1), "stop_pips": round(abs(entry - sl) / PIP, 1),
+                "sl_roh": round(sl_roh, 5), "tp_roh": round(tp_roh, 5),
                 "zone_t": b15[p]["t"], "created": now_t, "cancel": cancel_ts(now_t), "close": close_ts(now_t),
                 "status": "offen", "last_t": now_t, "ema": round(ema, 5), "adr_pips": round(a / PIP)}
     return None
