@@ -3,9 +3,6 @@ name: Gold GC-Volumen Schattentest
 # Gold-Bot-Regeln mit echtem Gold-Future-Volumen (Yahoo GC=F) vorwaerts mitrechnen.
 # Handelt nichts, sendet nichts. Jeder Lauf holt die letzten 60 Tage nach, Verspaetungen schaden nicht.
 on:
-  schedule:
-    - cron: "23 1,7,13,19 * * 1-5"
-    - cron: "23 7 * * 6"
   workflow_dispatch: {}
 
 permissions:

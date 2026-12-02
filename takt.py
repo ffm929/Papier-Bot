@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Takt: zuverlässiger Zeitplan für alle Bots (GitHub-Cron verschluckt/verspätet Läufe).
+Läuft als Schleife in .github/workflows/takt.yml (max. ~5 h 45 min), startet die Workflows
+per workflow_dispatch zur exakten Minute und startet sich am Ende selbst neu.
+Zeiten in UTC (wie die früheren cron-Einträge). Nur Standardbibliothek."""
+import json, os, time, urllib.request
+from datetime import datetime, timezone
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "ffm929/Papier-Bot")
+TOKEN = os.environ.get("GITHUB_TOKEN", "")
+LAUFZEIT = int(os.environ.get("TAKT_LAUFZEIT_MIN", "345")) * 60
+WT = range(0, 5)          # Mo-Fr (weekday 0-4)
+ALLE = range(0, 7)
+
+
+def plan(n):
+    """Liste (workflow-datei, inputs) für die Minute n (UTC)."""
+    wd, h, m = n.weekday(), n.hour, n.minute
+    out = []
+    if wd in WT and 5 <= h <= 20 and m in (4, 19, 34, 49):
+        out.append(("sniper_eurusd.yml", {"immer": "0"}))
+    if wd in WT and 5 <= h <= 21 and m in (2, 17, 32, 47):
+        out.append(("smc.yml", {}))
+    if wd in WT and (h, m) in {(19, 37), (19, 52), (20, 7), (20, 22), (20, 37), (20, 52), (21, 7), (21, 22), (21, 33)}:
+        out.append(("nas100_ibs.yml", {"immer": "0"}))
+    if wd in (6, 0, 1, 2, 3, 4) and (h, m) == (4, 40):
+        out.append(("news_update.yml", {}))
+    if wd in WT and (h, m) == (22, 15):
+        out.append(("schatten_carry_sentiment.yml", {"immer": "0"}))
+    if wd in WT and (h, m) == (22, 20):
+        out += [("eurgbp_signal.yml", {}), ("main.yml", {})]
+    if wd in ALLE and (h, m) == (22, 20):
+        out.append(("hl_btc.yml", {"immer": "0"}))
+    if wd in WT and (h, m) == (22, 25):
+        out.append(("schatten_usdjpy.yml", {"immer": "0"}))
+    if wd in ALLE and (h, m) == (22, 35):
+        out.append(("hl_eth.yml", {"immer": "0"}))
+    if (wd in WT and h in (1, 7, 13, 19) and m == 23) or (wd == 5 and (h, m) == (7, 23)):
+        out.append(("gc_schatten.yml", {}))
+    if wd == 5 and (h, m) == (6, 17):
+        out.append(("daten_yahoo.yml", {}))
+    if wd == 5 and (h, m) == (6, 41):
+        out.append(("gold_forschung.yml", {}))
+    return out
+
+
+def dispatch(wf, inputs):
+    url = "https://api.github.com/repos/%s/actions/workflows/%s/dispatches" % (REPO, wf)
+    body = json.dumps({"ref": "main", "inputs": inputs}).encode()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "takt"})
+    for versuch in range(3):
+        try:
+            urllib.request.urlopen(req, timeout=30)
+            print(datetime.now(timezone.utc).strftime("%H:%M:%S"), "gestartet:", wf, flush=True)
+            return
+        except Exception as e:
+            print("Fehler", wf, e, flush=True)
+            time.sleep(10)
+
+
+def main():
+    start = time.time()
+    erledigt = set()
+    while time.time() - start < LAUFZEIT:
+        n = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+        for wf, inp in plan(n):
+            key = (wf, n.isoformat())
+            if key not in erledigt:
+                erledigt.add(key)
+                dispatch(wf, inp)
+        time.sleep(20)
+    dispatch("takt.yml", {})      # Kette fortsetzen
+
+
+if __name__ == "__main__":
+    main()

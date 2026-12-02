@@ -1,9 +1,6 @@
 name: EURGBP Tagesschluss-Signal
 
 on:
-  schedule:
-    # Mo-Fr 22:20 UTC = 23:20 Berlin (Winter) / 00:20 (Sommer), nach Forex-Tagesschluss 17:00 New York
-    - cron: "20 22 * * 1-5"
   workflow_dispatch: {}   # manuell starten zum Testen
 
 jobs:

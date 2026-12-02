@@ -1,16 +1,11 @@
 name: NAS100 + S&P500 IBS-Signal
 
 on:
-  schedule:
-    # Mo-Fr 15:45 New York: 20:45 UTC (US-Winterzeit) bzw. 19:45 UTC (US-Sommerzeit).
-    # Das Skript prueft selbst die New-Yorker Uhrzeit und laeuft nur einmal im passenden Fenster.
-    # Mehrere Startzeiten, weil GitHub geplante Laeufe oft verspaetet (am 24.11.2026: 7 h!).
-    # Fenster 15:45-16:40 New York = 20:45-21:40 UTC (Winter) bzw. 19:45-20:40 UTC (Sommer).
-    # Doppelte Meldungen verhindert das Journal (schon_gemeldet).
-    - cron: "37,52 19 * * 1-5"
-    - cron: "7,22,37,52 20 * * 1-5"
-    - cron: "7,22,33 21 * * 1-5"
-  workflow_dispatch: {}   # manuell starten = Status immer per Telegram
+  workflow_dispatch:
+    inputs:
+      immer:
+        description: "Status immer per Telegram senden (1/0)"
+        default: "1"
 
 permissions:
   contents: write         # damit das Papier-Journal gespeichert werden darf
@@ -33,7 +28,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
       - name: Journal speichern
         if: always()
         run: |

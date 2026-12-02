@@ -1,9 +1,6 @@
 name: News-Sperren aktualisieren
 
 on:
-  schedule:
-    # taeglich 04:40 UTC (05:40 Berlin Winter), vor dem ersten Sniper-Lauf; auch Sonntag fuer die neue Woche
-    - cron: "40 4 * * 0-5"
   workflow_dispatch: {}
 
 permissions:

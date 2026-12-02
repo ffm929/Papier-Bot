@@ -1,10 +1,11 @@
 name: Schatten-Test Carry + Masse
 
 on:
-  schedule:
-    # Mo-Fr 22:15 UTC = 23:15 Berlin (Winter), nach Forex-Tagesschluss
-    - cron: "15 22 * * 1-5"
-  workflow_dispatch: {}   # manuell starten = sofort Uebersicht per Telegram
+  workflow_dispatch:
+    inputs:
+      immer:
+        description: "Status immer per Telegram senden (1/0)"
+        default: "1"
 
 permissions:
   contents: write
@@ -29,7 +30,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
           MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
-          IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
       - name: Journal speichern
         run: |
           git config user.name "schatten-bot"

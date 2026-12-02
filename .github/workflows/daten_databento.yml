@@ -21,9 +21,5 @@ jobs:
         env:
           DATABENTO_API_KEY: ${{ secrets.DATABENTO_API_KEY }}
         run: python daten_databento.py
-      - name: Speichern
-        run: |
-          git config user.name "papier-bot"
-          git config user.email "papier-bot@users.noreply.github.com"
-          git add daten/databento
-          git diff --cached --quiet || (git commit -m "Databento GC 1h $(date -u +%F)" && git pull --rebase && git push)
+      - name: Hinweis
+        run: echo "Databento-Daten werden nicht ins oeffentliche Repo geschrieben (Lizenz)."

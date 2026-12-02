@@ -3,8 +3,6 @@ name: Daten Yahoo (Tageskurse)
 # Holt Tageskurse (Indizes, Gold, Silber, Oel, DAX, BTC, Devisen, Zinsen, VIX) fuer die Forschung.
 # Samstags vor der Gold-Forschung und manuell. Handelt nichts, sendet nichts.
 on:
-  schedule:
-    - cron: "17 6 * * 6"
   workflow_dispatch: {}
 
 permissions:

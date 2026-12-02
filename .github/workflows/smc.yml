@@ -1,8 +1,6 @@
 name: SMC-Alarm EURUSD
 
 on:
-  schedule:
-    - cron: "2,17,32,47 5-21 * * 1-5"
   workflow_dispatch:
 
 permissions:

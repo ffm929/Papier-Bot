@@ -1,8 +1,6 @@
 name: Papier-Signale
 
 on:
-  schedule:
-    - cron: "20 22 * * 1-5"
   workflow_dispatch:
 
 permissions:

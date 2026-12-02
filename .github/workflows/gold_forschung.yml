@@ -4,8 +4,6 @@ name: Gold-Forschung
 # aktualisieren, Gold-Bot-Regeln nachrechnen, Filter-Ideen blind testen,
 # Bericht nach forschung/bericht.md (Claude wertet ihn samstags aus). Handelt nichts.
 on:
-  schedule:
-    - cron: "41 6 * * 6"
   workflow_dispatch: {}
 
 permissions:
@@ -52,5 +50,5 @@ jobs:
         run: |
           git config user.name "papier-bot"
           git config user.email "papier-bot@users.noreply.github.com"
-          git add daten/duka forschung 2>/dev/null || true
+          git add forschung 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "Gold-Forschung $(date -u +%F)" && git pull --rebase && git push)

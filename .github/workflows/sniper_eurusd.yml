@@ -1,11 +1,11 @@
 name: Sniper EURUSD
 
 on:
-  schedule:
-    # alle 15 Minuten Mo-Fr 05-20 UTC (06-21:45 Berlin Winterzeit); das Skript prueft die Berliner Zeit selbst:
-    # neue Signale 08-19 Uhr, Limit verfaellt 21:00, offener Trade wird 21:30 geschlossen.
-    - cron: "4,19,34,49 5-20 * * 1-5"
-  workflow_dispatch: {}   # manuell starten = Status per Telegram
+  workflow_dispatch:
+    inputs:
+      immer:
+        description: "Status immer per Telegram senden (1/0)"
+        default: "1"
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RISK_EUR: "5"
-          IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
       - name: Zustand speichern
         if: always()
         run: |

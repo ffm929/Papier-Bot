@@ -1,0 +1,31 @@
+name: Takt (Zeitplan aller Bots)
+
+# GitHub-Cron ist unzuverlaessig (Laeufe fallen aus oder kommen Stunden zu spaet).
+# Dieser Workflow laeuft als Schleife, startet die Bots minutengenau per workflow_dispatch
+# und startet sich nach ~5 h 45 min selbst neu. Die cron-Eintraege sind nur Reserve,
+# falls die Kette einmal abreisst (es laeuft immer hoechstens ein Takt gleichzeitig).
+on:
+  schedule:
+    - cron: "11 0,3,6,9,12,15,18,21 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: takt
+  cancel-in-progress: false
+
+jobs:
+  takt:
+    # nur im oeffentlichen Repo (dort sind Actions-Minuten kostenlos)
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Schleife
+        run: python3 takt.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

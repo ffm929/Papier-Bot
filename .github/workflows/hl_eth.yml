@@ -1,10 +1,11 @@
 name: Hyperliquid ETH-Bot
 
 on:
-  schedule:
-    # taeglich 22:20 UTC = 23:20 Berlin (Winter): freitags Signal ausfuehren, sonst Stop pruefen
-    - cron: "35 22 * * *"
-  workflow_dispatch:      # manuell starten = sofort pruefen, Telegram immer
+  workflow_dispatch:
+    inputs:
+      immer:
+        description: "Status immer per Telegram senden (1/0)"
+        default: "1"
     inputs:
       aufstocken:
         description: "Offene Position auf normale Groesse nachkaufen (Risiko % bis zum Stop)"
@@ -40,7 +41,7 @@ jobs:
           HL_ETH_RISIKO_PCT: ${{ vars.HL_ETH_RISIKO_PCT || '10' }}
           HL_HEBEL: ${{ vars.HL_HEBEL || '5' }}
           HL_TROCKEN: ${{ vars.HL_TROCKEN || '0' }}   # 1 = nur anzeigen, keine Orders
-          HL_IMMER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          HL_IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
       - name: Status speichern
         if: always()
         run: |
