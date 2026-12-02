@@ -560,4 +560,4 @@ if __name__ == "__main__":
     elif a == "status":
         cmd_run(force_status=True)
     else:
-        cmd_run(force_status=os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
+        cmd_run(force_status=os.environ.get("SMC_IMMER", "0") == "1")

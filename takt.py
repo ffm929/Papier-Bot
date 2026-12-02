@@ -20,7 +20,7 @@ def plan(n):
     if wd in WT and 5 <= h <= 20 and m in (4, 19, 34, 49):
         out.append(("sniper_eurusd.yml", {"immer": "0"}))
     if wd in WT and 5 <= h <= 21 and m in (2, 17, 32, 47):
-        out.append(("smc.yml", {}))
+        out.append(("smc.yml", {"immer": "0"}))
     if wd in WT and (h, m) in {(19, 37), (19, 52), (20, 7), (20, 22), (20, 37), (20, 52), (21, 7), (21, 22), (21, 33)}:
         out.append(("nas100_ibs.yml", {"immer": "0"}))
     if wd in (6, 0, 1, 2, 3, 4) and (h, m) == (4, 40):
