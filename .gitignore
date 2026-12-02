@@ -2,3 +2,4 @@
 # Lizenzdaten nicht veroeffentlichen (Repo ist oeffentlich)
 daten/databento/
 daten/duka/
+__pycache__/
