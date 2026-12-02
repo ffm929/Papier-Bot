@@ -36,5 +36,5 @@ jobs:
         run: |
           git config user.name "sniper-bot"
           git config user.email "sniper-bot@users.noreply.github.com"
-          git add sniper_state.json sniper_journal.csv 2>/dev/null || true
+          git add sniper_state.json; git add sniper_journal.csv 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "Sniper-Zustand" && git pull --rebase && git push)

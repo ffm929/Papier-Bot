@@ -371,6 +371,7 @@ def live(force_status=False):
     st = load_state()
     ev = step(st, b15, days, risk)
     for art, s in ev:
+        print("Telegram:", art, s.get("id"))
         telegram(text(art, s, risk))
         if art in ("geschlossen", "verfallen"):
             journal(s)
