@@ -19,8 +19,7 @@ def plan(n):
     out = []
     if wd in WT and 5 <= h <= 20 and m in (4, 19, 34, 49):
         out.append(("sniper_eurusd.yml", {"immer": "0"}))
-    if wd in WT and 5 <= h <= 21 and m in (2, 17, 32, 47):
-        out.append(("smc.yml", {"immer": "0"}))
+    # smc.yml (alter SMC-Alarm 4H-OB + 15m-CHoCH) am 03.12.2026 auf Nomans Wunsch abgeschaltet, ersetzt durch vp_smc.yml
     if (wd in WT and not (wd == 4 and h >= 22)) or (wd == 6 and h >= 22):
         if m in (7, 22, 37, 52):
             out.append(("vp_smc.yml", {"immer": "0"}))   # VP+SMC EURUSD, solange Forex offen
