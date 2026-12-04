@@ -7,7 +7,7 @@ Ablauf (15-Minuten-Kerzen, Tag ab 17:00 New York):
   1. Zonen: POC / VAH / VAL des Vortags (50 Preisstufen, Value Area 70 %)
   2. Tagestrend wie Sniper: Schluss < EMA20 und EMA20 faellt = nur VERKAUFEN, spiegelbildlich nur KAUFEN, sonst beide
   3. Zonentest: KAUF-Zone = VAL / POC von oben / VAH von oben (Ruecktest), VERKAUF-Zone spiegelbildlich
-     -> Nachricht "Setup gebildet", jede Zone hoechstens einmal pro Tag (wartet bis zu 12 Kerzen = 3 Std. auf den CHoCH)
+     -> (Nachricht "Setup gebildet" seit 04.12.2026 aus, mit SETUP_MELDEN=1 wieder an), jede Zone hoechstens einmal pro Tag (wartet bis zu 12 Kerzen = 3 Std. auf den CHoCH)
   4. CHoCH (Pivot 3/3) in Trendrichtung -> Nachricht "KAUFEN" / "VERKAUFEN" mit Einstieg, SL, TP, Lots
      Stop hinter dem Docht des Zonentests + 0,1 ATR (Runde-Zahlen-Regel), Ziel 1 = POC bzw. VAH/VAL, beim Ruecktest 2R,
      Mindest-CRV 1,5, Mindest-Stop 10 Pips
@@ -252,6 +252,8 @@ def main(force_status=False):
     for t, art, x in ev:
         if t <= last or art == "profil":
             continue
+        if art == "setup" and os.environ.get("SETUP_MELDEN", "0") != "1":
+            continue                       # seit 04.12.2026: nur noch KAUFEN/VERKAUFEN + Ergebnis (Wunsch Noman)
         telegram(text(t, art, x, risk_eur))
         if art == "zu":
             journal(x)
