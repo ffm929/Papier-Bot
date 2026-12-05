@@ -1,21 +1,20 @@
-# Gold-Forschung 28.11.2026
+# Gold-Forschung 05.12.2026
 
-Dukascopy-Daten bis 20.11.2026 21:00 UTC (automatischer Download seit 25.11.2026 gesperrt). BlackBull-Daten bis 25.11.2026 16:00 UTC.
+Dukascopy-Daten bis 04.12.2026 21:00 UTC (automatischer Download seit 25.11.2026 gesperrt). BlackBull-Daten bis 25.11.2026 16:00 UTC.
 
 ## Bot-Regeln nachgerechnet (Backtest, Kosten 0,20 $)
-- Dukascopy gesamt seit 2003: 1388 Trades, Treffer 45 %, Ø +0.129 R, Summe +178.8 R
-- Dukascopy letzte 52 Wochen: 73 Trades, Treffer 44 %, Ø +0.278 R, Summe +20.3 R
+- Dukascopy gesamt seit 2003: 1391 Trades, Treffer 45 %, Ø +0.129 R, Summe +180.0 R
+- Dukascopy letzte 52 Wochen: 74 Trades, Treffer 43 %, Ø +0.286 R, Summe +21.1 R
 - BlackBull (Live-Daten) seit 01/2020: 438 Trades, Treffer 43 %, Ø +0.133 R, Summe +58.1 R
-- BlackBull letzte 52 Wochen: 76 Trades, Treffer 45 %, Ø +0.298 R, Summe +22.7 R
+- BlackBull letzte 52 Wochen: 75 Trades, Treffer 45 %, Ø +0.316 R, Summe +23.7 R
 
 ## Signale der letzten 7 Tage (BlackBull, Abgleich mit echten Trades)
-- Tue 24.11. 16:00 SHORT @ 3568.93 → Teil + Ziel +2.33 R
-- Wed 25.11. 14:00 SHORT @ 3476.60 → offen 
+- keine (oder Daten zu alt)
 
 ## Filter-Ideen (Auswahl 2003-19, Prüfung 2020-heute)
 **Signal < 12 h nach dem letzten**
 - 2003-19: mit 53 Tr. Ø -0.033 R | ohne 787 Tr. Ø +0.150 R | t -0.99
-- 2020-heute: mit 56 Tr. Ø -0.017 R | ohne 492 Tr. Ø +0.128 R | t -0.83
+- 2020-heute: mit 57 Tr. Ø -0.019 R | ohne 494 Tr. Ø +0.131 R | t -0.87
 (Dollar/Silber auf BlackBull-Daten ab 2020)
 **Dollar fällt in der Signalstunde (EURUSD in Trade-Richtung)**
 - 2020-22: mit 132 Tr. Ø +0.148 R | ohne 46 Tr. Ø -0.010 R | t +0.71
