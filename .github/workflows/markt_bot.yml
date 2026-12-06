@@ -1,0 +1,47 @@
+name: Markt-Bot BTC
+
+on:
+  workflow_dispatch:
+    inputs:
+      immer:
+        description: "Status immer per Telegram senden (1/0)"
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: markt-bot
+  cancel-in-progress: false
+
+jobs:
+  markt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Daten-Branch holen
+        run: |
+          git config user.name "markt-bot"
+          git config user.email "markt-bot@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin markt-daten >/dev/null; then
+            git fetch -q --depth 1 origin markt-daten
+            git worktree add -q md origin/markt-daten
+            cd md && git checkout -q -B markt-daten
+          else
+            git worktree add -q --detach md && cd md && git checkout -q --orphan markt-daten && git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+      - name: Markt-Bot-Durchlauf
+        run: python3 markt_bot.py
+        env:
+          MARKT_DIR: md
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
+      - name: Daten speichern
+        if: always()
+        run: |
+          cd md
+          git add -A
+          git diff --cached --quiet || git commit -q -m "Markt-Bot-Daten"
+          git push -q origin markt-daten || (git pull -q --rebase origin markt-daten && git push -q origin markt-daten)
