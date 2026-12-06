@@ -254,7 +254,7 @@ def baustein_institutionen(items, kurs):
     druck = kurs < STRATEGY_EINSTAND * 0.75
     if druck and neg > 0:
         p = max(-2, p - 1)
-    info = "News 12h: %d Verkauf/Abfluss, %d Kauf/Zufluss" % (neg, pos)
+    info = "News 12h (%d Artikel): %d Verkauf/Abfluss, %d Kauf/Zufluss" % (len(items), neg, pos)
     if druck:
         info += "; Kurs %.0f %% unter Strategy-Einstand" % ((1 - kurs / STRATEGY_EINSTAND) * 100)
     return p, info, beispiele[:3]
