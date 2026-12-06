@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Markt-Bot BTC -> Telegram (seit 06.12.2026, Wunsch Noman: ein Bot, der alle Infos zusammenfasst und nur meldet,
-wenn KAUFEN oder VERKAUFEN gilt). Laeuft alle 5 Minuten ueber takt.py, schreibt nur bei neuem Signal und
-wenn der Papier-Trade Ziel oder Stop erreicht. Keine Order, nur Nachrichten.
+wenn KAUFEN oder VERKAUFEN gilt). Laeuft alle 5 Minuten ueber takt.py, schreibt nur \"BTC: KAUFEN\" / \"BTC: VERKAUFEN\" bei neuem Signal und
+\"BTC: Position schliessen\", wenn der Papier-Trade Ziel oder Stop erreicht (Details nur im Log). Keine Order, nur Nachrichten.
 
 Bausteine (je Punkte, Summe = Score):
   T  Trend          Tagesschluss vs. vor 84 Tagen (+-1) und 4H-EMA20 vs. EMA50 (+-1)
@@ -325,8 +325,8 @@ def lauf(status=False):
             ex = tr["sl"] if stop_hit else tr["tp"]
             r = (ex - tr["en"]) * d / abs(tr["en"] - tr["sl"])
             grund = "Stop" if stop_hit else "Ziel"
-            telegram("BTC Markt-Bot – %s erreicht (%s)\n%s %.0f → %.0f: %+.2f R\nPapier-Trade beendet." % (
-                grund, zeit(now), "KAUF" if d == 1 else "VERKAUF", tr["en"], ex, r))
+            telegram("BTC: Position schliessen")   # Wunsch Noman 06.12.: nur die Anweisung, sonst nichts
+            print("Papier-Trade beendet: %s %s %.0f -> %.0f, %+.2f R" % (grund, "KAUF" if d == 1 else "VERKAUF", tr["en"], ex, r))
             anhaengen(JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r"],
                       [zeit(tr["t"]), "KAUF" if d == 1 else "VERKAUF", tr["score"], round(tr["en"]), round(tr["sl"]), round(tr["tp"]),
                        zeit(now), round(ex), grund, round(r, 2)])
@@ -364,13 +364,9 @@ def lauf(status=False):
         sl = kurs - sig * 1.5 * a
         tp = kurs + sig * 3.0 * a
         st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "score": score}
-        msg = ("BTC Markt-Bot – %s (%s)\nKurs ~%.0f | Stop %.0f | Ziel %.0f (CRV 2)\nScore %+d (%d dafür, %d dagegen)\n\n%s" % (
-            "KAUFEN" if sig == 1 else "VERKAUFEN", zeit(now), kurs, sl, tp, score, pro if sig == 1 else contra,
-            contra if sig == 1 else pro, zeilen))
-        if beispiele:
-            msg += "\n\nInstitutionen-News:\n" + "\n".join(beispiele)
-        msg += "\n\nPapier-Signal, ungetestet – nur mit festem Stop handeln."
-        telegram(msg)
+        telegram("BTC: %s" % ("KAUFEN" if sig == 1 else "VERKAUFEN"))   # Wunsch Noman 06.12.: nur die Anweisung
+        print("Signal %s | Kurs %.0f | Stop %.0f | Ziel %.0f | Score %+d" % ("KAUFEN" if sig == 1 else "VERKAUFEN", kurs, sl, tp, score))
+        print(zeilen)
     else:
         print("Kein neues Signal. Score %+d%s%s" % (score, " | Sperre: " + sperre if sperre else "", " | Trade offen" if tr else ""))
         print(zeilen)
