@@ -10,23 +10,29 @@ Ablauf:
     Market-Order, danach Stop-Loss und Take-Profit als Trigger-Orders (reduce-only) direkt bei Hyperliquid,
     auf denselben Kursen wie der Papier-Trade (Stop 1,5 x ATR, Ziel 2R).
   - Jeder Lauf: offene Position ohne Stop -> Stop/Ziel nachsetzen; Position weg -> Rest-Orders loeschen.
-  - Groesse: Verlust bis zum Stop = HL2_RISIKO_USD (Standard 25 $), hoechstens 90 % von Hebel x Kontowert.
+  - Groesse: Verlust bis zum Stop = aktuelles Risiko, hoechstens 90 % von Hebel x Kontowert.
+  - Risiko waechst mit dem Konto wie beim Gold-Bot (Wunsch Noman 07.12.: mehr Geld = groessere Position,
+    weniger Geld = kleinere): Risiko pro Trade = HL2_RISIKO_PCT (10 %) vom aktuellen Kontowert.
+    Optional HL2_STUFE_USD > 0: nach Gewinn + Stufe, nach Verlust - Stufe obendrauf (Standard 0 = aus).
 
 Umgebungsvariablen (GitHub-Secrets/Variablen):
   HL2_SECRET_KEY       privater Schluessel einer API-Wallet der NEUEN Wallet (darf nur handeln, nicht abheben)
   HL2_ACCOUNT_ADDRESS  Adresse der NEUEN Wallet (0x...), nicht die der API-Wallet
   HL2_NETZ             mainnet (Standard) oder testnet
-  HL2_RISIKO_USD       $ pro Stop, Standard 25
+  HL2_RISIKO_PCT       % vom Kontowert, den ein Stop kosten darf, Standard 10
+  HL2_STUFE_USD        optionaler Zuschlag nach Gewinn / Abschlag nach Verlust, Standard 0 (aus)
   HL2_HEBEL            Hebel (cross), Standard 10, zugleich Deckel fuer die Positionsgroesse
   HL2_TROCKEN          1 = nichts senden, nur anzeigen
 Fehlen Schluessel/Adresse, ruht die Ausfuehrung (Markt-Bot laeuft normal weiter).
 """
 import math
 import os
+import time
 
 COIN = "BTC"
 NETZ = os.environ.get("HL2_NETZ", "mainnet").strip().lower() or "mainnet"
-RISIKO_USD = float(os.environ.get("HL2_RISIKO_USD", "25") or 25)
+RISIKO_PCT = float(os.environ.get("HL2_RISIKO_PCT", "10") or 10)
+STUFE_USD = float(os.environ.get("HL2_STUFE_USD", "0") or 0)
 HEBEL = int(os.environ.get("HL2_HEBEL", "10") or 10)
 TROCKEN = os.environ.get("HL2_TROCKEN", "0") == "1"
 SLIPPAGE = 0.01
@@ -99,6 +105,14 @@ class Wallet:
     def kurs(self):
         return float(self.info.all_mids()[COIN])
 
+    def ergebnis_seit(self, t):
+        """Realisierter Gewinn/Verlust (inkl. Gebuehren) aller BTC-Fills seit t (Sekunden)."""
+        summe = 0.0
+        for f in self.info.user_fills(self.addr):
+            if f.get("coin") == COIN and int(f.get("time", 0)) >= t * 1000 - 60000:
+                summe += float(f.get("closedPnl") or 0) - float(f.get("fee") or 0)
+        return summe
+
     def eroeffnen(self, richtung, menge):
         pruefe(self.ex.update_leverage(HEBEL, COIN, is_cross=True), "Hebel setzen")
         return pruefe(self.ex.market_open(COIN, richtung > 0, sz(menge), None, SLIPPAGE), "Position eroeffnen")
@@ -115,13 +129,19 @@ class Wallet:
         return pruefe(self.ex.cancel(COIN, oid), "Order loeschen")
 
 
-def groesse(konto, kurs, sl):
+def risiko_jetzt(st, konto):
+    """Risiko in $: Prozent vom aktuellen Kontowert (+ optionaler Gewinn-/Verlust-Zuschlag)."""
+    r = konto * RISIKO_PCT / 100 + (float(st.get("hl2_zuschlag") or 0) if STUFE_USD > 0 else 0)
+    return max(0.0, min(r, konto * 0.25)), False       # nie mehr als 25 % des Kontos auf einen Trade
+
+
+def groesse(konto, kurs, sl, risiko=0.0, gedeckelt=False):
     abstand = abs(kurs - sl)
-    menge = RISIKO_USD / abstand if abstand > 0 else 0
+    menge = risiko / abstand if abstand > 0 else 0
     deckel = 0.9 * HEBEL * konto / kurs
     if menge > deckel:
         return sz(deckel), "gedeckelt auf %dx Hebel (Risiko nur %.0f $)" % (HEBEL, sz(deckel) * abstand)
-    return sz(menge), "%.0f $ Risiko" % RISIKO_USD
+    return sz(menge), "%.0f $ Risiko (%.0f %% vom Konto)" % (risiko, risiko / konto * 100 if konto else 0)
 
 
 def ausfuehren(sig, sl, tp, st, telegram):
@@ -136,7 +156,8 @@ def ausfuehren(sig, sl, tp, st, telegram):
         konto, kurs = w.konto(), w.kurs()
         if (sig == 1 and not sl < kurs < tp) or (sig == -1 and not tp < kurs < sl):
             return "Hyperliquid: Kurs %.0f liegt nicht mehr zwischen Stop %.0f und Ziel %.0f - kein Trade" % (kurs, sl, tp)
-        menge, grund = groesse(konto, kurs, sl)
+        risiko, gedeckelt = risiko_jetzt(st, konto)
+        menge, grund = groesse(konto, kurs, sl, risiko, gedeckelt)
         if menge * kurs < 11:
             telegram("BTC: Hyperliquid-Wallet zu klein (Kontowert %.0f $) - Trade nicht ausgefuehrt" % konto)
             return "Hyperliquid: Menge zu klein"
@@ -149,7 +170,7 @@ def ausfuehren(sig, sl, tp, st, telegram):
         menge_ist = abs(pos) or menge
         w.trigger(sig, menge_ist, sl, "sl")
         w.trigger(sig, menge_ist, tp, "tp")
-        st["hl2"] = {"dir": sig, "sl": sl, "tp": tp, "menge": menge_ist, "ein": ein}
+        st["hl2"] = {"dir": sig, "sl": sl, "tp": tp, "menge": menge_ist, "ein": ein, "t": time.time(), "risiko": risiko}
         return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f" % ein
     except Exception as e:
         telegram("BTC: Hyperliquid-Fehler beim Eroeffnen - bitte pruefen (%s)" % str(e)[:150])
@@ -171,7 +192,18 @@ def pruefen(st, telegram):
                     w.storno(o["oid"])
             if h:
                 st["hl2"] = None
-                return "Hyperliquid: Position geschlossen, Rest-Orders geloescht"
+                ergebnis = ""
+                if h.get("t"):
+                    pnl = w.ergebnis_seit(h["t"])
+                    if STUFE_USD > 0:
+                        z = float(st.get("hl2_zuschlag") or 0)
+                        st["hl2_zuschlag"] = z + STUFE_USD if pnl > 0 else max(0.0, z - STUFE_USD)
+                    konto = w.konto()
+                    st.setdefault("hl2_bilanz", []).append([round(time.time()), round(pnl, 2), round(konto, 2)])
+                    st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
+                    ergebnis = ", Ergebnis %+.2f $, Konto %.0f $ -> Risiko naechster Trade ~%.0f $" % (
+                        pnl, konto, risiko_jetzt(st, konto)[0])
+                return "Hyperliquid: Position geschlossen, Rest-Orders geloescht" + ergebnis
             return "Hyperliquid: keine Position"
         richtung = 1 if pos > 0 else -1
         if not h or h.get("dir") != richtung:
