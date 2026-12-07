@@ -20,8 +20,10 @@ Bausteine (je Punkte, Summe = Score):
   C  Spot/Perp-CVD  OKX Taker-Volumen letzte Stunde: Kurs steigt, aber Spot verkauft netto und nur Perps kaufen
                     = hohler Anstieg (-1); Kurs faellt, Spot kauft, Perps verkaufen = Spot faengt auf (+1);
                     beide Maerkte deutlich in dieselbe Richtung = echter Fluss (+-1)
-  W  Waende         Grosse Orders (Coinbase Spot, OKX Perp, Hyperliquid) alle 5 Min gemerkt: Verkaufswaende
-                    gefressen / Kaufwaende weggezogen usw. in den letzten 30 Min, netto >= 10 Mio $ -> +-1
+  W  Waende         Grosse Orders (Coinbase Spot, OKX Perp, Hyperliquid) alle 5 Min gemerkt, mit Alter und
+                    Spoof-Filter (seit 07.12.): gefressen / kurz vor Beruehrung weggezogen (Spoof) / alt weggezogen
+                    zaehlen, junge oder mitwandernde Waende nicht; netto >= 10 Mio $ in 30 Min -> +-1.
+                    Junge Waende (< 15 Min) zaehlen auch beim Orderbuch-Druck nicht mit.
   H  Liq-Cluster    Geschaetzte Liquidations-Heatmap aus OKX-OI-Zuwachs je Stunde (Hebel-Mix 10/25/50/100x):
                     Short-Liquidationen ueber dem Kurs (+-3 %) >= 1,5 x Long-Liquidationen darunter = Magnet hoch (+1),
                     umgekehrt (-1). Grobe Schaetzung, keine echte Coinglass-Heatmap.
@@ -216,6 +218,8 @@ def baustein_orderbuch(st, kurs):
     alle = buecher(kurs)
     if not alle:
         return 0, "Orderbuch nicht verfuegbar"
+    raus = sum(u for bo, s_, px, u in alle if (bo, s_, int(px // 50) * 50) in _JUNGE_WAENDE)
+    alle = [x for x in alle if (x[0], x[1], int(x[2] // 50) * 50) not in _JUNGE_WAENDE]   # Spoof-Filter
     anteile = {}
     for band in (0.01, 0.02, 0.05):
         bid = sum(u for _, s_, px, u in alle if s_ == "bid" and px >= kurs * (1 - band))
@@ -234,9 +238,10 @@ def baustein_orderbuch(st, kurs):
     elif p == 0 and d <= -0.10 and w <= 0.5:
         p = -1
     quellen = "+".join(sorted({x[0] for x in alle}))
-    return p, "Kaeufer %.0f %% gewichtet (1 %%: %.0f / 2 %%: %.0f / 5 %%: %.0f), vor 1 h %s (%s)" % (
+    return p, "Kaeufer %.0f %% gewichtet (1 %%: %.0f / 2 %%: %.0f / 5 %%: %.0f), vor 1 h %s (%s)%s" % (
         w * 100, anteile[0.01] * 100, anteile[0.02] * 100, anteile[0.05] * 100,
-        ("%+.0f Punkte" % (d * 100)) if alt else "noch keine Messung", quellen)
+        ("%+.0f Punkte" % (d * 100)) if alt else "noch keine Messung", quellen,
+        "; %.0f Mio $ junge Waende (< 15 Min) nicht mitgezaehlt" % (raus / 1e6) if raus else "")
 
 
 def baustein_liquidationen():
@@ -363,37 +368,72 @@ def waende_jetzt(kurs):
     return waende
 
 
+_JUNGE_WAENDE = set()          # Waende < 15 Min alt: zaehlen beim Orderbuch-Druck nicht mit (Spoof-Filter)
+
+
 def baustein_waende(st, kurs, m5):
+    """Wand-Ereignisse mit Spoof-Filter (seit 07.12., Wunsch Noman: gespoofte Waende erkennen).
+    Jede Wand bekommt ein Alter (seit wann sie steht). Bewertung beim Verschwinden:
+      - gefressen (Kurs hat sie erreicht), Wand >= 10 Min alt        -> echt, Gewicht 1,0
+      - kurz vor Beruehrung weggezogen (Kurs < 0,5 % entfernt)       -> Spoof: die Wand war nie zum Handeln da,
+        Gewicht 0,75 (Fake-Verkaufswand weg = gut fuer Kaeufer, Fake-Kaufwand weg = schlecht)
+      - weit weg weggezogen und >= 30 Min alt                         -> Gewicht 0,5
+      - jung (< 30 Min) weit weg weggezogen                           -> Rauschen, zaehlt nicht
+      - mitgewandert (gleich grosse Wand derselben Boerse/Seite taucht <= 300 $ daneben neu auf)
+                                                                      -> Spoof, zaehlt nicht, wird gezaehlt
+    Naechste Waende im Info-Text nur, wenn sie >= 30 Min stehen ("echt")."""
     jetzt = waende_jetzt(kurs)
     now = time.time()
-    alt = {tuple(k.split("|")[:2]) + (int(k.split("|")[2]),): v for k, v in st.get("waende2", {}).items()}
-    t_alt = st.get("waende2_t", 0)
+    alt = {}
+    for k, v in st.get("waende3", {}).items():
+        bo, seite, stufe = k.split("|")
+        alt[(bo, seite, int(stufe))] = v                 # [usd, seit]
+    t_alt = st.get("waende3_t", 0)
     seit = [x for x in m5 if x["t"] + 300 > t_alt] or m5[-2:]
     hi, lo = max(x["h"] for x in seit), min(x["l"] for x in seit)
-    ev = [e for e in st.get("wand_events", []) if e[0] > now - 1800]
-    if alt and now - t_alt < 900:
-        for (bo, seite, stufe), usd in alt.items():
-            if jetzt.get((bo, seite, stufe), 0) >= 0.4 * usd:
-                continue
-            erreicht = hi >= stufe if seite == "ask" else lo <= stufe + 50
-            ev.append([now, bo, seite, stufe, round(usd), "gefressen" if erreicht else "weggezogen"])
-    st["waende2"] = {"%s|%s|%d" % k: round(v) for k, v in jetzt.items()}
-    st["waende2_t"] = now
-    st["wand_events"] = ev[-60:]
-    netto = 0.0
-    zaehl = {}
-    for _, bo, seite, stufe, usd, art in ev:
-        w = 1.0 if art == "gefressen" else 0.5
+    ev = [e for e in st.get("wand_events", []) if e[0] > now - 1800 and len(e) >= 7]
+    gueltig = alt and now - t_alt < 900
+    neu_hier = {k: v for k, v in jetzt.items() if k not in alt}
+    for (bo, seite, stufe), (usd, t0) in (alt.items() if gueltig else []):
+        if jetzt.get((bo, seite, stufe), 0) >= 0.4 * usd:
+            continue
+        alter = (now - t0) / 60
+        erreicht = hi >= stufe if seite == "ask" else lo <= stufe + 50
+        wander = any(k[0] == bo and k[1] == seite and abs(k[2] - stufe) <= 300 and 0.6 * usd <= v <= 1.6 * usd
+                     for k, v in neu_hier.items())
+        if erreicht:
+            art, w = ("gefressen", 1.0) if alter >= 10 else ("gefressen-jung", 0.5)
+        elif wander:
+            art, w = "mitgewandert", 0.0
+        elif abs(stufe - kurs) / kurs < 0.005 and alter >= 10:
+            art, w = "spoof", 0.75
+        elif alter >= 30:
+            art, w = "weggezogen", 0.5
+        else:
+            art, w = "jung-weg", 0.0
+        ev.append([now, bo, seite, stufe, round(usd), art, w])
+    neu_st = {}
+    for k, v in jetzt.items():
+        t0 = alt[k][1] if (gueltig and k in alt) else now
+        neu_st["%s|%s|%d" % k] = [round(v), round(t0)]
+    st["waende3"], st["waende3_t"] = neu_st, now
+    st["wand_events"] = ev[-80:]
+    _JUNGE_WAENDE.clear()
+    _JUNGE_WAENDE.update(k for k in jetzt if now - (alt[k][1] if (gueltig and k in alt) else now) < 900)
+    netto, zaehl = 0.0, {}
+    for _, bo, seite, stufe, usd, art, w in ev:
         netto += usd * w if seite == "ask" else -usd * w      # Verkaufswand weg = gut fuer Kaeufer, Kaufwand weg = schlecht
-        zaehl[seite + " " + art] = zaehl.get(seite + " " + art, 0) + 1
+        zaehl[art] = zaehl.get(art, 0) + 1
     p = 1 if netto >= 10e6 else -1 if netto <= -10e6 else 0
-    ueber = sorted([(k[2], v, k[0]) for k, v in jetzt.items() if k[1] == "ask" and k[2] > kurs])[:1]
-    unter = sorted([(k[2], v, k[0]) for k, v in jetzt.items() if k[1] == "bid" and k[2] < kurs], reverse=True)[:1]
-    info = "30 Min: %s; netto %+.0f Mio $" % (", ".join("%s %d" % kv for kv in sorted(zaehl.items())) or "keine Wand-Ereignisse", netto / 1e6)
+    echt = {k: v for k, v in jetzt.items() if now - (alt[k][1] if (gueltig and k in alt) else now) >= 1800}
+    ueber = sorted([(k[2], v, k[0]) for k, v in echt.items() if k[1] == "ask" and k[2] > kurs])[:1]
+    unter = sorted([(k[2], v, k[0]) for k, v in echt.items() if k[1] == "bid" and k[2] < kurs], reverse=True)[:1]
+    info = "30 Min: %s; netto %+.0f Mio $; %d von %d Waenden stehen >= 30 Min" % (
+        ", ".join("%s %d" % kv for kv in sorted(zaehl.items())) or "keine Wand-Ereignisse", netto / 1e6, len(echt), len(jetzt))
     if ueber:
-        info += "; naechste Verkaufswand %d (%.0f Mio, %s)" % (ueber[0][0], ueber[0][1] / 1e6, ueber[0][2])
+        info += "; echte Verkaufswand %d (%.0f Mio, %s)" % (ueber[0][0], ueber[0][1] / 1e6, ueber[0][2])
     if unter:
-        info += "; naechste Kaufwand %d (%.0f Mio, %s)" % (unter[0][0], unter[0][1] / 1e6, unter[0][2])
+        info += "; echte Kaufwand %d (%.0f Mio, %s)" % (unter[0][0], unter[0][1] / 1e6, unter[0][2])
     return p, info
 
 
@@ -588,6 +628,10 @@ def lauf(status=False):
         teile["Funding/OI"] = baustein_funding(st, kurs)
     except Exception as e:
         teile["Funding/OI"] = (0, "nicht verfuegbar")
+    try:                                                  # zuerst Waende (Alter/Spoof), dann Orderbuch-Druck ohne junge Waende
+        waende = baustein_waende(st, kurs, kerzen("5m", 1))
+    except Exception as e:
+        waende = (0, "nicht verfuegbar (%s: %s)" % (type(e).__name__, str(e)[:80]))
     teile["Orderbuch"] = baustein_orderbuch(st, kurs)
     teile["Liquidationen"] = baustein_liquidationen()
     teile["Stimmung"] = baustein_stimmung()
@@ -596,7 +640,7 @@ def lauf(status=False):
     teile["Institutionen"] = (pi, ii)
     teile["Makro"] = baustein_makro(items)
     for name, fn in (("Spot/Perp", lambda: baustein_cvd(h1)),
-                     ("Waende", lambda: baustein_waende(st, kurs, kerzen("5m", 1))),
+                     ("Waende", lambda: waende),
                      ("Liq-Cluster", lambda: baustein_liq_cluster(kurs)),
                      ("Max Pain", lambda: baustein_maxpain(kurs)),
                      ("ETF", baustein_etf)):
