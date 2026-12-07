@@ -8,7 +8,8 @@ Bausteine (je Punkte, Summe = Score):
   T  Trend          Tagesschluss vs. vor 84 Tagen (+-1) und 4H-EMA20 vs. EMA50 (+-1)
   F  Funding/OI     Hyperliquid: Funding stark negativ = Short-Squeeze-Futter (+1), stark positiv (-1);
                     OI steigt + Kurs faellt = neue Shorts (-1), OI steigt + Kurs steigt = neue Longs (+1)
-  O  Orderbuch      Wand-Ungleichgewicht +-2 % um den Kurs (Hyperliquid + OKX): Kaeufer > 60 % (+1), < 40 % (-1)
+  O  Orderbuch      Druck wie Coinglass 'Orderbook Pressure' (seit 07.12.): Kaeuferanteil +-1/2/5 % gewichtet 50/30/20,
+                    Coinbase Spot + OKX + Hyperliquid: > 60 % (+1), < 40 % (-1); sonst Verschiebung >= 10 Punkte in 1 h (+-1)
   L  Liquidationen  OKX, letzte Stunde: Shorts liquidiert >> Longs (+1, Squeeze laeuft), umgekehrt (-1)
   S  Stimmung       Fear & Greed <= 15 (+1, extreme Angst), >= 80 (-1, extreme Gier)
   I  Institutionen  News der letzten 12 h (CoinDesk, Cointelegraph, Decrypt): Verkauf/Abfluss bei
@@ -162,41 +163,79 @@ def baustein_funding(st, kurs):
     return max(-2, min(2, p)), ", ".join(info)
 
 
-def baustein_orderbuch(kurs):
-    bid = ask = 0.0
-    quellen = []
+def okx(pfad):
+    j = json.loads(get("https://www.okx.com" + pfad))
+    if j.get("code") != "0":
+        raise RuntimeError(j.get("msg"))
+    return j["data"]
+
+
+_BUECHER = {}
+
+
+def buecher(kurs):
+    """Alle Orders bis +-5 % um den Kurs, einmal pro Lauf: Liste (boerse, seite, preis, usd).
+    Coinbase Spot (echte BTC), OKX Perp (books-full, 5000 Stufen), Hyperliquid Perp (100-$-Stufen)."""
+    if "liste" in _BUECHER:
+        return _BUECHER["liste"]
+    out = []
+    def add(bo, seite, px, usd):
+        if abs(px - kurs) / kurs <= 0.05:
+            out.append((bo, seite, px, usd))
+    try:
+        d = okx("/api/v5/market/books-full?instId=BTC-USDT-SWAP&sz=5000")[0]
+        for px, sz, *_ in d["bids"]:
+            add("OKX", "bid", float(px), float(px) * float(sz) * 0.01)      # 1 Kontrakt = 0,01 BTC
+        for px, sz, *_ in d["asks"]:
+            add("OKX", "ask", float(px), float(px) * float(sz) * 0.01)
+    except Exception as e:
+        print("Buch OKX:", e)
+    try:
+        d = json.loads(get("https://api.exchange.coinbase.com/products/BTC-USD/book?level=2", timeout=30))
+        for px, sz, *_ in d["bids"]:
+            add("Coinbase", "bid", float(px), float(px) * float(sz))
+        for px, sz, *_ in d["asks"]:
+            add("Coinbase", "ask", float(px), float(px) * float(sz))
+    except Exception as e:
+        print("Buch Coinbase:", e)
     try:
         b = hl({"type": "l2Book", "coin": "BTC", "nSigFigs": 3})
-        for lv in b["levels"][0]:
-            px, sz = float(lv["px"]), float(lv["sz"])
-            if px >= kurs * 0.98:
-                bid += px * sz
-        for lv in b["levels"][1]:
-            px, sz = float(lv["px"]), float(lv["sz"])
-            if px <= kurs * 1.02:
-                ask += px * sz
-        quellen.append("HL")
+        for i, seite in ((0, "bid"), (1, "ask")):
+            for lv in b["levels"][i]:
+                add("HL", seite, float(lv["px"]), float(lv["px"]) * float(lv["sz"]))
     except Exception as e:
-        print("Orderbuch HL:", e)
-    try:
-        j = json.loads(get("https://www.okx.com/api/v5/market/books?instId=BTC-USDT-SWAP&sz=400"))
-        d = j["data"][0]
-        for px, sz, *_ in d["bids"]:
-            px = float(px)
-            if px >= kurs * 0.98:
-                bid += px * float(sz) * 0.01   # 1 Kontrakt = 0,01 BTC
-        for px, sz, *_ in d["asks"]:
-            px = float(px)
-            if px <= kurs * 1.02:
-                ask += px * float(sz) * 0.01
-        quellen.append("OKX")
-    except Exception as e:
-        print("Orderbuch OKX:", e)
-    if bid + ask <= 0:
+        print("Buch HL:", e)
+    _BUECHER["liste"] = out
+    return out
+
+
+def baustein_orderbuch(st, kurs):
+    """Orderbuch-Druck wie Coinglass 'Orderbook Pressure': Kaeuferanteil in +-1/2/5 % (gewichtet 50/30/20)
+    plus Verschiebung gegenueber vor ~1 h. Ein Baustein, max +-1 (Waende zaehlen separat)."""
+    alle = buecher(kurs)
+    if not alle:
         return 0, "Orderbuch nicht verfuegbar"
-    anteil = bid / (bid + ask)
-    p = 1 if anteil > 0.6 else -1 if anteil < 0.4 else 0
-    return p, "Kaeufer %.0f %% / Verkaeufer %.0f %% (%s, +-2 %%)" % (anteil * 100, (1 - anteil) * 100, "+".join(quellen))
+    anteile = {}
+    for band in (0.01, 0.02, 0.05):
+        bid = sum(u for _, s_, px, u in alle if s_ == "bid" and px >= kurs * (1 - band))
+        ask = sum(u for _, s_, px, u in alle if s_ == "ask" and px <= kurs * (1 + band))
+        anteile[band] = bid / (bid + ask) if bid + ask else 0.5
+    w = 0.5 * anteile[0.01] + 0.3 * anteile[0.02] + 0.2 * anteile[0.05]
+    now = time.time()
+    hist = [h for h in st.get("ob_hist", []) if h[0] > now - 7200]
+    alt = [h for h in hist if h[0] <= now - 3300]
+    d = w - alt[-1][1] if alt else 0.0
+    hist.append([now, round(w, 4)])
+    st["ob_hist"] = hist[-30:]
+    p = 1 if w > 0.6 else -1 if w < 0.4 else 0
+    if p == 0 and d >= 0.10 and w >= 0.5:
+        p = 1
+    elif p == 0 and d <= -0.10 and w <= 0.5:
+        p = -1
+    quellen = "+".join(sorted({x[0] for x in alle}))
+    return p, "Kaeufer %.0f %% gewichtet (1 %%: %.0f / 2 %%: %.0f / 5 %%: %.0f), vor 1 h %s (%s)" % (
+        w * 100, anteile[0.01] * 100, anteile[0.02] * 100, anteile[0.05] * 100,
+        ("%+.0f Punkte" % (d * 100)) if alt else "noch keine Messung", quellen)
 
 
 def baustein_liquidationen():
@@ -282,12 +321,6 @@ def baustein_makro(items):
     return v, "Makro-News: %d straffer / %d lockerer" % (n, p)
 
 
-def okx(pfad):
-    j = json.loads(get("https://www.okx.com" + pfad))
-    if j.get("code") != "0":
-        raise RuntimeError(j.get("msg"))
-    return j["data"]
-
 
 def baustein_cvd(h1):
     """Spot- gegen Perp-Taker-Fluss der letzten Stunde (OKX)."""
@@ -313,35 +346,10 @@ def baustein_cvd(h1):
 def waende_jetzt(kurs):
     """Grosse Orders je 50-$-Stufe innerhalb +-3 %: {(boerse, seite, stufe): usd}."""
     roh = {}
-
-    def add(bo, seite, px, usd):
+    for bo, seite, px, usd in buecher(kurs):
         if abs(px - kurs) / kurs <= 0.03:
             k = (bo, seite, int(px // 50) * 50)
             roh[k] = roh.get(k, 0) + usd
-
-    try:
-        d = okx("/api/v5/market/books-full?instId=BTC-USDT-SWAP&sz=5000")[0]
-        for px, sz, *_ in d["bids"]:
-            add("OKX", "bid", float(px), float(px) * float(sz) * 0.01)
-        for px, sz, *_ in d["asks"]:
-            add("OKX", "ask", float(px), float(px) * float(sz) * 0.01)
-    except Exception as e:
-        print("Waende OKX:", e)
-    try:
-        d = json.loads(get("https://api.exchange.coinbase.com/products/BTC-USD/book?level=2", timeout=30))
-        for px, sz, *_ in d["bids"]:
-            add("Coinbase", "bid", float(px), float(px) * float(sz))
-        for px, sz, *_ in d["asks"]:
-            add("Coinbase", "ask", float(px), float(px) * float(sz))
-    except Exception as e:
-        print("Waende Coinbase:", e)
-    try:
-        b = hl({"type": "l2Book", "coin": "BTC", "nSigFigs": 5})
-        for i, seite in ((0, "bid"), (1, "ask")):
-            for lv in b["levels"][i]:
-                add("HL", seite, float(lv["px"]), float(lv["px"]) * float(lv["sz"]))
-    except Exception as e:
-        print("Waende HL:", e)
     waende = {}
     for bo in ("OKX", "Coinbase", "HL"):
         werte = sorted(v for (b_, s_, p_), v in roh.items() if b_ == bo)
@@ -357,8 +365,8 @@ def waende_jetzt(kurs):
 def baustein_waende(st, kurs, m5):
     jetzt = waende_jetzt(kurs)
     now = time.time()
-    alt = {tuple(k.split("|")[:2]) + (int(k.split("|")[2]),): v for k, v in st.get("waende", {}).items()}
-    t_alt = st.get("waende_t", 0)
+    alt = {tuple(k.split("|")[:2]) + (int(k.split("|")[2]),): v for k, v in st.get("waende2", {}).items()}
+    t_alt = st.get("waende2_t", 0)
     seit = [x for x in m5 if x["t"] + 300 > t_alt] or m5[-2:]
     hi, lo = max(x["h"] for x in seit), min(x["l"] for x in seit)
     ev = [e for e in st.get("wand_events", []) if e[0] > now - 1800]
@@ -368,8 +376,8 @@ def baustein_waende(st, kurs, m5):
                 continue
             erreicht = hi >= stufe if seite == "ask" else lo <= stufe + 50
             ev.append([now, bo, seite, stufe, round(usd), "gefressen" if erreicht else "weggezogen"])
-    st["waende"] = {"%s|%s|%d" % k: round(v) for k, v in jetzt.items()}
-    st["waende_t"] = now
+    st["waende2"] = {"%s|%s|%d" % k: round(v) for k, v in jetzt.items()}
+    st["waende2_t"] = now
     st["wand_events"] = ev[-60:]
     netto = 0.0
     zaehl = {}
@@ -569,7 +577,7 @@ def lauf(status=False):
         teile["Funding/OI"] = baustein_funding(st, kurs)
     except Exception as e:
         teile["Funding/OI"] = (0, "nicht verfuegbar")
-    teile["Orderbuch"] = baustein_orderbuch(kurs)
+    teile["Orderbuch"] = baustein_orderbuch(st, kurs)
     teile["Liquidationen"] = baustein_liquidationen()
     teile["Stimmung"] = baustein_stimmung()
     items = news()
