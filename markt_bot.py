@@ -15,7 +15,20 @@ Bausteine (je Punkte, Summe = Score):
                     BlackRock/ETF/Strategy/Saylor/Regierungen/Minern (-), Kauf/Zufluss (+), max. +-2;
                     dazu Druck-Faktor: Kurs > 25 % unter Strategys Einstand (75.424 $) und Verkaufs-News = -1 extra
   M  Makro          Fed-Zinserhoehung/heisse Inflation (-), Zinssenkung (+) aus den News, max. +-1
-Signal: Score >= +4 KAUFEN, <= -4 VERKAUFEN (mindestens 2 Bausteine in Signalrichtung), sonst nichts.
+  -- seit 07.12.2026 (Wunsch Noman: der Bot soll dieselben Daten sehen wie er auf Coinglass) --
+  C  Spot/Perp-CVD  OKX Taker-Volumen letzte Stunde: Kurs steigt, aber Spot verkauft netto und nur Perps kaufen
+                    = hohler Anstieg (-1); Kurs faellt, Spot kauft, Perps verkaufen = Spot faengt auf (+1);
+                    beide Maerkte deutlich in dieselbe Richtung = echter Fluss (+-1)
+  W  Waende         Grosse Orders (Coinbase Spot, OKX Perp, Hyperliquid) alle 5 Min gemerkt: Verkaufswaende
+                    gefressen / Kaufwaende weggezogen usw. in den letzten 30 Min, netto >= 10 Mio $ -> +-1
+  H  Liq-Cluster    Geschaetzte Liquidations-Heatmap aus OKX-OI-Zuwachs je Stunde (Hebel-Mix 10/25/50/100x):
+                    Short-Liquidationen ueber dem Kurs (+-3 %) >= 1,5 x Long-Liquidationen darunter = Magnet hoch (+1),
+                    umgekehrt (-1). Grobe Schaetzung, keine echte Coinglass-Heatmap.
+  P  Max Pain       Deribit-Optionen, naechster Verfall: liegt er < 36 h entfernt und der Kurs > 1,5 % vom
+                    Max-Pain-Preis weg, zieht es Richtung Max Pain (+-1)
+  E  ETF-Fluesse    US-Spot-ETFs (Farside), letzter Handelstag: Abfluss <= -300 Mio $ (-1), Zufluss >= +300 Mio $ (+1)
+Signal (seit 07.12.: 12 Bausteine): Score >= +5 KAUFEN, <= -5 VERKAUFEN (mindestens 3 Bausteine in
+Signalrichtung), sonst nichts.
 Sperre: Fed-Tag ab 18 Uhr bis Folgetag 02 Uhr Berlin -> kein neues Signal.
 Papier-Trade: Einstieg Kurs, Stop 1,5 x ATR(14, 1h) jenseits, Ziel 2R; ein Trade gleichzeitig; neues Signal
 erst nach Ende des alten. Journal markt_journal.csv, jede Messung in markt_log.csv (fuer die Auswertung).
@@ -48,7 +61,9 @@ HL = "https://api.hyperliquid.xyz/info"
 STRATEGY_EINSTAND = 75424.0
 FED = {"2026-12-09", "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15",
        "2027-10-27", "2027-11-17"}
-SCHWELLE = 4
+SCHWELLE = 5
+MIN_BAUSTEINE = 3
+HEBEL = {10: 0.3, 25: 0.3, 50: 0.25, 100: 0.15}   # angenommene Verteilung neuer Positionen
 RSS = ["https://www.coindesk.com/arc/outboundfeeds/rss/", "https://cointelegraph.com/rss", "https://decrypt.co/feed"]
 INST = r"(blackrock|ibit|etf|strategy|saylor|microstrategy|fidelity|grayscale|government|mt\.? ?gox|miner|whale|treasur|tesla|bitmine|metaplanet)"
 NEG = r"(sell|sold|selling|dump|outflow|redemption|liquidat|offload|unload|transfer.{0,20}exchange|capitulat)"
@@ -267,6 +282,216 @@ def baustein_makro(items):
     return v, "Makro-News: %d straffer / %d lockerer" % (n, p)
 
 
+def okx(pfad):
+    j = json.loads(get("https://www.okx.com" + pfad))
+    if j.get("code") != "0":
+        raise RuntimeError(j.get("msg"))
+    return j["data"]
+
+
+def baustein_cvd(h1):
+    """Spot- gegen Perp-Taker-Fluss der letzten Stunde (OKX)."""
+    sp = okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=SPOT&period=5m")[:12]       # [ts, sell, buy]
+    pe = okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=CONTRACTS&period=5m")[:12]
+    ss, sb = sum(float(x[1]) for x in sp), sum(float(x[2]) for x in sp)
+    ps, pb = sum(float(x[1]) for x in pe), sum(float(x[2]) for x in pe)
+    spot = (sb - ss) / (sb + ss) if sb + ss else 0
+    perp = (pb - ps) / (pb + ps) if pb + ps else 0
+    dk = (h1[-1]["c"] - h1[-2]["o"]) / h1[-2]["o"] if len(h1) > 1 else 0
+    p, art = 0, "gemischt"
+    if dk > 0.005 and spot < -0.03 and perp > 0:
+        p, art = -1, "Anstieg nur durch Perps, Spot verkauft (hohl)"
+    elif dk < -0.005 and spot > 0.03 and perp < 0:
+        p, art = 1, "Abverkauf durch Perps, Spot kauft auf"
+    elif spot > 0.05 and perp > 0.05:
+        p, art = 1, "Spot und Perps kaufen"
+    elif spot < -0.05 and perp < -0.05:
+        p, art = -1, "Spot und Perps verkaufen"
+    return p, "1h OKX: Spot %+.0f %% / Perp %+.0f %% netto, Kurs %+.1f %% -> %s" % (spot * 100, perp * 100, dk * 100, art)
+
+
+def waende_jetzt(kurs):
+    """Grosse Orders je 50-$-Stufe innerhalb +-3 %: {(boerse, seite, stufe): usd}."""
+    roh = {}
+
+    def add(bo, seite, px, usd):
+        if abs(px - kurs) / kurs <= 0.03:
+            k = (bo, seite, int(px // 50) * 50)
+            roh[k] = roh.get(k, 0) + usd
+
+    try:
+        d = okx("/api/v5/market/books-full?instId=BTC-USDT-SWAP&sz=5000")[0]
+        for px, sz, *_ in d["bids"]:
+            add("OKX", "bid", float(px), float(px) * float(sz) * 0.01)
+        for px, sz, *_ in d["asks"]:
+            add("OKX", "ask", float(px), float(px) * float(sz) * 0.01)
+    except Exception as e:
+        print("Waende OKX:", e)
+    try:
+        d = json.loads(get("https://api.exchange.coinbase.com/products/BTC-USD/book?level=2", timeout=30))
+        for px, sz, *_ in d["bids"]:
+            add("Coinbase", "bid", float(px), float(px) * float(sz))
+        for px, sz, *_ in d["asks"]:
+            add("Coinbase", "ask", float(px), float(px) * float(sz))
+    except Exception as e:
+        print("Waende Coinbase:", e)
+    try:
+        b = hl({"type": "l2Book", "coin": "BTC", "nSigFigs": 5})
+        for i, seite in ((0, "bid"), (1, "ask")):
+            for lv in b["levels"][i]:
+                add("HL", seite, float(lv["px"]), float(lv["px"]) * float(lv["sz"]))
+    except Exception as e:
+        print("Waende HL:", e)
+    waende = {}
+    for bo in ("OKX", "Coinbase", "HL"):
+        werte = sorted(v for (b_, s_, p_), v in roh.items() if b_ == bo)
+        if not werte:
+            continue
+        median = werte[len(werte) // 2]
+        for k, v in roh.items():
+            if k[0] == bo and v >= max(2e6, 4 * median):
+                waende[k] = v
+    return waende
+
+
+def baustein_waende(st, kurs, m5):
+    jetzt = waende_jetzt(kurs)
+    now = time.time()
+    alt = {tuple(k.split("|")[:2]) + (int(k.split("|")[2]),): v for k, v in st.get("waende", {}).items()}
+    t_alt = st.get("waende_t", 0)
+    seit = [x for x in m5 if x["t"] + 300 > t_alt] or m5[-2:]
+    hi, lo = max(x["h"] for x in seit), min(x["l"] for x in seit)
+    ev = [e for e in st.get("wand_events", []) if e[0] > now - 1800]
+    if alt and now - t_alt < 900:
+        for (bo, seite, stufe), usd in alt.items():
+            if jetzt.get((bo, seite, stufe), 0) >= 0.4 * usd:
+                continue
+            erreicht = hi >= stufe if seite == "ask" else lo <= stufe + 50
+            ev.append([now, bo, seite, stufe, round(usd), "gefressen" if erreicht else "weggezogen"])
+    st["waende"] = {"%s|%s|%d" % k: round(v) for k, v in jetzt.items()}
+    st["waende_t"] = now
+    st["wand_events"] = ev[-60:]
+    netto = 0.0
+    zaehl = {}
+    for _, bo, seite, stufe, usd, art in ev:
+        w = 1.0 if art == "gefressen" else 0.5
+        netto += usd * w if seite == "ask" else -usd * w      # Verkaufswand weg = gut fuer Kaeufer, Kaufwand weg = schlecht
+        zaehl[seite + " " + art] = zaehl.get(seite + " " + art, 0) + 1
+    p = 1 if netto >= 10e6 else -1 if netto <= -10e6 else 0
+    ueber = sorted([(k[2], v, k[0]) for k, v in jetzt.items() if k[1] == "ask" and k[2] > kurs])[:1]
+    unter = sorted([(k[2], v, k[0]) for k, v in jetzt.items() if k[1] == "bid" and k[2] < kurs], reverse=True)[:1]
+    info = "30 Min: %s; netto %+.0f Mio $" % (", ".join("%s %d" % kv for kv in sorted(zaehl.items())) or "keine Wand-Ereignisse", netto / 1e6)
+    if ueber:
+        info += "; naechste Verkaufswand %d (%.0f Mio, %s)" % (ueber[0][0], ueber[0][1] / 1e6, ueber[0][2])
+    if unter:
+        info += "; naechste Kaufwand %d (%.0f Mio, %s)" % (unter[0][0], unter[0][1] / 1e6, unter[0][2])
+    return p, info
+
+
+def baustein_liq_cluster(kurs):
+    """Grobe Liquidations-Heatmap aus OKX: OI-Zuwachs je Stunde -> neue Positionen -> Liquidationspreise."""
+    oi = {int(x[0]): float(x[1]) for x in okx("/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1H")}
+    tk = {int(x[0]): (float(x[1]), float(x[2])) for x in okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=CONTRACTS&period=1H")}
+    kz = []
+    nach = ""
+    for _ in range(3):                                   # 300 Stunden Kerzen (~12 Tage)
+        d = okx("/api/v5/market/history-candles?instId=BTC-USDT-SWAP&bar=1H&limit=100" + nach)
+        if not d:
+            break
+        kz += d
+        nach = "&after=%s" % d[-1][0]
+    kz = sorted({int(x[0]): (float(x[2]), float(x[3]), float(x[4])) for x in kz}.items())
+    longs, shorts = {}, {}                               # Liquidationspreis -> USD
+    vorher = None
+    for t, (h, l, c) in kz:
+        # vorhandene Cluster abarbeiten, die diese Stunde erreicht hat
+        for px in [p_ for p_ in longs if p_ >= l]:
+            del longs[px]
+        for px in [p_ for p_ in shorts if p_ <= h]:
+            del shorts[px]
+        if t in oi and vorher in oi:
+            d_oi = oi[t] - oi[vorher]
+            if d_oi > 0:
+                s_, b_ = tk.get(t, (1, 1))
+                anteil_long = b_ / (b_ + s_) if b_ + s_ else 0.5
+                for lev, w in HEBEL.items():
+                    lp = int(c * (1 - 1 / lev) // 100) * 100
+                    sp = int(c * (1 + 1 / lev) // 100) * 100
+                    longs[lp] = longs.get(lp, 0) + d_oi * anteil_long * w
+                    shorts[sp] = shorts.get(sp, 0) + d_oi * (1 - anteil_long) * w
+            elif d_oi < 0 and oi[vorher] > 0:
+                f = max(0.0, 1 + d_oi / oi[vorher])      # Positionen geschlossen: alles anteilig kleiner
+                longs = {k: v * f for k, v in longs.items()}
+                shorts = {k: v * f for k, v in shorts.items()}
+        vorher = t
+    unten = sum(v for k, v in longs.items() if kurs * 0.97 <= k < kurs)
+    oben = sum(v for k, v in shorts.items() if kurs < k <= kurs * 1.03)
+    gl = max(((v, k) for k, v in longs.items() if kurs * 0.95 <= k < kurs), default=(0, 0))
+    gs = max(((v, k) for k, v in shorts.items() if kurs < k <= kurs * 1.05), default=(0, 0))
+    p = 0
+    if oben + unten > 0:
+        if oben >= 1.5 * unten:
+            p = 1
+        elif unten >= 1.5 * oben:
+            p = -1
+    return p, "geschaetzt (OKX): Shorts darueber %.0f Mio / Longs darunter %.0f Mio $ (+-3 %%); groesste Cluster %d (Short) / %d (Long)" % (
+        oben / 1e6, unten / 1e6, gs[1], gl[1])
+
+
+def max_pain(kurs):
+    j = json.loads(get("https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option", timeout=30))["result"]
+    verf = {}
+    for o in j:
+        try:
+            _, dat, strike, typ = o["instrument_name"].split("-")
+            ts = datetime.strptime(dat, "%d%b%y").replace(hour=8, tzinfo=ZoneInfo("UTC")).timestamp()
+        except Exception:
+            continue
+        if ts > time.time():
+            verf.setdefault(ts, []).append((float(strike), typ, float(o.get("open_interest") or 0)))
+    if not verf:
+        raise RuntimeError("keine Optionen")
+    ts = min(verf)
+    opts = verf[ts]
+    strikes = sorted({s for s, _, _ in opts})
+    def schmerz(k):
+        return sum(oi * max(0, k - s) if t == "C" else oi * max(0, s - k) for s, t, oi in opts)
+    mp = min(strikes, key=schmerz)
+    return mp, ts, sum(oi for _, _, oi in opts)
+
+
+def baustein_maxpain(kurs):
+    mp, ts, oi = max_pain(kurs)
+    std = (ts - time.time()) / 3600
+    d = (kurs - mp) / mp
+    p = 0
+    if std <= 36 and abs(d) > 0.015:
+        p = -1 if d > 0 else 1
+    return p, "Max Pain %d (Verfall %s, in %.0f h, OI %.0f BTC), Kurs %+.1f %% davon" % (mp, zeit(ts), std, oi, d * 100)
+
+
+def baustein_etf():
+    t = get("https://farside.co.uk/btc/", timeout=30).decode("utf-8", "replace")
+    tage = []
+    for zeile in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
+        zellen = [re.sub(r"<[^>]+>|&nbsp;", " ", z).strip() for z in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", zeile, re.S)]
+        if len(zellen) < 3 or not re.match(r"^\d{2} \w{3} \d{4}$", zellen[0]):
+            continue
+        tot = zellen[-1].replace(",", "")
+        m = re.match(r"^\((\d+(?:\.\d+)?)\)$", tot)
+        try:
+            wert = -float(m.group(1)) if m else float(tot)
+        except ValueError:
+            continue
+        tage.append((zellen[0], wert))
+    if not tage:
+        raise RuntimeError("keine ETF-Zeilen")
+    dat, wert = tage[-1]
+    p = -1 if wert <= -300 else 1 if wert >= 300 else 0
+    drei = sum(w for _, w in tage[-3:])
+    return p, "US-Spot-ETFs %s: %+.0f Mio $ (3 Tage %+.0f Mio $)" % (dat, wert, drei)
+
+
 def gesperrt(now):
     b = datetime.fromtimestamp(now, BERLIN)
     heute, gestern = b.strftime("%Y-%m-%d"), (b - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -292,6 +517,11 @@ def speichere(st):
 
 
 def anhaengen(pfad, kopf, zeile):
+    if os.path.exists(pfad):
+        with open(pfad, encoding="utf-8") as f:
+            alt = f.readline().strip()
+        if alt != ",".join(kopf):                  # neue Spalten -> alte Datei beiseitelegen
+            os.replace(pfad, pfad.replace(".csv", "_bis_%s.csv" % datetime.now(BERLIN).strftime("%Y%m%d%H%M")))
     neu = not os.path.exists(pfad)
     with open(pfad, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -346,14 +576,23 @@ def lauf(status=False):
     pi, ii, beispiele = baustein_institutionen(items, kurs)
     teile["Institutionen"] = (pi, ii)
     teile["Makro"] = baustein_makro(items)
+    for name, fn in (("Spot/Perp", lambda: baustein_cvd(h1)),
+                     ("Waende", lambda: baustein_waende(st, kurs, kerzen("5m", 1))),
+                     ("Liq-Cluster", lambda: baustein_liq_cluster(kurs)),
+                     ("Max Pain", lambda: baustein_maxpain(kurs)),
+                     ("ETF", baustein_etf)):
+        try:
+            teile[name] = fn()
+        except Exception as e:
+            teile[name] = (0, "nicht verfuegbar (%s: %s)" % (type(e).__name__, str(e)[:80]))
     score = sum(v[0] for v in teile.values())
     pro = sum(1 for v in teile.values() if v[0] > 0)
     contra = sum(1 for v in teile.values() if v[0] < 0)
     sperre = gesperrt(now)
     sig = 0
-    if score >= SCHWELLE and pro >= 2:
+    if score >= SCHWELLE and pro >= MIN_BAUSTEINE:
         sig = 1
-    elif score <= -SCHWELLE and contra >= 2:
+    elif score <= -SCHWELLE and contra >= MIN_BAUSTEINE:
         sig = -1
     if datetime.utcfromtimestamp(now).minute < 5 or sig:   # Messung stuendlich protokollieren (und bei Signal)
       anhaengen(LOG, ["zeit_utc", "kurs", "score"] + list(teile.keys()),
@@ -367,6 +606,9 @@ def lauf(status=False):
         telegram("BTC: %s" % ("KAUFEN" if sig == 1 else "VERKAUFEN"))   # Wunsch Noman 06.12.: nur die Anweisung
         print("Signal %s | Kurs %.0f | Stop %.0f | Ziel %.0f | Score %+d" % ("KAUFEN" if sig == 1 else "VERKAUFEN", kurs, sl, tp, score))
         print(zeilen)
+        with open(os.path.join(DATEN, "markt_letztes_signal.txt"), "w", encoding="utf-8") as f:
+            f.write("%s  %s  Kurs %.0f  Stop %.0f  Ziel %.0f  Score %+d\n%s\n" % (
+                zeit(now), "KAUFEN" if sig == 1 else "VERKAUFEN", kurs, sl, tp, score, zeilen))
     else:
         print("Kein neues Signal. Score %+d%s%s" % (score, " | Sperre: " + sperre if sperre else "", " | Trade offen" if tr else ""))
         print(zeilen)
