@@ -31,9 +31,9 @@ Bausteine (je Punkte, Summe = Score):
                     Max-Pain-Preis weg, zieht es Richtung Max Pain (+-1)
   E  ETF-Fluesse    US-Spot-ETFs (Farside), letzter Handelstag: Abfluss <= -300 Mio $ (-1), Zufluss >= +300 Mio $ (+1)
 Signal (seit 07.12.: 12 Bausteine): Score >= +5 KAUFEN, <= -5 VERKAUFEN (mindestens 3 Bausteine in
-Signalrichtung), sonst nichts. Danach Qualitaetsfilter (veto): nie gegen den Trend, mindestens ein Fluss-Baustein
-(Funding/OI, Orderbuch, Liquidationen, Spot/Perp, Waende, Liq-Cluster) dafuer und hoechstens einer dagegen,
-keine echte Wand (>= 30 Min, >= 10 Mio $) zwischen Einstieg und 1R. Verworfene Signale in markt_state.json.
+Signalrichtung), sonst nichts. Danach Qualitaetsfilter (veto): nie gegen den Trend, hoechstens ein Fluss-Baustein
+(Funding/OI, Orderbuch, Liquidationen, Spot/Perp, Waende, Liq-Cluster) dagegen, keine echte Wand
+(>= 30 Min, >= 10 Mio $) zwischen Einstieg und 1R. Verworfene Signale in markt_state.json.
 Sperre: Fed-Tag ab 18 Uhr bis Folgetag 02 Uhr Berlin -> kein neues Signal.
 Papier-Trade: Einstieg Kurs, Stop 1,5 x ATR(14, 1h) jenseits, Ziel 2R; ein Trade gleichzeitig; neues Signal
 erst nach Ende des alten. Journal markt_journal.csv, jede Messung in markt_log.csv (fuer die Auswertung).
@@ -382,8 +382,8 @@ def veto(sig, teile, kurs, r_abstand):
         return "gegen den Trend"
     mit = [k for k in FLUSS if k in teile and teile[k][0] * sig > 0]
     gegen = [k for k in FLUSS if k in teile and teile[k][0] * sig < 0]
-    if not mit:
-        return "kein Markt-Fluss bestaetigt (nur News/Trend/Stimmung)"
+    # Regel "mindestens ein Fluss-Baustein dafuer" am 07.12. auf Wunsch Noman wieder entfernt (mehr Trades;
+    # das erste Signal 07.12. 10:41, +2R, haette sie verworfen)
     if len(gegen) >= 2:
         return "Fluss widerspricht (%s)" % ", ".join(gegen)
     seite = "bid" if sig < 0 else "ask"            # Short: echte Kaufwand im Weg nach unten, Long: Verkaufswand
