@@ -205,7 +205,8 @@ def pruefen(st, telegram):
                 if o.get("reduceOnly"):
                     w.storno(o["oid"])
             if not h:
-                return "Hyperliquid: keine Position"
+                return "Hyperliquid: keine Position, Wallet %s...%s, Konto %.2f $ (%s)" % (
+                    w.addr[:6], w.addr[-4:], w.konto(), NETZ)
             st["hl2"] = None
             konto = w.konto()
             pnl = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
