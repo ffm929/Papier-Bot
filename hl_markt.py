@@ -7,9 +7,12 @@ eine Position - deshalb zwingend ein anderes Konto.
 
 Ablauf:
   - Neues Signal vom Markt-Bot (KAUFEN/VERKAUFEN) und keine Position in der Wallet:
-    Market-Order, danach Stop-Loss und Take-Profit als Trigger-Orders (reduce-only) direkt bei Hyperliquid,
-    auf denselben Kursen wie der Papier-Trade (Stop 1,5 x ATR, Ziel 2R).
-  - Jeder Lauf: offene Position ohne Stop -> Stop/Ziel nachsetzen; Position weg -> Rest-Orders loeschen.
+    Market-Order, danach als Trigger-Orders (reduce-only) direkt bei Hyperliquid:
+    Stop (Papier-Trade-Stop, 1,5 x ATR), Teilgewinn: Haelfte bei 1R, Rest beim Papier-Ziel (2R).
+  - Jeder Lauf: fehlende Orders nachsetzen; nach dem Teilgewinn Stop der Restposition auf den Einstieg
+    (Wunsch Noman 07.12.); Position weg -> Rest-Orders loeschen.
+  - Telegram (Wunsch Noman 07.12.): beim Eroeffnen Groesse/Einsatz/Stop/Ziele, beim Teilgewinn und beim
+    Schliessen das Ergebnis in $ und der Kontostand.
   - Groesse: Verlust bis zum Stop = aktuelles Risiko, hoechstens 90 % von Hebel x Kontowert.
   - Risiko waechst mit dem Konto wie beim Gold-Bot (Wunsch Noman 07.12.: mehr Geld = groessere Position,
     weniger Geld = kleinere): Risiko pro Trade = HL2_RISIKO_PCT (10 %) vom aktuellen Kontowert.
@@ -145,40 +148,51 @@ def groesse(konto, kurs, sl, risiko=0.0, gedeckelt=False):
 
 
 def ausfuehren(sig, sl, tp, st, telegram):
-    """Neues Signal handeln. Gibt Text fuers Log zurueck. Fehler -> Telegram-Hinweis."""
+    """Neues Signal handeln. Gibt (Log-Text, Telegram-Zusatz oder None) zurueck."""
     if not aktiv():
-        return "Hyperliquid-Ausfuehrung ruht (HL2-Schluessel fehlen)"
+        return "Hyperliquid-Ausfuehrung ruht (HL2-Schluessel fehlen)", None
     try:
         w = Wallet()
         pos, _ = w.position()
         if abs(pos) > 0:
-            return "Hyperliquid: Position schon offen (%+.5f BTC) - kein neuer Trade" % pos
+            return "Hyperliquid: Position schon offen (%+.5f BTC) - kein neuer Trade" % pos, None
         konto, kurs = w.konto(), w.kurs()
         if (sig == 1 and not sl < kurs < tp) or (sig == -1 and not tp < kurs < sl):
-            return "Hyperliquid: Kurs %.0f liegt nicht mehr zwischen Stop %.0f und Ziel %.0f - kein Trade" % (kurs, sl, tp)
+            return "Hyperliquid: Kurs %.0f liegt nicht mehr zwischen Stop %.0f und Ziel %.0f - kein Trade" % (kurs, sl, tp), None
         risiko, gedeckelt = risiko_jetzt(st, konto)
         menge, grund = groesse(konto, kurs, sl, risiko, gedeckelt)
-        if menge * kurs < 11:
+        if menge * kurs < 22:                   # zwei Haelften muessen je >= 10 $ sein
             telegram("BTC: Hyperliquid-Wallet zu klein (Kontowert %.0f $) - Trade nicht ausgefuehrt" % konto)
-            return "Hyperliquid: Menge zu klein"
+            return "Hyperliquid: Menge zu klein", None
         plan = "%s %.5f BTC (~%.0f $) bei ~%.0f, Stop %.0f, Ziel %.0f, %s, Konto %.0f $" % (
             "KAUF" if sig == 1 else "VERKAUF", menge, menge * kurs, kurs, sl, tp, grund, konto)
         if TROCKEN:
-            return "Hyperliquid TROCKEN (nichts gesendet): " + plan
+            return "Hyperliquid TROCKEN (nichts gesendet): " + plan, None
         w.eroeffnen(sig, menge)
         pos, ein = w.position()
         menge_ist = abs(pos) or menge
+        ein = ein or kurs
+        tp1 = ein + sig * abs(ein - sl)         # 1R
+        halb = sz(menge_ist / 2)
         w.trigger(sig, menge_ist, sl, "sl")
-        w.trigger(sig, menge_ist, tp, "tp")
-        st["hl2"] = {"dir": sig, "sl": sl, "tp": tp, "menge": menge_ist, "ein": ein, "t": time.time(), "risiko": risiko}
-        return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f" % ein
+        w.trigger(sig, halb, tp1, "tp")
+        w.trigger(sig, menge_ist - halb, tp, "tp")
+        st["hl2"] = {"dir": sig, "sl": sl, "tp1": tp1, "tp": tp, "menge": menge_ist, "ein": ein,
+                     "t": time.time(), "risiko": risiko, "be": False}
+        einsatz = menge_ist * ein / HEBEL
+        verlust = menge_ist * abs(ein - sl)
+        txt = ("Menge %.4f BTC (~%.0f $, Einsatz ~%.0f $ bei %dx)\nEinstieg %.0f\nStop %.0f (Risiko ~%.0f $)\n"
+               "Teilgewinn: Haelfte bei %.0f (~+%.0f $)\nZiel Rest: %.0f (~+%.0f $)\nKonto %.0f $" % (
+                   menge_ist, menge_ist * ein, einsatz, HEBEL, ein, sl, verlust, tp1, halb * abs(tp1 - ein),
+                   tp, (menge_ist - halb) * abs(tp - ein), konto))
+        return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f, Teilgewinn %.0f" % (ein, tp1), txt
     except Exception as e:
         telegram("BTC: Hyperliquid-Fehler beim Eroeffnen - bitte pruefen (%s)" % str(e)[:150])
-        return "Hyperliquid-Fehler: %s" % e
+        return "Hyperliquid-Fehler: %s" % e, None
 
 
 def pruefen(st, telegram):
-    """Jeder Lauf: Schutz-Orders sicherstellen, nach Schliessen aufraeumen."""
+    """Jeder Lauf: Schutz-Orders sicherstellen, Teilgewinn -> Stop auf Einstieg, nach Schliessen aufraeumen + melden."""
     if not aktiv():
         return ""
     try:
@@ -190,33 +204,50 @@ def pruefen(st, telegram):
             for o in orders:
                 if o.get("reduceOnly"):
                     w.storno(o["oid"])
-            if h:
-                st["hl2"] = None
-                ergebnis = ""
-                if h.get("t"):
-                    pnl = w.ergebnis_seit(h["t"])
-                    if STUFE_USD > 0:
-                        z = float(st.get("hl2_zuschlag") or 0)
-                        st["hl2_zuschlag"] = z + STUFE_USD if pnl > 0 else max(0.0, z - STUFE_USD)
-                    konto = w.konto()
-                    st.setdefault("hl2_bilanz", []).append([round(time.time()), round(pnl, 2), round(konto, 2)])
-                    st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
-                    ergebnis = ", Ergebnis %+.2f $, Konto %.0f $ -> Risiko naechster Trade ~%.0f $" % (
-                        pnl, konto, risiko_jetzt(st, konto)[0])
-                return "Hyperliquid: Position geschlossen, Rest-Orders geloescht" + ergebnis
-            return "Hyperliquid: keine Position"
+            if not h:
+                return "Hyperliquid: keine Position"
+            st["hl2"] = None
+            konto = w.konto()
+            pnl = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
+            if STUFE_USD > 0:
+                z = float(st.get("hl2_zuschlag") or 0)
+                st["hl2_zuschlag"] = z + STUFE_USD if pnl > 0 else max(0.0, z - STUFE_USD)
+            st.setdefault("hl2_bilanz", []).append([round(time.time()), round(pnl, 2), round(konto, 2)])
+            st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
+            gesamt = sum(x[1] for x in st["hl2_bilanz"])
+            telegram("BTC: Position geschlossen\nErgebnis %+.2f $\nKonto %.0f $ (seit Start %+.0f $)\nNaechster Trade riskiert ~%.0f $" % (
+                pnl, konto, gesamt, risiko_jetzt(st, konto)[0]))
+            return "Hyperliquid: Position geschlossen, Ergebnis %+.2f $, Konto %.0f $" % (pnl, konto)
         richtung = 1 if pos > 0 else -1
         if not h or h.get("dir") != richtung:
             # Position ohne Plan (z. B. von Hand eroeffnet): Notfall-Stop 2 % hinter dem Einstieg, kein Ziel
-            h = {"dir": richtung, "sl": ein * (1 - 0.02 * richtung), "tp": None, "menge": abs(pos), "ein": ein}
+            h = {"dir": richtung, "sl": ein * (1 - 0.02 * richtung), "tp1": None, "tp": None,
+                 "menge": abs(pos), "ein": ein, "be": True}
             st["hl2"] = h
-        hat_sl = any(str(o.get("orderType", "")).startswith("Stop") for o in orders)
-        hat_tp = any(str(o.get("orderType", "")).startswith("Take Profit") for o in orders)
         info = []
-        if not hat_sl:
-            w.trigger(richtung, abs(pos), h["sl"], "sl"); info.append("Stop nachgesetzt %.0f" % h["sl"])
-        if h.get("tp") and not hat_tp:
-            w.trigger(richtung, abs(pos), h["tp"], "tp"); info.append("Ziel nachgesetzt %.0f" % h["tp"])
+        stops = [o for o in orders if str(o.get("orderType", "")).startswith("Stop")]
+        tps = [o for o in orders if str(o.get("orderType", "")).startswith("Take Profit")]
+        # Teilgewinn ausgefuehrt? (Restposition deutlich kleiner als die Startmenge) -> Stop auf Einstieg
+        if not h.get("be") and abs(pos) < 0.75 * h["menge"]:
+            for o in stops:
+                w.storno(o["oid"])
+            stops = []
+            h["sl"], h["be"] = h["ein"], True
+            st["hl2"] = h
+            teil = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
+            telegram("BTC: Teilgewinn mitgenommen %+.2f $\nStop der Restposition auf Einstieg %.0f - kein Verlust mehr moeglich" % (
+                teil, h["ein"]))
+            info.append("Teilgewinn, Stop auf Einstieg")
+        if not stops:
+            w.trigger(richtung, abs(pos), h["sl"], "sl"); info.append("Stop gesetzt %.0f" % h["sl"])
+        if h.get("tp") and not tps:
+            if not h.get("be") and h.get("tp1"):
+                halb = sz(abs(pos) / 2)
+                w.trigger(richtung, halb, h["tp1"], "tp")
+                w.trigger(richtung, abs(pos) - halb, h["tp"], "tp")
+                info.append("Ziele nachgesetzt %.0f / %.0f" % (h["tp1"], h["tp"]))
+            else:
+                w.trigger(richtung, abs(pos), h["tp"], "tp"); info.append("Ziel nachgesetzt %.0f" % h["tp"])
         st["hl2_fehler_gemeldet"] = False
         return "Hyperliquid: %s %.5f BTC ab %.0f%s" % ("LONG" if pos > 0 else "SHORT", abs(pos), ein,
                                                       (", " + ", ".join(info)) if info else "")

@@ -568,7 +568,8 @@ def lauf(status=False):
             ex = tr["sl"] if stop_hit else tr["tp"]
             r = (ex - tr["en"]) * d / abs(tr["en"] - tr["sl"])
             grund = "Stop" if stop_hit else "Ziel"
-            telegram("BTC: Position schliessen")   # Wunsch Noman 06.12.: nur die Anweisung, sonst nichts
+            if not hl_markt_aktiv():              # mit Wallet meldet hl_markt.py das echte Ergebnis selbst
+                telegram("BTC: Position schliessen")   # Wunsch Noman 06.12.: nur die Anweisung, sonst nichts
             print("Papier-Trade beendet: %s %s %.0f -> %.0f, %+.2f R" % (grund, "KAUF" if d == 1 else "VERKAUF", tr["en"], ex, r))
             anhaengen(JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r"],
                       [zeit(tr["t"]), "KAUF" if d == 1 else "VERKAUF", tr["score"], round(tr["en"]), round(tr["sl"]), round(tr["tp"]),
@@ -624,10 +625,10 @@ def lauf(status=False):
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt
-            hl_info = hl_markt.ausfuehren(sig, sl, tp, st, telegram)
-            if hl_info.startswith("Hyperliquid ausgefuehrt"):
-                zusatz = " (automatisch eroeffnet)"
-        telegram("BTC: %s%s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", zusatz))   # Wunsch Noman 06.12.: nur die Anweisung
+            hl_info, details = hl_markt.ausfuehren(sig, sl, tp, st, telegram)
+            if details:
+                zusatz = " (automatisch eroeffnet)\n" + details      # Wunsch Noman 07.12.: Einsatz/Ziele dazu
+        telegram("BTC: %s%s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", zusatz))   # ohne Wallet: nur die Anweisung
         print("Signal %s | Kurs %.0f | Stop %.0f | Ziel %.0f | Score %+d" % ("KAUFEN" if sig == 1 else "VERKAUFEN", kurs, sl, tp, score))
         print(zeilen)
         with open(os.path.join(DATEN, "markt_letztes_signal.txt"), "w", encoding="utf-8") as f:
