@@ -1,0 +1,13 @@
+07.12. 10:41  VERKAUFEN  Kurs 48220  Stop 49203  Ziel 46253  Score -5
+Trend -2 · 84T ab / 4H ab
+Funding/OI +0 · Funding -0.0001 %/h, Positionen schliessen (OI -1.1 %)
+Orderbuch +0 · Kaeufer 52 % gewichtet (1 %: 56 / 2 %: 49 / 5 %: 47), vor 1 h +5 Punkte (Coinbase+HL+OKX)
+Liquidationen +0 · 1h OKX: Longs 0.3 Mio / Shorts 0.0 Mio $
+Stimmung +1 · Fear & Greed 6
+Institutionen -2 · News 12h (5 Artikel): 1 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 36 % unter Strategy-Einstand
+Makro +0 · Makro-News: 0 straffer / 0 lockerer
+Spot/Perp +0 · 1h OKX: Spot -1 % / Perp +0 % netto, Kurs +0.8 % -> gemischt
+Waende +0 · 30 Min: ask gefressen 1, ask weggezogen 7, bid gefressen 3, bid weggezogen 1; netto +4 Mio $; naechste Verkaufswand 48250 (7 Mio, OKX); naechste Kaufwand 48100 (8 Mio, OKX)
+Liq-Cluster +0 · geschaetzt (OKX): Shorts darueber 55 Mio / Longs darunter 44 Mio $ (+-3 %); groesste Cluster 49700 (Short) / 46200 (Long)
+Max Pain -1 · Max Pain 47000 (Verfall 08.12. 09:00, in 22 h, OI 3448 BTC), Kurs +2.6 % davon
+ETF -1 · US-Spot-ETFs 04 Dec 2026: -536 Mio $ (3 Tage -1061 Mio $)
