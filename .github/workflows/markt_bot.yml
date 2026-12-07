@@ -18,8 +18,13 @@ jobs:
   markt:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      HL2_DA: ${{ secrets.HL2_SECRET_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Hyperliquid-SDK (nur wenn die getrennte Wallet eingetragen ist)
+        if: env.HL2_DA == 'true'
+        run: pip install -q hyperliquid-python-sdk
       - name: Daten-Branch holen
         run: |
           git config user.name "markt-bot"
@@ -38,6 +43,13 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
+          HL2_SECRET_KEY: ${{ secrets.HL2_SECRET_KEY }}
+          HL2_ACCOUNT_ADDRESS: ${{ secrets.HL2_ACCOUNT_ADDRESS }}
+          HL_ACCOUNT_ADDRESS: ${{ secrets.HL_ACCOUNT_ADDRESS }}
+          HL2_NETZ: ${{ vars.HL2_NETZ || 'mainnet' }}
+          HL2_RISIKO_USD: ${{ vars.HL2_RISIKO_USD || '25' }}
+          HL2_HEBEL: ${{ vars.HL2_HEBEL || '10' }}
+          HL2_TROCKEN: ${{ vars.HL2_TROCKEN || '0' }}
       - name: Daten speichern
         if: always()
         run: |

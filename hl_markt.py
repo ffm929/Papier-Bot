@@ -1,0 +1,195 @@
+"""
+Hyperliquid-Ausfuehrung fuer den Markt-Bot (seit 07.12.2026, Wunsch Noman: Signale automatisch handeln).
+
+Handelt NUR in einer eigenen, getrennten Wallet, damit der BTC-Momentum-Bot (hl_btc_bot.py, Secrets
+HL_SECRET_KEY / HL_ACCOUNT_ADDRESS) ungestoert weiterlaeuft. Bei Hyperliquid gibt es pro Konto und Coin nur
+eine Position - deshalb zwingend ein anderes Konto.
+
+Ablauf:
+  - Neues Signal vom Markt-Bot (KAUFEN/VERKAUFEN) und keine Position in der Wallet:
+    Market-Order, danach Stop-Loss und Take-Profit als Trigger-Orders (reduce-only) direkt bei Hyperliquid,
+    auf denselben Kursen wie der Papier-Trade (Stop 1,5 x ATR, Ziel 2R).
+  - Jeder Lauf: offene Position ohne Stop -> Stop/Ziel nachsetzen; Position weg -> Rest-Orders loeschen.
+  - Groesse: Verlust bis zum Stop = HL2_RISIKO_USD (Standard 25 $), hoechstens 90 % von Hebel x Kontowert.
+
+Umgebungsvariablen (GitHub-Secrets/Variablen):
+  HL2_SECRET_KEY       privater Schluessel einer API-Wallet der NEUEN Wallet (darf nur handeln, nicht abheben)
+  HL2_ACCOUNT_ADDRESS  Adresse der NEUEN Wallet (0x...), nicht die der API-Wallet
+  HL2_NETZ             mainnet (Standard) oder testnet
+  HL2_RISIKO_USD       $ pro Stop, Standard 25
+  HL2_HEBEL            Hebel (cross), Standard 10, zugleich Deckel fuer die Positionsgroesse
+  HL2_TROCKEN          1 = nichts senden, nur anzeigen
+Fehlen Schluessel/Adresse, ruht die Ausfuehrung (Markt-Bot laeuft normal weiter).
+"""
+import math
+import os
+
+COIN = "BTC"
+NETZ = os.environ.get("HL2_NETZ", "mainnet").strip().lower() or "mainnet"
+RISIKO_USD = float(os.environ.get("HL2_RISIKO_USD", "25") or 25)
+HEBEL = int(os.environ.get("HL2_HEBEL", "10") or 10)
+TROCKEN = os.environ.get("HL2_TROCKEN", "0") == "1"
+SLIPPAGE = 0.01
+TRIGGER_LIMIT = 0.10            # schlechtester Fuellkurs 10 % hinter dem Trigger (wirkt wie Market)
+
+
+def aktiv():
+    return bool(os.environ.get("HL2_SECRET_KEY", "").strip() and os.environ.get("HL2_ACCOUNT_ADDRESS", "").strip())
+
+
+def px(x):
+    return float(int(round(x)))                 # BTC: ganze Dollar
+
+
+def sz(x):
+    return math.floor(abs(x) * 1e5 + 1e-6) / 1e5
+
+
+def pruefe(resp, was):
+    if not isinstance(resp, dict) or resp.get("status") != "ok":
+        raise RuntimeError(f"{was}: {resp}")
+    data = (resp.get("response") or {}).get("data") or {}
+    for st in data.get("statuses", []):
+        if isinstance(st, dict) and "error" in st:
+            raise RuntimeError(f"{was}: {st['error']}")
+    return resp
+
+
+class Wallet:
+    def __init__(self):
+        from eth_account import Account
+        from hyperliquid.exchange import Exchange
+        from hyperliquid.info import Info
+        from hyperliquid.utils import constants
+        k = os.environ["HL2_SECRET_KEY"].strip().lower().removeprefix("0x")
+        if len(k) != 64:
+            raise RuntimeError("HL2_SECRET_KEY hat %d statt 64 Zeichen%s" % (
+                len(k), " (das ist eine Adresse, nicht der private Schluessel)" if len(k) == 40 else ""))
+        self.addr = os.environ["HL2_ACCOUNT_ADDRESS"].strip()
+        if self.addr.lower() == (os.environ.get("HL_ACCOUNT_ADDRESS") or "").strip().lower():
+            raise RuntimeError("HL2_ACCOUNT_ADDRESS ist dieselbe Wallet wie beim Momentum-Bot - bitte eine eigene Wallet nehmen")
+        if NETZ not in ("mainnet", "testnet"):
+            raise RuntimeError("HL2_NETZ muss mainnet oder testnet sein")
+        url = constants.MAINNET_API_URL if NETZ == "mainnet" else constants.TESTNET_API_URL
+        self.info = Info(url, skip_ws=True)
+        self.ex = Exchange(Account.from_key("0x" + k), url, account_address=self.addr)
+
+    def position(self):
+        st = self.info.user_state(self.addr)
+        for ap in st.get("assetPositions", []):
+            p = ap.get("position", {})
+            if p.get("coin") == COIN:
+                return float(p.get("szi", 0)), float(p.get("entryPx") or 0)
+        return 0.0, 0.0
+
+    def konto(self):
+        st = self.info.user_state(self.addr)
+        wert = float(st.get("marginSummary", {}).get("accountValue", 0))
+        try:                                    # Unified Account: freie Spot-USDC zaehlen als Sicherheit
+            for b in self.info.spot_user_state(self.addr).get("balances", []):
+                if b.get("coin") == "USDC":
+                    wert += max(0.0, float(b.get("total", 0)) - float(b.get("hold", 0)))
+        except Exception:
+            pass
+        return wert
+
+    def trigger_orders(self):
+        return [o for o in self.info.frontend_open_orders(self.addr) if o.get("coin") == COIN and o.get("isTrigger")]
+
+    def kurs(self):
+        return float(self.info.all_mids()[COIN])
+
+    def eroeffnen(self, richtung, menge):
+        pruefe(self.ex.update_leverage(HEBEL, COIN, is_cross=True), "Hebel setzen")
+        return pruefe(self.ex.market_open(COIN, richtung > 0, sz(menge), None, SLIPPAGE), "Position eroeffnen")
+
+    def trigger(self, richtung, menge, preis, art):
+        """Stop ('sl') oder Ziel ('tp') fuer eine Position in Richtung richtung (reduce-only)."""
+        kaufen = richtung < 0
+        limit = preis * (1 + TRIGGER_LIMIT if kaufen else 1 - TRIGGER_LIMIT)
+        typ = {"trigger": {"triggerPx": px(preis), "isMarket": True, "tpsl": art}}
+        return pruefe(self.ex.order(COIN, kaufen, sz(menge), px(limit), typ, reduce_only=True),
+                      "Stop setzen" if art == "sl" else "Ziel setzen")
+
+    def storno(self, oid):
+        return pruefe(self.ex.cancel(COIN, oid), "Order loeschen")
+
+
+def groesse(konto, kurs, sl):
+    abstand = abs(kurs - sl)
+    menge = RISIKO_USD / abstand if abstand > 0 else 0
+    deckel = 0.9 * HEBEL * konto / kurs
+    if menge > deckel:
+        return sz(deckel), "gedeckelt auf %dx Hebel (Risiko nur %.0f $)" % (HEBEL, sz(deckel) * abstand)
+    return sz(menge), "%.0f $ Risiko" % RISIKO_USD
+
+
+def ausfuehren(sig, sl, tp, st, telegram):
+    """Neues Signal handeln. Gibt Text fuers Log zurueck. Fehler -> Telegram-Hinweis."""
+    if not aktiv():
+        return "Hyperliquid-Ausfuehrung ruht (HL2-Schluessel fehlen)"
+    try:
+        w = Wallet()
+        pos, _ = w.position()
+        if abs(pos) > 0:
+            return "Hyperliquid: Position schon offen (%+.5f BTC) - kein neuer Trade" % pos
+        konto, kurs = w.konto(), w.kurs()
+        if (sig == 1 and not sl < kurs < tp) or (sig == -1 and not tp < kurs < sl):
+            return "Hyperliquid: Kurs %.0f liegt nicht mehr zwischen Stop %.0f und Ziel %.0f - kein Trade" % (kurs, sl, tp)
+        menge, grund = groesse(konto, kurs, sl)
+        if menge * kurs < 11:
+            telegram("BTC: Hyperliquid-Wallet zu klein (Kontowert %.0f $) - Trade nicht ausgefuehrt" % konto)
+            return "Hyperliquid: Menge zu klein"
+        plan = "%s %.5f BTC (~%.0f $) bei ~%.0f, Stop %.0f, Ziel %.0f, %s, Konto %.0f $" % (
+            "KAUF" if sig == 1 else "VERKAUF", menge, menge * kurs, kurs, sl, tp, grund, konto)
+        if TROCKEN:
+            return "Hyperliquid TROCKEN (nichts gesendet): " + plan
+        w.eroeffnen(sig, menge)
+        pos, ein = w.position()
+        menge_ist = abs(pos) or menge
+        w.trigger(sig, menge_ist, sl, "sl")
+        w.trigger(sig, menge_ist, tp, "tp")
+        st["hl2"] = {"dir": sig, "sl": sl, "tp": tp, "menge": menge_ist, "ein": ein}
+        return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f" % ein
+    except Exception as e:
+        telegram("BTC: Hyperliquid-Fehler beim Eroeffnen - bitte pruefen (%s)" % str(e)[:150])
+        return "Hyperliquid-Fehler: %s" % e
+
+
+def pruefen(st, telegram):
+    """Jeder Lauf: Schutz-Orders sicherstellen, nach Schliessen aufraeumen."""
+    if not aktiv():
+        return ""
+    try:
+        w = Wallet()
+        pos, ein = w.position()
+        orders = w.trigger_orders()
+        h = st.get("hl2")
+        if abs(pos) == 0:
+            for o in orders:
+                if o.get("reduceOnly"):
+                    w.storno(o["oid"])
+            if h:
+                st["hl2"] = None
+                return "Hyperliquid: Position geschlossen, Rest-Orders geloescht"
+            return "Hyperliquid: keine Position"
+        richtung = 1 if pos > 0 else -1
+        if not h or h.get("dir") != richtung:
+            # Position ohne Plan (z. B. von Hand eroeffnet): Notfall-Stop 2 % hinter dem Einstieg, kein Ziel
+            h = {"dir": richtung, "sl": ein * (1 - 0.02 * richtung), "tp": None, "menge": abs(pos), "ein": ein}
+            st["hl2"] = h
+        hat_sl = any(str(o.get("orderType", "")).startswith("Stop") for o in orders)
+        hat_tp = any(str(o.get("orderType", "")).startswith("Take Profit") for o in orders)
+        info = []
+        if not hat_sl:
+            w.trigger(richtung, abs(pos), h["sl"], "sl"); info.append("Stop nachgesetzt %.0f" % h["sl"])
+        if h.get("tp") and not hat_tp:
+            w.trigger(richtung, abs(pos), h["tp"], "tp"); info.append("Ziel nachgesetzt %.0f" % h["tp"])
+        st["hl2_fehler_gemeldet"] = False
+        return "Hyperliquid: %s %.5f BTC ab %.0f%s" % ("LONG" if pos > 0 else "SHORT", abs(pos), ein,
+                                                      (", " + ", ".join(info)) if info else "")
+    except Exception as e:
+        if not st.get("hl2_fehler_gemeldet"):
+            telegram("BTC: Hyperliquid-Pruefung fehlgeschlagen - bitte Position und Stop pruefen (%s)" % str(e)[:150])
+            st["hl2_fehler_gemeldet"] = True
+        return "Hyperliquid-Pruefung Fehler: %s" % e

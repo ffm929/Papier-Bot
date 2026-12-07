@@ -36,6 +36,7 @@ erst nach Ende des alten. Journal markt_journal.csv, jede Messung in markt_log.c
 
 UNGETESTET: Die Einzelbausteine hatten in frueheren Tests allein keinen Vorteil (Liquiditaet, Funding, Fear&Greed).
 Das Papier-Journal entscheidet. Kursquelle Hyperliquid BTC-Perp.
+Automatisch handeln (seit 07.12.): hl_markt.py, nur in einer eigenen Hyperliquid-Wallet (Secrets HL2_*).
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -500,6 +501,10 @@ def baustein_etf():
     return p, "US-Spot-ETFs %s: %+.0f Mio $ (3 Tage %+.0f Mio $)" % (dat, wert, drei)
 
 
+def hl_markt_aktiv():
+    return bool(os.environ.get("HL2_SECRET_KEY", "").strip() and os.environ.get("HL2_ACCOUNT_ADDRESS", "").strip())
+
+
 def gesperrt(now):
     b = datetime.fromtimestamp(now, BERLIN)
     heute, gestern = b.strftime("%Y-%m-%d"), (b - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -570,6 +575,11 @@ def lauf(status=False):
                        zeit(now), round(ex), grund, round(r, 2)])
             st["trade"] = None
             tr = None
+    # echte Position in der getrennten Hyperliquid-Wallet (hl_markt.py) absichern
+    hl_info = ""
+    if hl_markt_aktiv():
+        import hl_markt
+        hl_info = hl_markt.pruefen(st, telegram)
     # Bausteine
     teile = {}
     teile["Trend"] = baustein_trend(d1, h4)
@@ -611,7 +621,13 @@ def lauf(status=False):
         sl = kurs - sig * 1.5 * a
         tp = kurs + sig * 3.0 * a
         st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "score": score}
-        telegram("BTC: %s" % ("KAUFEN" if sig == 1 else "VERKAUFEN"))   # Wunsch Noman 06.12.: nur die Anweisung
+        zusatz = ""
+        if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
+            import hl_markt
+            hl_info = hl_markt.ausfuehren(sig, sl, tp, st, telegram)
+            if hl_info.startswith("Hyperliquid ausgefuehrt"):
+                zusatz = " (automatisch eroeffnet)"
+        telegram("BTC: %s%s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", zusatz))   # Wunsch Noman 06.12.: nur die Anweisung
         print("Signal %s | Kurs %.0f | Stop %.0f | Ziel %.0f | Score %+d" % ("KAUFEN" if sig == 1 else "VERKAUFEN", kurs, sl, tp, score))
         print(zeilen)
         with open(os.path.join(DATEN, "markt_letztes_signal.txt"), "w", encoding="utf-8") as f:
@@ -620,6 +636,8 @@ def lauf(status=False):
     else:
         print("Kein neues Signal. Score %+d%s%s" % (score, " | Sperre: " + sperre if sperre else "", " | Trade offen" if tr else ""))
         print(zeilen)
+    if hl_info:
+        print(hl_info)
     if status:
         telegram("BTC Markt-Bot – Status %s\nKurs %.0f | Score %+d (Signal ab +-%d)%s\n%s\n\n%s" % (
             zeit(now), kurs, score, SCHWELLE, "\nSperre: " + sperre if sperre else "",
