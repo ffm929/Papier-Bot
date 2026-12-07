@@ -31,7 +31,9 @@ Bausteine (je Punkte, Summe = Score):
                     Max-Pain-Preis weg, zieht es Richtung Max Pain (+-1)
   E  ETF-Fluesse    US-Spot-ETFs (Farside), letzter Handelstag: Abfluss <= -300 Mio $ (-1), Zufluss >= +300 Mio $ (+1)
 Signal (seit 07.12.: 12 Bausteine): Score >= +5 KAUFEN, <= -5 VERKAUFEN (mindestens 3 Bausteine in
-Signalrichtung), sonst nichts.
+Signalrichtung), sonst nichts. Danach Qualitaetsfilter (veto): nie gegen den Trend, mindestens ein Fluss-Baustein
+(Funding/OI, Orderbuch, Liquidationen, Spot/Perp, Waende, Liq-Cluster) dafuer und hoechstens einer dagegen,
+keine echte Wand (>= 30 Min, >= 10 Mio $) zwischen Einstieg und 1R. Verworfene Signale in markt_state.json.
 Sperre: Fed-Tag ab 18 Uhr bis Folgetag 02 Uhr Berlin -> kein neues Signal.
 Papier-Trade: Einstieg Kurs, Stop 1,5 x ATR(14, 1h) jenseits, Ziel 2R; ein Trade gleichzeitig; neues Signal
 erst nach Ende des alten. Journal markt_journal.csv, jede Messung in markt_log.csv (fuer die Auswertung).
@@ -369,6 +371,28 @@ def waende_jetzt(kurs):
 
 
 _JUNGE_WAENDE = set()          # Waende < 15 Min alt: zaehlen beim Orderbuch-Druck nicht mit (Spoof-Filter)
+_ECHTE_WAENDE = {}             # Waende >= 30 Min alt: {(boerse, seite, stufe): usd} -> Platz-Pruefung beim Signal
+FLUSS = ("Funding/OI", "Orderbuch", "Liquidationen", "Spot/Perp", "Waende", "Liq-Cluster")
+
+
+def veto(sig, teile, kurs, r_abstand):
+    """Qualitaetsfilter (seit 07.12., Wunsch Noman: nur die guten Setups, schlechte konsequent rausschmeissen).
+    Gibt Grund zurueck, wenn das Signal verworfen wird, sonst ''."""
+    if teile.get("Trend", (0,))[0] * sig < 0:
+        return "gegen den Trend"
+    mit = [k for k in FLUSS if k in teile and teile[k][0] * sig > 0]
+    gegen = [k for k in FLUSS if k in teile and teile[k][0] * sig < 0]
+    if not mit:
+        return "kein Markt-Fluss bestaetigt (nur News/Trend/Stimmung)"
+    if len(gegen) >= 2:
+        return "Fluss widerspricht (%s)" % ", ".join(gegen)
+    seite = "bid" if sig < 0 else "ask"            # Short: echte Kaufwand im Weg nach unten, Long: Verkaufswand
+    im_weg = [(k[2], v) for k, v in _ECHTE_WAENDE.items()
+              if k[1] == seite and v >= 10e6 and 0 < (kurs - k[2]) * sig * -1 < r_abstand]
+    if im_weg:
+        st_, usd = sorted(im_weg, key=lambda x: abs(x[0] - kurs))[0]
+        return "echte Wand %d (%.0f Mio $) liegt vor 1R im Weg" % (st_, usd / 1e6)
+    return ""
 
 
 def baustein_waende(st, kurs, m5):
@@ -426,6 +450,7 @@ def baustein_waende(st, kurs, m5):
         zaehl[art] = zaehl.get(art, 0) + 1
     p = 1 if netto >= 10e6 else -1 if netto <= -10e6 else 0
     echt = {k: v for k, v in jetzt.items() if now - (alt[k][1] if (gueltig and k in alt) else now) >= 1800}
+    _ECHTE_WAENDE.clear(); _ECHTE_WAENDE.update(echt)
     ueber = sorted([(k[2], v, k[0]) for k, v in echt.items() if k[1] == "ask" and k[2] > kurs])[:1]
     unter = sorted([(k[2], v, k[0]) for k, v in echt.items() if k[1] == "bid" and k[2] < kurs], reverse=True)[:1]
     info = "30 Min: %s; netto %+.0f Mio $; %d von %d Waenden stehen >= 30 Min" % (
@@ -657,6 +682,14 @@ def lauf(status=False):
         sig = 1
     elif score <= -SCHWELLE and contra >= MIN_BAUSTEINE:
         sig = -1
+    verworfen = ""
+    if sig:
+        verworfen = veto(sig, teile, kurs, 1.5 * atr(h1))
+        if verworfen:
+            print("Signal %s VERWORFEN: %s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", verworfen))
+            st.setdefault("verworfen", []).append([round(now), sig, score, verworfen])
+            st["verworfen"] = st["verworfen"][-50:]
+            sig = 0
     if datetime.utcfromtimestamp(now).minute < 5 or sig:   # Messung stuendlich protokollieren (und bei Signal)
       anhaengen(LOG, ["zeit_utc", "kurs", "score"] + list(teile.keys()),
               [datetime.utcfromtimestamp(now).strftime("%Y-%m-%d %H:%M"), round(kurs), score] + [v[0] for v in teile.values()])
