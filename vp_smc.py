@@ -11,6 +11,8 @@ Ablauf (15-Minuten-Kerzen, Tag ab 17:00 New York):
   4. CHoCH (Pivot 3/3) in Trendrichtung -> Nachricht "KAUFEN" / "VERKAUFEN" mit Einstieg, SL, TP, Lots
      Stop hinter dem Docht des Zonentests + 0,1 ATR (Runde-Zahlen-Regel), Ziel 1 = POC bzw. VAH/VAL, beim Ruecktest 2R,
      Mindest-CRV 1,5, Mindest-Stop 10 Pips
+     Nur in der London- oder New-York-Session (seit 08.12.2026, Wunsch Noman): Signal-Kerze 08:00-17:00 London-Zeit
+     oder 08:00-17:00 New-York-Zeit (= etwa 09:00-23:00 Berlin, Sommer-/Winterzeit automatisch); Asien-Session nicht.
   5. Papier-Trade bis Ziel 1 oder Stop -> Nachricht + Zeile in vp_smc_journal.csv (ein Trade gleichzeitig)
 
 WICHTIG: Yahoo liefert fuer Forex kein Volumen -> Profil nach Zeit (jede Kerze zaehlt gleich). Rund 2/3 der Signale
@@ -30,6 +32,8 @@ import math
 import os
 import sys
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from sniper_eurusd import yahoo_bars, aggregate, trend, fx_day, bt, telegram
 
@@ -39,6 +43,19 @@ JOURNAL = os.path.join(HERE, "vp_smc_journal.csv")
 PIP = 0.0001
 P = dict(bins=50, va=0.70, swing=3, only_choch=True, touch_n=12, tol_atr=0.2, use_poc=True,
          min_rr=1.5, sl_buf=0.1, use_bias=True, rnd=True, min_stop=10.0)
+LONDON, NEWYORK = ZoneInfo("Europe/London"), ZoneInfo("America/New_York")
+SESSIONS = ((LONDON, 8, 17), (NEWYORK, 8, 17))          # (Zeitzone, von Stunde, bis Stunde) Ortszeit
+
+
+def in_session(t):
+    """True, wenn der Zeitpunkt t (Unix-Sekunden) in der London- oder New-York-Session liegt."""
+    for tz, a, e in SESSIONS:
+        lt = datetime.fromtimestamp(t, tz)
+        if lt.weekday() < 5 and a <= lt.hour < e:
+            return True
+    return False
+
+
 ZNAME_L = {0: "VAL", 1: "POC (von oben)", 2: "VAH (Ruecktest von oben)"}
 ZNAME_S = {0: "VAH", 1: "POC (von unten)", 2: "VAL (Ruecktest von unten)"}
 
@@ -167,6 +184,8 @@ def run(b, days):
             if c[i] > sZone + tol or i - sTb > P["touch_n"]: sTb = None
         for d, sig, tbx in ((1, bullSig, lTb), (-1, bearSig, sTb)):
             if not sig or tbx is None or (P["use_bias"] and tb * d < 0):
+                continue
+            if not in_session(b[i]["t"] + 900):          # Kerzenschluss muss in London/New York liegen
                 continue
             en = c[i]
             if d == 1:
