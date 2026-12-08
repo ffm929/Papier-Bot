@@ -131,7 +131,10 @@ def zins_termine():
             continue
         for e in ev:
             cur = e.get("country")
-            if ZB_TITEL.get(cur) != str(e.get("title", "")).strip().lower():
+            titel = str(e.get("title", "")).strip().lower()
+            if cur in ZB_TITEL and ("rate" in titel or "policy" in titel or "statement" in titel):
+                print("Kalender:", cur, e.get("title"), e.get("date"), e.get("forecast"), e.get("previous"))
+            if ZB_TITEL.get(cur) != titel:
                 continue
             try:
                 t = pd.Timestamp(e.get("date")).tz_convert("UTC")
