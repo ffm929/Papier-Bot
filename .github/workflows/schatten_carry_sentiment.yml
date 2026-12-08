@@ -6,6 +6,9 @@ on:
       immer:
         description: "Status immer per Telegram senden (1/0)"
         default: "1"
+      telegram:
+        description: "Telegram senden (1/0)"
+        default: "1"
 
 permissions:
   contents: write
@@ -31,6 +34,7 @@ jobs:
           MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
           MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
           IMMER: ${{ github.event_name == 'workflow_dispatch' && inputs.immer || '0' }}
+          CS_TELEGRAM: ${{ github.event_name == 'workflow_dispatch' && inputs.telegram || '1' }}
       - name: Journal speichern
         run: |
           git config user.name "schatten-bot"

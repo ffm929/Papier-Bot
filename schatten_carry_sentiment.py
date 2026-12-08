@@ -11,7 +11,9 @@ Taeglich nach Forex-Tagesschluss fuer 18 Paare:
      STARK        = Masse mind. 70 % GEGEN die Carry-Richtung (deren Stops liegen in Carry-Richtung)
      UEBERFUELLT  = Masse mind. 90 % IN Carry-Richtung
      NORMAL       = alles dazwischen
-  Ziel-Zone = naechster typischer Stop-Bereich in Carry-Richtung (Vortag, Vorwoche, 20-Tage-Extrem, runder Kurs)
+  Ziel-Zone = naechster typischer Stop-Bereich in Carry-Richtung (Vortag, Vorwoche, 20-Tage-Extrem, runder Kurs),
+              seit 08.12.2026 mindestens 1 x ATR entfernt (vorher oft nur wenige Pips -> "Ziel vor Stop" sagte nichts);
+              liegt keiner so weit weg: Kurs +- 1 ATR. Spalte ziel1atr, alte Signale nachberechnet.
   Stop      = 3 x ATR(14) Tageschart
 Bewertet wird spaeter je Kategorie: Ergebnis nach 5 / 10 / 20 Handelstagen in ATR-Einheiten und
 ob die Ziel-Zone vor dem Stop erreicht wurde. Kernfrage: Ist STARK besser als NORMAL und UEBERFUELLT?
@@ -171,17 +173,21 @@ def atr(df, n=14):
     return tr.rolling(n).mean()
 
 
-def ziel_zone(df, richtung):
+def ziel_zone(df, richtung, min_atr=0.0):
+    """Naechste Stop-Zone der Masse in Carry-Richtung, mindestens min_atr x ATR(14) vom Kurs entfernt."""
     c = df.c.iloc[-1]
+    a = float(atr(df).iloc[-1]) if min_atr else 0.0
     w = df.resample("W-FRI").agg({"h": "max", "l": "min"})
     step = 1.0 if c > 50 else 0.01
     if richtung == 1:
-        kand = [df.h.iloc[-2], w.h.iloc[-2], df.h.iloc[-21:-1].max(), (np.floor(c / step) + 1) * step]
-        kand = [x for x in kand if x > c]
-        return min(kand) if kand else np.nan
-    kand = [df.l.iloc[-2], w.l.iloc[-2], df.l.iloc[-21:-1].min(), np.floor(c / step) * step]
-    kand = [x for x in kand if x < c]
-    return max(kand) if kand else np.nan
+        kand = [df.h.iloc[-2], w.h.iloc[-2], df.h.iloc[-21:-1].max(), (np.floor(c / step) + 1) * step,
+                (np.floor((c + min_atr * a) / step) + 1) * step if min_atr else np.nan]
+        kand = [x for x in kand if pd.notna(x) and x >= c + min_atr * a and x > c]
+        return min(kand) if kand else (c + min_atr * a if min_atr else np.nan)
+    kand = [df.l.iloc[-2], w.l.iloc[-2], df.l.iloc[-21:-1].min(), np.floor(c / step) * step,
+            np.floor((c - min_atr * a) / step) * step if min_atr else np.nan]
+    kand = [x for x in kand if pd.notna(x) and x <= c - min_atr * a and x < c]
+    return max(kand) if kand else (c - min_atr * a if min_atr else np.nan)
 
 
 # ---------------------------------------------------------------- Auswertung vergangener Signale
@@ -200,7 +206,8 @@ def auswerten(j, px):
         stop = k - d * STOP_ATR * a
         for _, b in nach.iloc[:20].iterrows():
             hit_stop = b.l <= stop if d == 1 else b.h >= stop
-            hit_ziel = pd.notna(s.ziel) and (b.h >= s.ziel if d == 1 else b.l <= s.ziel)
+            z = s.get("ziel1atr", np.nan)
+            hit_ziel = pd.notna(z) and (b.h >= z if d == 1 else b.l <= z)
             if hit_stop:
                 ergebnis = "Stop"; break
             if hit_ziel:
@@ -261,9 +268,20 @@ def main():
             kat = "STARK" if gegen >= STARK_PCT else "UEBERFUELLT" if mit >= VOLL_PCT else "NORMAL"
         neu.append({"datum": str(tag.date()), "paar": p, "richtung": d, "zinsvorteil": round(abs(diff), 2),
                     "long_pct": lg, "short_pct": sh, "kategorie": kat, "kurs": round(float(df.c.iloc[-1]), 5),
-                    "atr": round(float(atr(df).iloc[-1]), 5), "ziel": round(float(ziel_zone(df, d)), 5)})
+                    "atr": round(float(atr(df).iloc[-1]), 5), "ziel": round(float(ziel_zone(df, d)), 5),
+                    "ziel1atr": round(float(ziel_zone(df, d, 1.0)), 5)})
     if neu:
         j = pd.concat([j, pd.DataFrame(neu)]).drop_duplicates(["datum", "paar"], keep="last")
+    if len(j):                                   # alte Signale: Ziel >= 1 ATR nachberechnen (Stand Signaltag)
+        if "ziel1atr" not in j.columns:
+            j["ziel1atr"] = np.nan
+        for i, r in j[j.ziel1atr.isna()].iterrows():
+            df = px.get(r.paar)
+            if df is None:
+                continue
+            bis = df[df.index <= pd.Timestamp(r.datum)]
+            if len(bis) >= 30:
+                j.at[i, "ziel1atr"] = round(float(ziel_zone(bis, int(r.richtung), 1.0)), 5)
     j.to_csv(JOURNAL, index=False)
 
     a = auswerten(j, px) if len(j) else pd.DataFrame()
@@ -273,7 +291,7 @@ def main():
     voll = [n for n in neu if n["kategorie"] == "UEBERFUELLT"]
     teile = [f"🧪 Schatten-Test Carry + Masse (kein Echtgeld) – {tag.date()}"]
     teile.append("STARK (Zins und Masse gegeneinander): " + (", ".join(
-        f"{'LONG' if n['richtung'] == 1 else 'SHORT'} {n['paar']} ({n['zinsvorteil']} %, Masse {n['short_pct'] if n['richtung'] == 1 else n['long_pct']:.0f} % dagegen, Ziel {n['ziel']})"
+        f"{'LONG' if n['richtung'] == 1 else 'SHORT'} {n['paar']} ({n['zinsvorteil']} %, Masse {n['short_pct'] if n['richtung'] == 1 else n['long_pct']:.0f} % dagegen, Ziel {n['ziel1atr']})"
         for n in stark) or "keins"))
     teile.append("ÜBERFÜLLT: " + (", ".join(n["paar"] for n in voll) or "keins"))
     teile.append("Bisher:\n" + zusammenfassung(a))
