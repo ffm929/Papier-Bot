@@ -278,10 +278,12 @@ def main():
     teile.append("ÜBERFÜLLT: " + (", ".join(n["paar"] for n in voll) or "keins"))
     teile.append("Bisher:\n" + zusammenfassung(a))
     teile += WARN
-    text = "\n".join(teile)
-    print(text)
-    if os.environ.get("CS_TELEGRAM", "1") == "1" and (heute.dayofweek == 4 or os.environ.get("IMMER") == "1" or stark):
-        sende(text)
+    print("\n".join(teile))                    # ausfuehrlich nur im Log
+    # Telegram seit 08.12.2026 (Wunsch Noman): nur die Paare zum Kaufen/Verkaufen, sonst nichts,
+    # und nur an Tagen mit STARK-Signal (keine Freitags-Zusammenfassung mehr)
+    if os.environ.get("CS_TELEGRAM", "1") == "1" and stark:
+        sende("Carry (Schatten-Test):\n" + "\n".join(
+            f"{'KAUFEN' if n['richtung'] == 1 else 'VERKAUFEN'} {n['paar']}" for n in stark))
 
 
 if __name__ == "__main__":
