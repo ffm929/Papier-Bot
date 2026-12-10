@@ -41,6 +41,8 @@ Ziel vor Wand (seit 10.12.2026): steht eine echte Wand (>= 30 Min, >= 5 Mio $) h
 (1R-Teilgewinn oder 2R), wird das Ziel knapp davor gelegt - jeden Lauf neu, Wand weg = Originalziel zurueck,
 nie weiter weg. Aus mit Variable ZIEL_WAND=0. Journal: bester Kurs, Originalziel erreicht?, verpasst um $,
 runde Zahl am Wendepunkt, Wand kurz vor dem Ziel -> Auswertung, ob Ziele oft knapp verpasst werden. Journal markt_journal.csv, jede Messung in markt_log.csv (fuer die Auswertung).
+Wochen-Auswertung (seit 10.12.2026, Wunsch Noman): markt_auswertung.py schickt sonntags per Telegram Trades, Trefferquote,
+R und welche Bausteine bei Gewinnern/Verlierern dafuer waren. Aendert keine Regeln - das entscheidet Noman.
 
 UNGETESTET: Die Einzelbausteine hatten in frueheren Tests allein keinen Vorteil (Liquiditaet, Funding, Fear&Greed).
 Das Papier-Journal entscheidet. Kursquelle Hyperliquid BTC-Perp.
@@ -695,12 +697,13 @@ def lauf(status=False):
             orig_hit = (tr["best"] - tr["tp_orig"]) * d >= 0
             anhaengen(JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r",
                                 "tp_original", "ziel_vorgezogen", "bester_kurs", "bester_r", "original_erreicht",
-                                "verpasst_um_usd", "runde_zahl_wendepunkt", "wand_kurz_vor_ziel"],
+                                "verpasst_um_usd", "runde_zahl_wendepunkt", "wand_kurz_vor_ziel", "bausteine"],
                       [zeit(tr["t"]), "KAUF" if d == 1 else "VERKAUF", tr["score"], round(tr["en"]), round(tr["sl"]), round(tr["tp"]),
                        zeit(now), round(ex), grund, round(r, 2),
                        round(tr["tp_orig"]), tr.get("vorgezogen", ""), round(tr["best"]), round(best_r, 2),
                        "ja" if orig_hit else "nein", "" if orig_hit else round((tr["tp_orig"] - tr["best"]) * d),
-                       runde_zahl(tr["best"]) if not orig_hit else "", tr.get("wand_nah", "")])
+                       runde_zahl(tr["best"]) if not orig_hit else "", tr.get("wand_nah", ""),
+                       " ".join("%s=%+d" % (k.replace(" ", "_"), v) for k, v in tr.get("bausteine", {}).items())])
             st["trade"] = None
             tr = None
     # echte Position in der getrennten Hyperliquid-Wallet (hl_markt.py) absichern
@@ -782,7 +785,8 @@ def lauf(status=False):
         if warum:
             print("Ziel vorgezogen: %.0f statt %.0f (%s)" % (tp, tp_orig, warum))
         st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "tp_orig": tp_orig, "score": score,
-                       "vorgezogen": ("%d vor %s" % (round(tp), warum)) if warum else ""}
+                       "vorgezogen": ("%d vor %s" % (round(tp), warum)) if warum else "",
+                       "bausteine": {k: v[0] for k, v in teile.items()}}   # seit 10.12.: fuer die Wochen-Auswertung
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt

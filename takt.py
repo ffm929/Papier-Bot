@@ -42,6 +42,8 @@ def plan(n):
         out.append(("hl_eth.yml", {"immer": "0"}))
     if (wd in WT and h in (1, 7, 13, 19) and m == 23) or (wd == 5 and (h, m) == (7, 23)):
         out.append(("gc_schatten.yml", {}))
+    if wd == 6 and (h, m) == (19, 3):
+        out.append(("markt_auswertung.yml", {}))      # Markt-Bot Wochen-Auswertung, sonntags 20:03 Berlin (seit 10.12.2026)
     if wd == 5 and (h, m) == (6, 17):
         out.append(("daten_yahoo.yml", {}))
     if wd == 5 and (h, m) == (6, 41):
