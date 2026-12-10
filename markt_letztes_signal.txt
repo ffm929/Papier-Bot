@@ -1,13 +1,13 @@
-10.12. 02:06  VERKAUFEN  Kurs 49736  Stop 50914  Ziel 47381  Score -5
+10.12. 16:26  VERKAUFEN  Kurs 47583  Stop 48370  Ziel 46008  Score -5
 Trend -2 · 84T ab / 4H ab
-Funding/OI +0 · Funding -0.0001 %/h
-Orderbuch +0 · Kaeufer 52 % gewichtet (1 %: 51 / 2 %: 53 / 5 %: 52), vor 1 h -0 Punkte (Coinbase+HL+OKX); 18 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
+Funding/OI +0 · Funding -0.0003 %/h, Positionen schliessen (OI -1.9 %)
+Orderbuch -1 · Kaeufer 46 % gewichtet (1 %: 44 / 2 %: 46 / 5 %: 52), vor 1 h -14 Punkte (Coinbase+HL+OKX); 57 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
 Liquidationen +0 · 1h OKX: Longs 0.2 Mio / Shorts 0.0 Mio $
 Stimmung +1 · Fear & Greed 5
-Institutionen +1 · News 12h (25 Artikel): 0 Verkauf/Abfluss, 1 Kauf/Zufluss; Kurs 34 % unter Strategy-Einstand
-Makro -1 · Makro-News: 3 straffer / 0 lockerer
-Spot/Perp -1 · 1h OKX: Spot -36 % / Perp -9 % netto, Kurs -1.3 % -> Spot und Perps verkaufen
-Waende -1 · 30 Min: gefressen 1, gefressen-jung 9, jung-weg 2, mitgewandert 12; netto -35 Mio $; 0 von 3 Waenden stehen >= 30 Min
-Liq-Cluster -1 · geschaetzt (OKX): Shorts darueber 4 Mio / Longs darunter 23 Mio $ (+-3 %); groesste Cluster 51500 (Short) / 47500 (Long)
-Max Pain -1 · Max Pain 48000 (Verfall 10.12. 09:00, in 7 h, OI 2997 BTC), Kurs +3.6 % davon
-ETF +0 · US-Spot-ETFs 09 Dec 2026: -10 Mio $ (3 Tage +622 Mio $)
+Institutionen +0 · News 12h (13 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 37 % unter Strategy-Einstand
+Makro -1 · Makro-News: 1 straffer / 0 lockerer
+Spot/Perp -1 · 1h OKX: Spot -8 % / Perp -6 % netto, Kurs -1.1 % -> Spot und Perps verkaufen
+Waende -1 · 30 Min: gefressen 2, gefressen-jung 22, jung-weg 9, mitgewandert 10; netto -13 Mio $; 0 von 7 Waenden stehen >= 30 Min
+Liq-Cluster -1 · geschaetzt (OKX): Shorts darueber 1 Mio / Longs darunter 37 Mio $ (+-3 %); groesste Cluster 49800 (Short) / 45600 (Long)
+Max Pain +1 · Max Pain 54000 (Verfall 11.12. 09:00, in 17 h, OI 36188 BTC), Kurs -11.9 % davon
+ETF +0 · US-Spot-ETFs 10 Dec 2026: +0 Mio $ (3 Tage +595 Mio $)
