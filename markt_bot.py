@@ -106,6 +106,12 @@ def kerzen(interval, tage):
     return [{"t": int(x["t"]) // 1000, "o": float(x["o"]), "h": float(x["h"]), "l": float(x["l"]), "c": float(x["c"])} for x in k]
 
 
+def zahl(x, nk=0, vz=False):
+    """Deutsche Schreibweise: 49756 -> '49.756', 8.02 -> '8,02' (Wunsch Noman 10.12.: Tausenderpunkt in Telegram)."""
+    s = format(x, ("+" if vz else "") + ",." + str(nk) + "f")
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def telegram(msg):
     print(msg + "\n")
     tok, chat = os.environ.get("TELEGRAM_TOKEN", "").strip(), os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -497,7 +503,7 @@ def ziel_vor_wand(d, kurs, ziel, r):
     if not beste:
         return ziel, ""
     _, kante, stufe, usd = beste
-    return kante - d * puffer, "echte %s %d (%.0f Mio $)" % ("Kaufwand" if d < 0 else "Verkaufswand", stufe, usd / 1e6)
+    return kante - d * puffer, "echter %s bei %s $, %.0f Mio $ groß" % ("Kaufwand" if d < 0 else "Verkaufswand", zahl(stufe), usd / 1e6)
 
 
 def runde_zahl(kurs):
@@ -782,8 +788,8 @@ def lauf(status=False):
             import hl_markt
             hl_info, details = hl_markt.ausfuehren(sig, sl, tp_orig, st, telegram, ziel_vor_wand)
             if details:
-                zusatz = " (automatisch eroeffnet)\n" + details      # Wunsch Noman 07.12.: Einsatz/Ziele dazu
-        telegram("BTC: %s%s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", zusatz))   # ohne Wallet: nur die Anweisung
+                zusatz = " – automatisch eröffnet\n\n" + details      # Wunsch Noman 07.12.: Einsatz/Ziele dazu
+        telegram("%s BTC: %s%s" % ("🟢" if sig == 1 else "🔴", "KAUFEN" if sig == 1 else "VERKAUFEN", zusatz))   # ohne Wallet: nur die Anweisung
         print("Signal %s | Kurs %.0f | Stop %.0f | Ziel %.0f | Score %+d" % ("KAUFEN" if sig == 1 else "VERKAUFEN", kurs, sl, tp, score))
         print(zeilen)
         with open(os.path.join(DATEN, "markt_letztes_signal.txt"), "w", encoding="utf-8") as f:
@@ -795,9 +801,9 @@ def lauf(status=False):
     if hl_info:
         print(hl_info)
     if status:
-        telegram("BTC Markt-Bot – Status %s\nKurs %.0f | Score %+d (Signal ab +-%d)%s\n%s\n\n%s" % (
-            zeit(now), kurs, score, SCHWELLE, "\nSperre: " + sperre if sperre else "",
-            ("Papier-Trade offen: %s %.0f, Stop %.0f, Ziel %.0f" % ("KAUF" if tr["dir"] == 1 else "VERKAUF", tr["en"], tr["sl"], tr["tp"])) if tr else "Kein Papier-Trade offen.",
+        telegram("📊 BTC Markt-Bot – Status %s\nKurs %s $ | Score %+d (Signal ab ±%d)%s\n%s\n\n%s" % (
+            zeit(now), zahl(kurs), score, SCHWELLE, "\nSperre: " + sperre if sperre else "",
+            ("Papier-Trade offen: %s %s $, Stop %s $, Ziel %s $" % ("KAUF" if tr["dir"] == 1 else "VERKAUF", zahl(tr["en"]), zahl(tr["sl"]), zahl(tr["tp"]))) if tr else "Kein Papier-Trade offen.",
             zeilen))
     st["letzter_lauf"] = now
     speichere(st)

@@ -42,6 +42,16 @@ SLIPPAGE = 0.01
 TRIGGER_LIMIT = 0.10            # schlechtester Fuellkurs 10 % hinter dem Trigger (wirkt wie Market)
 
 
+def zahl(x, nk=0, vz=False):
+    """Deutsche Schreibweise: 49756 -> '49.756', 8.02 -> '8,02' (Wunsch Noman 10.12.: Tausenderpunkt in Telegram)."""
+    s = format(x, ("+" if vz else "") + ",." + str(nk) + "f")
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def usd(x, nk=0, vz=False):
+    return zahl(x, nk, vz) + " $"
+
+
 def aktiv():
     return bool(os.environ.get("HL2_SECRET_KEY", "").strip() and os.environ.get("HL2_ACCOUNT_ADDRESS", "").strip())
 
@@ -163,7 +173,7 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
         risiko, gedeckelt = risiko_jetzt(st, konto)
         menge, grund = groesse(konto, kurs, sl, risiko, gedeckelt)
         if menge * kurs < 22:                   # zwei Haelften muessen je >= 10 $ sein
-            telegram("BTC: Hyperliquid-Wallet zu klein (Kontowert %.0f $) - Trade nicht ausgefuehrt" % konto)
+            telegram("⚠️ BTC: Hyperliquid-Wallet zu klein (Kontowert %s) – Trade nicht ausgeführt" % usd(konto))
             return "Hyperliquid: Menge zu klein", None
         plan = "%s %.5f BTC (~%.0f $) bei ~%.0f, Stop %.0f, Ziel %.0f, %s, Konto %.0f $" % (
             "KAUF" if sig == 1 else "VERKAUF", menge, menge * kurs, kurs, sl, tp, grund, konto)
@@ -187,15 +197,16 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
                      "menge": menge_ist, "ein": ein, "R": R, "t": time.time(), "risiko": risiko, "be": False}
         einsatz = menge_ist * ein / HEBEL
         verlust = menge_ist * abs(ein - sl)
-        txt = ("Menge %.4f BTC (~%.0f $, Einsatz ~%.0f $ bei %dx)\nEinstieg %.0f\nStop %.0f (Risiko ~%.0f $)\n"
-               "Teilgewinn: Haelfte bei %.0f (~+%.0f $)\nZiel Rest: %.0f (~+%.0f $)%s\nKonto %.0f $" % (
-                   menge_ist, menge_ist * ein, einsatz, HEBEL, ein, sl, verlust, tp1, halb * abs(tp1 - ein),
-                   tp, (menge_ist - halb) * abs(tp - ein),
-                   "\n(Ziel vor echte Wand vorgezogen)" if abs(tp - tp_orig) >= 10 or abs(tp1 - tp1_orig) >= 10 else "",
-                   konto))
+        vorgezogen = abs(tp - tp_orig) >= 10 or abs(tp1 - tp1_orig) >= 10
+        txt = ("Einstieg: %s\nStop: %s  (Risiko ~%s)\nTeilgewinn: %s  (Hälfte, ~%s)\nZiel Rest: %s  (~%s)%s\n\n"
+               "Menge: %s BTC (~%s)\nEinsatz: ~%s bei %dx\nKonto: %s" % (
+                   usd(ein), usd(sl), usd(verlust), usd(tp1), usd(halb * abs(tp1 - ein), vz=True),
+                   usd(tp), usd((menge_ist - halb) * abs(tp - ein), vz=True),
+                   "\n🎯 Ziel vor echte Wand vorgezogen" if vorgezogen else "",
+                   zahl(menge_ist, 4), usd(menge_ist * ein), usd(einsatz), HEBEL, usd(konto)))
         return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f, Teilgewinn %.0f" % (ein, tp1), txt
     except Exception as e:
-        telegram("BTC: Hyperliquid-Fehler beim Eroeffnen - bitte pruefen (%s)" % str(e)[:150])
+        telegram("⚠️ BTC: Hyperliquid-Fehler beim Eröffnen – bitte prüfen (%s)" % str(e)[:150])
         return "Hyperliquid-Fehler: %s" % e, None
 
 
@@ -224,8 +235,8 @@ def pruefen(st, telegram):
             st.setdefault("hl2_bilanz", []).append([round(time.time()), round(pnl, 2), round(konto, 2)])
             st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
             gesamt = sum(x[1] for x in st["hl2_bilanz"])
-            telegram("BTC: Position geschlossen\nErgebnis %+.2f $\nKonto %.0f $ (seit Start %+.0f $)\nNaechster Trade riskiert ~%.0f $" % (
-                pnl, konto, gesamt, risiko_jetzt(st, konto)[0]))
+            telegram("🏁 BTC: Position geschlossen\nErgebnis: %s %s\nKonto: %s (seit Start %s)\nNächster Trade riskiert ~%s" % (
+                usd(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", usd(konto), usd(gesamt, vz=True), usd(risiko_jetzt(st, konto)[0])))
             return "Hyperliquid: Position geschlossen, Ergebnis %+.2f $, Konto %.0f $" % (pnl, konto)
         richtung = 1 if pos > 0 else -1
         if not h or h.get("dir") != richtung:
@@ -244,8 +255,8 @@ def pruefen(st, telegram):
             h["sl"], h["be"] = h["ein"], True
             st["hl2"] = h
             teil = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
-            telegram("BTC: Teilgewinn mitgenommen %+.2f $\nStop der Restposition auf Einstieg %.0f - kein Verlust mehr moeglich" % (
-                teil, h["ein"]))
+            telegram("✅ BTC: Teilgewinn mitgenommen %s\nStop der Restposition auf Einstieg %s – kein Verlust mehr möglich" % (
+                usd(teil, 2, vz=True), usd(h["ein"])))
             info.append("Teilgewinn, Stop auf Einstieg")
         if not stops:
             w.trigger(richtung, abs(pos), h["sl"], "sl"); info.append("Stop gesetzt %.0f" % h["sl"])
@@ -262,7 +273,7 @@ def pruefen(st, telegram):
                                                       (", " + ", ".join(info)) if info else "")
     except Exception as e:
         if not st.get("hl2_fehler_gemeldet"):
-            telegram("BTC: Hyperliquid-Pruefung fehlgeschlagen - bitte Position und Stop pruefen (%s)" % str(e)[:150])
+            telegram("⚠️ BTC: Hyperliquid-Prüfung fehlgeschlagen – bitte Position und Stop prüfen (%s)" % str(e)[:150])
             st["hl2_fehler_gemeldet"] = True
         return "Hyperliquid-Pruefung Fehler: %s" % e
 
@@ -313,9 +324,9 @@ def ziele_pruefen(st, kurs, ziel_fn, telegram):
         h["R"] = R
         st["hl2"] = h
         ziele_setzen(w, h, pos)
-        txt = ", ".join("%s %.0f%s" % ("Teilgewinn" if f == "tp1" else "Ziel", z, (" (vor %s)" % g) if g else " (Wand weg, wieder Original)")
-                        for f, (z, g) in neu.items())
-        telegram("BTC: Ziel angepasst - " + txt)
+        txt = "\n".join("%s: %s%s" % ("Teilgewinn" if f == "tp1" else "Ziel", usd(z), ("  (vor %s)" % g) if g else "  (Wand weg, wieder Original)")
+                         for f, (z, g) in neu.items())
+        telegram("🎯 BTC: Ziel angepasst\n" + txt)
         return "Hyperliquid: " + txt
     except Exception as e:
         return "Hyperliquid Ziel-Anpassung Fehler: %s" % e
