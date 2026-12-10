@@ -147,8 +147,9 @@ def groesse(konto, kurs, sl, risiko=0.0, gedeckelt=False):
     return sz(menge), "%.0f $ Risiko (%.0f %% vom Konto)" % (risiko, risiko / konto * 100 if konto else 0)
 
 
-def ausfuehren(sig, sl, tp, st, telegram):
-    """Neues Signal handeln. Gibt (Log-Text, Telegram-Zusatz oder None) zurueck."""
+def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
+    """Neues Signal handeln. tp = urspruengliches 2R-Ziel; ziel_fn (markt_bot.ziel_vor_wand) zieht Ziele bei
+    Bedarf vor eine echte Wand. Gibt (Log-Text, Telegram-Zusatz oder None) zurueck."""
     if not aktiv():
         return "Hyperliquid-Ausfuehrung ruht (HL2-Schluessel fehlen)", None
     try:
@@ -172,19 +173,26 @@ def ausfuehren(sig, sl, tp, st, telegram):
         pos, ein = w.position()
         menge_ist = abs(pos) or menge
         ein = ein or kurs
-        tp1 = ein + sig * abs(ein - sl)         # 1R
+        R = abs(ein - sl)
+        tp1_orig = tp1 = ein + sig * R          # 1R
+        tp_orig = tp
+        if ziel_fn:                             # seit 10.12.: Ziele knapp vor echte Waende
+            tp1, _ = ziel_fn(sig, kurs, tp1_orig, R)
+            tp, _ = ziel_fn(sig, kurs, tp_orig, R)
         halb = sz(menge_ist / 2)
         w.trigger(sig, menge_ist, sl, "sl")
         w.trigger(sig, halb, tp1, "tp")
         w.trigger(sig, menge_ist - halb, tp, "tp")
-        st["hl2"] = {"dir": sig, "sl": sl, "tp1": tp1, "tp": tp, "menge": menge_ist, "ein": ein,
-                     "t": time.time(), "risiko": risiko, "be": False}
+        st["hl2"] = {"dir": sig, "sl": sl, "tp1": tp1, "tp": tp, "tp1_orig": tp1_orig, "tp_orig": tp_orig,
+                     "menge": menge_ist, "ein": ein, "R": R, "t": time.time(), "risiko": risiko, "be": False}
         einsatz = menge_ist * ein / HEBEL
         verlust = menge_ist * abs(ein - sl)
         txt = ("Menge %.4f BTC (~%.0f $, Einsatz ~%.0f $ bei %dx)\nEinstieg %.0f\nStop %.0f (Risiko ~%.0f $)\n"
-               "Teilgewinn: Haelfte bei %.0f (~+%.0f $)\nZiel Rest: %.0f (~+%.0f $)\nKonto %.0f $" % (
+               "Teilgewinn: Haelfte bei %.0f (~+%.0f $)\nZiel Rest: %.0f (~+%.0f $)%s\nKonto %.0f $" % (
                    menge_ist, menge_ist * ein, einsatz, HEBEL, ein, sl, verlust, tp1, halb * abs(tp1 - ein),
-                   tp, (menge_ist - halb) * abs(tp - ein), konto))
+                   tp, (menge_ist - halb) * abs(tp - ein),
+                   "\n(Ziel vor echte Wand vorgezogen)" if abs(tp - tp_orig) >= 10 or abs(tp1 - tp1_orig) >= 10 else "",
+                   konto))
         return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f, Teilgewinn %.0f" % (ein, tp1), txt
     except Exception as e:
         telegram("BTC: Hyperliquid-Fehler beim Eroeffnen - bitte pruefen (%s)" % str(e)[:150])
@@ -257,3 +265,57 @@ def pruefen(st, telegram):
             telegram("BTC: Hyperliquid-Pruefung fehlgeschlagen - bitte Position und Stop pruefen (%s)" % str(e)[:150])
             st["hl2_fehler_gemeldet"] = True
         return "Hyperliquid-Pruefung Fehler: %s" % e
+
+
+def ziele_setzen(w, h, pos):
+    """Alle Ziel-Orders loeschen und nach Plan neu setzen (vor Teilgewinn: zwei Haelften, danach eine)."""
+    richtung = 1 if pos > 0 else -1
+    for o in w.trigger_orders():
+        if str(o.get("orderType", "")).startswith("Take Profit"):
+            w.storno(o["oid"])
+    if not h.get("be") and h.get("tp1"):
+        halb = sz(abs(pos) / 2)
+        w.trigger(richtung, halb, h["tp1"], "tp")
+        w.trigger(richtung, abs(pos) - halb, h["tp"], "tp")
+    elif h.get("tp"):
+        w.trigger(richtung, abs(pos), h["tp"], "tp")
+
+
+def ziele_pruefen(st, kurs, ziel_fn, telegram):
+    """Jeder Lauf nach der Wand-Messung (seit 10.12.2026, Wunsch Noman): steht jetzt eine echte Wand
+    (>= 30 Min, >= 5 Mio $) hoechstens 0,3 R vor einem Ziel, Ziel-Order knapp davor legen. Ist die Wand wieder
+    weg, kommt das urspruengliche Ziel zurueck. Ziele ruecken nie weiter weg als 1R / 2R."""
+    h = st.get("hl2")
+    if not aktiv() or not h or not h.get("tp"):
+        return ""
+    h.setdefault("tp_orig", h["tp"])
+    # R gespeichert; bei aelteren Trades aus dem urspruenglichen 1R-Ziel bzw. 2R-Ziel (Stop steht evtl. schon auf Einstieg)
+    R = h.get("R") or abs((h.get("tp1_orig") or h.get("tp1") or h["ein"]) - h["ein"]) or abs(h["tp_orig"] - h["ein"]) / 2
+    if R <= 0:
+        return ""
+    if h.get("tp1"):
+        h.setdefault("tp1_orig", h["tp1"])
+    d = h["dir"]
+    neu = {}
+    for feld in (("tp1",) if not h.get("be") and h.get("tp1") else ()) + ("tp",):
+        ziel, warum = ziel_fn(d, kurs, h[feld + "_orig"], R)
+        if abs(ziel - h[feld]) >= 10:
+            neu[feld] = (ziel, warum)
+    if not neu:
+        return ""
+    try:
+        w = Wallet()
+        pos, _ = w.position()
+        if abs(pos) == 0:
+            return ""
+        for feld, (ziel, _) in neu.items():
+            h[feld] = ziel
+        h["R"] = R
+        st["hl2"] = h
+        ziele_setzen(w, h, pos)
+        txt = ", ".join("%s %.0f%s" % ("Teilgewinn" if f == "tp1" else "Ziel", z, (" (vor %s)" % g) if g else " (Wand weg, wieder Original)")
+                        for f, (z, g) in neu.items())
+        telegram("BTC: Ziel angepasst - " + txt)
+        return "Hyperliquid: " + txt
+    except Exception as e:
+        return "Hyperliquid Ziel-Anpassung Fehler: %s" % e

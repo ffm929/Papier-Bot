@@ -51,6 +51,7 @@ jobs:
           HL2_STUFE_USD: ${{ vars.HL2_STUFE_USD || '0' }}
           HL2_HEBEL: ${{ vars.HL2_HEBEL || '10' }}
           HL2_TROCKEN: ${{ vars.HL2_TROCKEN || '0' }}
+          ZIEL_WAND: ${{ vars.ZIEL_WAND || '1' }}
       - name: Daten speichern
         if: always()
         run: |

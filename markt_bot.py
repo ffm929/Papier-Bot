@@ -36,7 +36,11 @@ Signalrichtung), sonst nichts. Danach Qualitaetsfilter (veto): nie gegen den Tre
 (>= 30 Min, >= 10 Mio $) zwischen Einstieg und 1R. Verworfene Signale in markt_state.json.
 Sperre: Fed-Tag ab 18 Uhr bis Folgetag 02 Uhr Berlin -> kein neues Signal.
 Papier-Trade: Einstieg Kurs, Stop 1,5 x ATR(14, 1h) jenseits, Ziel 2R; ein Trade gleichzeitig; neues Signal
-erst nach Ende des alten. Journal markt_journal.csv, jede Messung in markt_log.csv (fuer die Auswertung).
+erst nach Ende des alten.
+Ziel vor Wand (seit 10.12.2026): steht eine echte Wand (>= 30 Min, >= 5 Mio $) hoechstens 0,3 R vor einem Ziel
+(1R-Teilgewinn oder 2R), wird das Ziel knapp davor gelegt - jeden Lauf neu, Wand weg = Originalziel zurueck,
+nie weiter weg. Aus mit Variable ZIEL_WAND=0. Journal: bester Kurs, Originalziel erreicht?, verpasst um $,
+runde Zahl am Wendepunkt, Wand kurz vor dem Ziel -> Auswertung, ob Ziele oft knapp verpasst werden. Journal markt_journal.csv, jede Messung in markt_log.csv (fuer die Auswertung).
 
 UNGETESTET: Die Einzelbausteine hatten in frueheren Tests allein keinen Vorteil (Liquiditaet, Funding, Fear&Greed).
 Das Papier-Journal entscheidet. Kursquelle Hyperliquid BTC-Perp.
@@ -462,6 +466,46 @@ def baustein_waende(st, kurs, m5):
     return p, info
 
 
+ZIEL_WAND = os.environ.get("ZIEL_WAND", "1") != "0"   # 0 = Ziele nie vorziehen, nur protokollieren
+ZIEL_WAND_MIN = 5e6            # echte Wand (>= 30 Min) ab 5 Mio $ (alle Boersen auf derselben 50-$-Stufe zusammen)
+ZIEL_FENSTER = 0.3             # nur Waende hoechstens 0,3 R vor dem Ziel -> Ziel nie unter 0,7 R (1R) / 1,7 R (2R)
+
+
+def ziel_vor_wand(d, kurs, ziel, r):
+    """Ziel vor eine echte Wand ziehen (seit 10.12.2026, Wunsch Noman: Short drehte 10.12. bei 47.478, knapp
+    100 $ vor dem Ziel 47.381). Liegt eine Wand, die >= 30 Min steht und >= 5 Mio $ hat, zwischen Kurs und Ziel
+    und hoechstens 0,3 R vor dem Ziel, wird das Ziel knapp davor gelegt (0,05 % Puffer). Das Ziel rueckt nur
+    naeher, nie weiter weg. r = Stop-Abstand (1R) in $. Gibt (ziel, grund) zurueck; grund '' = unveraendert.
+    Runde Zahlen verschieben das Ziel NICHT (Gold-Test: dort kein haeufigeres Abprallen) - sie landen nur im Journal."""
+    if not ZIEL_WAND or not ziel or r <= 0:
+        return ziel, ""
+    seite = "bid" if d < 0 else "ask"             # Short: Kaufwand bremst den Fall, Long: Verkaufswand den Anstieg
+    stufen = {}
+    for (bo, s_, stufe), usd in _ECHTE_WAENDE.items():
+        if s_ == seite:
+            stufen[stufe] = stufen.get(stufe, 0) + usd
+    puffer = max(25.0, kurs * 0.0005)
+    beste = None
+    for stufe, usd in stufen.items():
+        if usd < ZIEL_WAND_MIN:
+            continue
+        kante = stufe + 50 if d < 0 else stufe       # die Seite der Wand, die der Kurs zuerst erreicht
+        vor = (ziel - kante) * d                     # > 0: Wand liegt vor dem Ziel
+        if 0 < vor <= ZIEL_FENSTER * r and (kante - kurs) * d > puffer:
+            if beste is None or vor > beste[0]:      # die erste Wand auf dem Weg zaehlt
+                beste = (vor, kante, stufe, usd)
+    if not beste:
+        return ziel, ""
+    _, kante, stufe, usd = beste
+    return kante - d * puffer, "echte %s %d (%.0f Mio $)" % ("Kaufwand" if d < 0 else "Verkaufswand", stufe, usd / 1e6)
+
+
+def runde_zahl(kurs):
+    """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
+    z = int(round(kurs / 500.0)) * 500
+    return "%d (%d $)" % (z, abs(kurs - z))
+
+
 def baustein_liq_cluster(kurs):
     """Grobe Liquidations-Heatmap aus OKX: OI-Zuwachs je Stunde -> neue Positionen -> Liquidationspreise."""
     oi = {int(x[0]): float(x[1]) for x in okx("/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1H")}
@@ -629,16 +673,28 @@ def lauf(status=False):
         d = tr["dir"]
         stop_hit = lo <= tr["sl"] if d == 1 else hi >= tr["sl"]
         ziel_hit = hi >= tr["tp"] if d == 1 else lo <= tr["tp"]
+        tr.setdefault("tp_orig", tr["tp"])
+        tr["best"] = max(hi, tr.get("best", hi)) if d == 1 else min(lo, tr.get("best", lo))   # weitester Kurs Richtung Ziel
         if stop_hit or ziel_hit:
             ex = tr["sl"] if stop_hit else tr["tp"]
-            r = (ex - tr["en"]) * d / abs(tr["en"] - tr["sl"])
+            R = abs(tr["en"] - tr["sl"])
+            r = (ex - tr["en"]) * d / R
             grund = "Stop" if stop_hit else "Ziel"
             if not hl_markt_aktiv():              # mit Wallet meldet hl_markt.py das echte Ergebnis selbst
                 telegram("BTC: Position schliessen")   # Wunsch Noman 06.12.: nur die Anweisung, sonst nichts
             print("Papier-Trade beendet: %s %s %.0f -> %.0f, %+.2f R" % (grund, "KAUF" if d == 1 else "VERKAUF", tr["en"], ex, r))
-            anhaengen(JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r"],
+            # Auswertung "Ziel knapp verpasst" (seit 10.12.): wie weit kam der Kurs, haette das alte Ziel gereicht,
+            # lag eine runde Zahl / echte Wand kurz davor? Erst wenn sich das haeuft, Regel verschaerfen.
+            best_r = (tr["best"] - tr["en"]) * d / R
+            orig_hit = (tr["best"] - tr["tp_orig"]) * d >= 0
+            anhaengen(JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r",
+                                "tp_original", "ziel_vorgezogen", "bester_kurs", "bester_r", "original_erreicht",
+                                "verpasst_um_usd", "runde_zahl_wendepunkt", "wand_kurz_vor_ziel"],
                       [zeit(tr["t"]), "KAUF" if d == 1 else "VERKAUF", tr["score"], round(tr["en"]), round(tr["sl"]), round(tr["tp"]),
-                       zeit(now), round(ex), grund, round(r, 2)])
+                       zeit(now), round(ex), grund, round(r, 2),
+                       round(tr["tp_orig"]), tr.get("vorgezogen", ""), round(tr["best"]), round(best_r, 2),
+                       "ja" if orig_hit else "nein", "" if orig_hit else round((tr["tp_orig"] - tr["best"]) * d),
+                       runde_zahl(tr["best"]) if not orig_hit else "", tr.get("wand_nah", "")])
             st["trade"] = None
             tr = None
     # echte Position in der getrennten Hyperliquid-Wallet (hl_markt.py) absichern
@@ -673,6 +729,24 @@ def lauf(status=False):
             teile[name] = fn()
         except Exception as e:
             teile[name] = (0, "nicht verfuegbar (%s: %s)" % (type(e).__name__, str(e)[:80]))
+    # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
+    if tr:
+        R = abs(tr["en"] - tr["sl"])
+        neu, warum = ziel_vor_wand(tr["dir"], kurs, tr["tp_orig"], R)
+        if warum and abs(neu - tr["tp"]) >= 10:
+            tr["tp"], tr["vorgezogen"] = neu, "%d vor %s" % (round(neu), warum)
+            print("Papier-Ziel vorgezogen auf %.0f (%s)" % (neu, warum))
+        seite = "bid" if tr["dir"] < 0 else "ask"
+        nah = [(k[2], v) for k, v in _ECHTE_WAENDE.items()
+               if k[1] == seite and 0 <= (tr["tp_orig"] - k[2]) * tr["dir"] <= 0.3 * R + 50]
+        if nah:
+            st_, usd = max(nah, key=lambda x: x[1])
+            tr["wand_nah"] = "%d (%.0f Mio $)" % (st_, usd / 1e6)
+    if hl_markt_aktiv():
+        import hl_markt
+        x = hl_markt.ziele_pruefen(st, kurs, ziel_vor_wand, telegram)
+        if x:
+            hl_info = (hl_info + " | " if hl_info else "") + x
     score = sum(v[0] for v in teile.values())
     pro = sum(1 for v in teile.values() if v[0] > 0)
     contra = sum(1 for v in teile.values() if v[0] < 0)
@@ -697,12 +771,16 @@ def lauf(status=False):
     if sig and not tr and not sperre:
         a = atr(h1)
         sl = kurs - sig * 1.5 * a
-        tp = kurs + sig * 3.0 * a
-        st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "score": score}
+        tp_orig = kurs + sig * 3.0 * a
+        tp, warum = ziel_vor_wand(sig, kurs, tp_orig, 1.5 * a)
+        if warum:
+            print("Ziel vorgezogen: %.0f statt %.0f (%s)" % (tp, tp_orig, warum))
+        st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "tp_orig": tp_orig, "score": score,
+                       "vorgezogen": ("%d vor %s" % (round(tp), warum)) if warum else ""}
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt
-            hl_info, details = hl_markt.ausfuehren(sig, sl, tp, st, telegram)
+            hl_info, details = hl_markt.ausfuehren(sig, sl, tp_orig, st, telegram, ziel_vor_wand)
             if details:
                 zusatz = " (automatisch eroeffnet)\n" + details      # Wunsch Noman 07.12.: Einsatz/Ziele dazu
         telegram("BTC: %s%s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", zusatz))   # ohne Wallet: nur die Anweisung
