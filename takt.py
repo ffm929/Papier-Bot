@@ -25,8 +25,7 @@ def plan(n):
     if (wd in WT and not (wd == 4 and h >= 22)) or (wd == 6 and h >= 22):
         if m in (7, 22, 37, 52):
             out.append(("vp_smc.yml", {"immer": "0"}))   # VP+SMC EURUSD, solange Forex offen
-    if wd in WT and (h, m) in {(19, 37), (19, 52), (20, 7), (20, 22), (20, 37), (20, 52), (21, 7), (21, 22), (21, 33)}:
-        out.append(("nas100_ibs.yml", {"immer": "0"}))
+    # nas100_ibs.yml (NAS100 + S&P500 IBS-Signal) am 10.12.2026 auf Nomans Wunsch abgeschaltet
     if wd in (6, 0, 1, 2, 3, 4) and (h, m) == (4, 40):
         out.append(("news_update.yml", {}))
     if wd in WT and (h, m) == (22, 15):
