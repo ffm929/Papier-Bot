@@ -1,3 +1,2 @@
-einstieg,richtung,score,kurs_ein,sl,tp,ausstieg,kurs_aus,grund,r
-07.12. 10:41,VERKAUF,-5,48220,49203,46253,07.12. 15:31,46253,Ziel,2.0
-08.12. 01:26,VERKAUF,-5,47199,48201,45194,09.12. 08:11,48201,Stop,-1.0
+einstieg,richtung,score,kurs_ein,sl,tp,ausstieg,kurs_aus,grund,r,tp_original,ziel_vorgezogen,bester_kurs,bester_r,original_erreicht,verpasst_um_usd,runde_zahl_wendepunkt,wand_kurz_vor_ziel
+10.12. 02:06,VERKAUF,-5,49736,50914,47381,10.12. 16:11,47381,Ziel,2.0,47381,,47282,2.08,ja,,,
