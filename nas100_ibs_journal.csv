@@ -1,3 +1,4 @@
 datum,aktion,preis,ibs,grund,punkte,tage
 2026-12-04,KAUF,26900.5,0.089,IBS 0.09,,
 2026-12-08,VERKAUF,26736.5,0.793,IBS 0.79 > 0.70,-194.2,2
+2026-12-10,KAUF,26118.2,0.067,IBS 0.07,,
