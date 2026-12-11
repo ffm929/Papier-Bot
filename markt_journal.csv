@@ -1,2 +1,2 @@
-einstieg,richtung,score,kurs_ein,sl,tp,ausstieg,kurs_aus,grund,r,tp_original,ziel_vorgezogen,bester_kurs,bester_r,original_erreicht,verpasst_um_usd,runde_zahl_wendepunkt,wand_kurz_vor_ziel
-10.12. 02:06,VERKAUF,-5,49736,50914,47381,10.12. 16:11,47381,Ziel,2.0,47381,,47282,2.08,ja,,,
+einstieg,richtung,score,kurs_ein,sl,tp,ausstieg,kurs_aus,grund,r,tp_original,ziel_vorgezogen,bester_kurs,bester_r,original_erreicht,verpasst_um_usd,runde_zahl_wendepunkt,wand_kurz_vor_ziel,bausteine
+10.12. 16:26,VERKAUF,-5,47583,48370,46075,11.12. 15:41,46075,Ziel,1.92,46008,"46075 vor echter Kaufwand bei 46.000 $, 8 Mio $ groß",45954,2.07,ja,,,46200 (14 Mio $),
