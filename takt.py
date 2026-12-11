@@ -17,7 +17,9 @@ def plan(n):
     """Liste (workflow-datei, inputs) für die Minute n (UTC)."""
     wd, h, m = n.weekday(), n.hour, n.minute
     out = []
-    if wd in WT and 5 <= h <= 20 and m in (4, 19, 34, 49):
+    # sniper_eurusd.yml ab 11.12.2026 ersetzt durch den EA EURUSD_Sniper_Melder (BlackBull-Kurse, MetaTrader-VPS).
+    # Laeuft nur noch bis heute 21:30 Berlin, damit das offene Signal vom 11.12. (Sell Limit 1.08671) zu Ende gemeldet wird.
+    if wd in WT and 5 <= h <= 20 and m in (4, 19, 34, 49) and n < datetime(2026, 12, 11, 20, 40, tzinfo=timezone.utc):
         out.append(("sniper_eurusd.yml", {"immer": "0"}))
     # smc.yml (alter SMC-Alarm 4H-OB + 15m-CHoCH) am 03.12.2026 auf Nomans Wunsch abgeschaltet, ersetzt durch vp_smc.yml
     if m % 5 == 1:
