@@ -47,7 +47,7 @@ jobs:
           HL2_ACCOUNT_ADDRESS: ${{ secrets.HL2_ACCOUNT_ADDRESS }}
           HL_ACCOUNT_ADDRESS: ${{ secrets.HL_ACCOUNT_ADDRESS }}
           HL2_NETZ: ${{ vars.HL2_NETZ || 'mainnet' }}
-          HL2_RISIKO_PCT: ${{ vars.HL2_RISIKO_PCT || '10' }}
+          HL2_RISIKO_PCT: ${{ vars.HL2_RISIKO_PCT || '5' }}
           HL2_STUFE_USD: ${{ vars.HL2_STUFE_USD || '0' }}
           HL2_HEBEL: ${{ vars.HL2_HEBEL || '10' }}
           HL2_TROCKEN: ${{ vars.HL2_TROCKEN || '0' }}

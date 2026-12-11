@@ -15,14 +15,14 @@ Ablauf:
     Schliessen das Ergebnis in $ und der Kontostand.
   - Groesse: Verlust bis zum Stop = aktuelles Risiko, hoechstens 90 % von Hebel x Kontowert.
   - Risiko waechst mit dem Konto wie beim Gold-Bot (Wunsch Noman 07.12.: mehr Geld = groessere Position,
-    weniger Geld = kleinere): Risiko pro Trade = HL2_RISIKO_PCT (10 %) vom aktuellen Kontowert.
+    weniger Geld = kleinere): Risiko pro Trade = HL2_RISIKO_PCT (5 %, seit 11.12.2026 auf Nomans Wunsch, vorher 10 %) vom aktuellen Kontowert.
     Optional HL2_STUFE_USD > 0: nach Gewinn + Stufe, nach Verlust - Stufe obendrauf (Standard 0 = aus).
 
 Umgebungsvariablen (GitHub-Secrets/Variablen):
   HL2_SECRET_KEY       privater Schluessel einer API-Wallet der NEUEN Wallet (darf nur handeln, nicht abheben)
   HL2_ACCOUNT_ADDRESS  Adresse der NEUEN Wallet (0x...), nicht die der API-Wallet
   HL2_NETZ             mainnet (Standard) oder testnet
-  HL2_RISIKO_PCT       % vom Kontowert, den ein Stop kosten darf, Standard 10
+  HL2_RISIKO_PCT       % vom Kontowert, den ein Stop kosten darf, Standard 5
   HL2_STUFE_USD        optionaler Zuschlag nach Gewinn / Abschlag nach Verlust, Standard 0 (aus)
   HL2_HEBEL            Hebel (cross), Standard 10, zugleich Deckel fuer die Positionsgroesse
   HL2_TROCKEN          1 = nichts senden, nur anzeigen
@@ -34,7 +34,7 @@ import time
 
 COIN = "BTC"
 NETZ = os.environ.get("HL2_NETZ", "mainnet").strip().lower() or "mainnet"
-RISIKO_PCT = float(os.environ.get("HL2_RISIKO_PCT", "10") or 10)
+RISIKO_PCT = float(os.environ.get("HL2_RISIKO_PCT", "5") or 5)
 STUFE_USD = float(os.environ.get("HL2_STUFE_USD", "0") or 0)
 HEBEL = int(os.environ.get("HL2_HEBEL", "10") or 10)
 TROCKEN = os.environ.get("HL2_TROCKEN", "0") == "1"
