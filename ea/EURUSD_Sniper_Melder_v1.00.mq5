@@ -1,5 +1,5 @@
 ﻿//+------------------------------------------------------------------+
-//| EURUSD_Sniper_Melder_v1.00.mq5                                   |
+//| EURUSD_Sniper_Melder_v1.00.mq5 (Version 1.01, Dateiname bleibt fuer das Update)                                 |
 //| Sniper-Entries EURUSD -> Telegram, mit BlackBull-Kursen.          |
 //| NUR MELDUNGEN: dieser EA sendet KEINE Orders (kein Trade-Code).   |
 //| Darf deshalb auch auf dem Live-/Signal-Konto mitlaufen: es gibt   |
@@ -20,10 +20,13 @@
 //|     NFP-Freitagen, 24.12.-1.1. und News-Tagen (news_sperren.csv   |
 //|     aus dem GitHub-Repo).                                         |
 //|  5. Hoechstens ein Signal gleichzeitig.                           |
+//| v1.01 (14.12.2026): Sofort-Meldung "JETZT einsteigen", sobald der |
+//|   Live-Kurs den Einstieg erreicht (Pruefung alle 30 s) - fuer     |
+//|   Einstieg per Market-Order statt Limit.                          |
 //| Ungetestete Regeln - Spasskonto.                                  |
 //+------------------------------------------------------------------+
 #property copyright "Noman / Claude"
-#property version   "1.00"
+#property version   "1.01"
 
 input double InpRiskEUR   = 5.0;    // Risiko pro Trade in EUR (fuer die Lot-Angabe)
 input string InpTgToken   = "";     // Telegram-Bot-Token
@@ -62,6 +65,7 @@ string EZB[] = {"2026-12-17","2027-02-04","2027-03-18","2027-04-29","2027-06-10"
 
 // ---------------- Zustand (ein Signal gleichzeitig)
 int      g_status = 0;        // 0 nichts, 1 offen (Limit), 2 aktiv (ausgeloest)
+bool     g_live = false;      // Sofort-Meldung fuer dieses Signal schon gesendet
 int      g_dir = 0;
 double   g_entry, g_sl, g_tp, g_lots, g_crv, g_stop;
 datetime g_zone = 0;          // Zeit der Swing-Kerze (UTC)
@@ -196,7 +200,7 @@ void NewsLaden()
 string GV(string k) { return "SnMeld_" + _Symbol + "_" + k; }
 void Sichern()
 {
-   GlobalVariableSet(GV("st"), g_status); GlobalVariableSet(GV("dir"), g_dir);
+   GlobalVariableSet(GV("st"), g_status); GlobalVariableSet(GV("live"), g_live ? 1 : 0); GlobalVariableSet(GV("dir"), g_dir);
    GlobalVariableSet(GV("en"), g_entry); GlobalVariableSet(GV("sl"), g_sl); GlobalVariableSet(GV("tp"), g_tp);
    GlobalVariableSet(GV("lots"), g_lots); GlobalVariableSet(GV("crv"), g_crv); GlobalVariableSet(GV("stop"), g_stop);
    GlobalVariableSet(GV("zone"), (double)g_zone); GlobalVariableSet(GV("cancel"), (double)g_cancel);
@@ -209,7 +213,7 @@ void Laden()
    g_status = (int)GL("st"); g_dir = (int)GL("dir"); g_entry = GL("en"); g_sl = GL("sl"); g_tp = GL("tp");
    g_lots = GL("lots"); g_crv = GL("crv"); g_stop = GL("stop");
    g_zone = (datetime)GL("zone"); g_cancel = (datetime)GL("cancel"); g_close = (datetime)GL("close");
-   g_last = (datetime)GL("last"); g_doneZone = (datetime)GL("dzone"); g_doneDir = (int)GL("ddir");
+   g_last = (datetime)GL("last"); g_doneZone = (datetime)GL("dzone"); g_live = GL("live") > 0; g_doneDir = (int)GL("ddir");
 }
 
 //+------------------------------------------------------------------+
@@ -400,7 +404,8 @@ void Durchlauf()
             if(hit)
             {
                g_status = 2;
-               Melden(StringFormat("✅ EURUSD Sniper %s ausgelöst bei %s (%s). SL %s, TP %s.", Richtung(), Px(g_entry), Uhr(r[i].time), Px(g_sl), Px(g_tp)));
+               if(!g_live)
+                  Melden(StringFormat("✅ EURUSD Sniper %s ausgelöst bei %s (%s). SL %s, TP %s.", Richtung(), Px(g_entry), Uhr(r[i].time), Px(g_sl), Px(g_tp)));
             }
          }
          if(g_status == 2)
@@ -427,7 +432,7 @@ void Durchlauf()
          g_cancel = UmBerlin(r[n - 1].time, 21, 0);
          g_close = UmBerlin(r[n - 1].time, 21, 30);
          g_last = r[n - 1].time;
-         g_status = 1;
+         g_status = 1; g_live = false;
          Melden(StringFormat("🎯 EURUSD Sniper %s (BlackBull-Kurse)\n%s %s\nSL %s (%.1f Pips)\nTP %s\nCRV %.1f\nLot %.2f (≈ %.0f € Risiko)\n"
                              "Gültig bis heute 21:00 – danach Order löschen. Trade spätestens 21:30 schließen.\n"
                              "Trend: Daily %s EMA20 (%s), ADR %d Pips. Ungetestete Regeln – Spaßkonto.",
@@ -454,6 +459,24 @@ int OnInit()
 }
 
 void OnDeinit(const int reason) { EventKillTimer(); Sichern(); }
-void OnTimer() { Durchlauf(); }
+// v1.01: Live-Kurs gegen den Einstieg pruefen -> sofort melden (Market-Einstieg)
+void LiveCheck()
+{
+   if(g_status != 1 || g_live) return;
+   if(TimeGMT() >= g_cancel) return;
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   if(bid <= 0 || ask <= 0) return;
+   bool erreicht = g_dir == -1 ? bid >= g_entry : ask <= g_entry;
+   if(!erreicht) return;
+   double px = g_dir == -1 ? bid : ask;
+   double stop = MathAbs(px - g_sl) / PIP;
+   double lots = stop > 0.5 ? Lots(stop) : g_lots;
+   g_live = true;
+   Melden(StringFormat("⚡ JETZT EURUSD %s zum Marktpreis!\nKurs %s hat den Einstieg %s erreicht.\nSL %s (%.1f Pips ab jetzt)\nTP %s\nLot %.2f (≈ %.0f € Risiko)\nTrade spätestens 21:30 schließen.",
+                       g_dir == -1 ? "VERKAUFEN" : "KAUFEN", Px(px), Px(g_entry), Px(g_sl), stop, Px(g_tp), lots, InpRiskEUR));
+   Sichern();
+}
+
+void OnTimer() { Durchlauf(); LiveCheck(); }
 void OnTick() {}
 //+------------------------------------------------------------------+
