@@ -24,9 +24,7 @@ def plan(n):
     # smc.yml (alter SMC-Alarm 4H-OB + 15m-CHoCH) am 03.12.2026 auf Nomans Wunsch abgeschaltet, ersetzt durch vp_smc.yml
     if m % 5 == 1:
         out.append(("markt_bot.yml", {"immer": "0"}))   # BTC Markt-Bot, alle 5 Min, 7 Tage
-    if (wd in WT and not (wd == 4 and h >= 22)) or (wd == 6 and h >= 22):
-        if m in (7, 22, 37, 52):
-            out.append(("vp_smc.yml", {"immer": "0"}))   # VP+SMC EURUSD, solange Forex offen
+    # vp_smc.yml (VP+SMC EURUSD) am 14.12.2026 auf Nomans Wunsch abgeschaltet - nur noch Sniper-Melder (EA)
     # nas100_ibs.yml (NAS100 + S&P500 IBS-Signal) am 10.12.2026 auf Nomans Wunsch abgeschaltet
     if wd in (6, 0, 1, 2, 3, 4) and (h, m) == (4, 40):
         out.append(("news_update.yml", {}))
