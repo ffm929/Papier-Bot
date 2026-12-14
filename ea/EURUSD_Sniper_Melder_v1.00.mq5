@@ -28,7 +28,7 @@
 #property copyright "Noman / Claude"
 #property version   "1.01"
 
-input double InpRiskEUR   = 5.0;    // Risiko pro Trade in EUR (fuer die Lot-Angabe)
+input double InpRiskEUR   = 20.0;    // Risiko pro Trade in EUR (fuer die Lot-Angabe)
 input string InpTgToken   = "";     // Telegram-Bot-Token
 input string InpTgChat    = "";     // Telegram-Chat-ID
 input bool   InpPush      = false;  // zusaetzlich MT5-Push aufs Handy
