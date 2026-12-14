@@ -1,13 +1,13 @@
-13.12. 10:01  VERKAUFEN  Kurs 48211  Stop 48658  Ziel 47317  Score -5
+14.12. 09:46  VERKAUFEN  Kurs 46915  Stop 47474  Ziel 45796  Score -5
 Trend -2 · 84T ab / 4H ab
-Funding/OI +0 · Funding -0.0007 %/h, Positionen schliessen (OI -2.0 %)
-Orderbuch +0 · Kaeufer 50 % gewichtet (1 %: 52 / 2 %: 50 / 5 %: 46), vor 1 h +7 Punkte (Coinbase+HL+OKX); 37 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
-Liquidationen -1 · 1h OKX: Longs 1.1 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)
-Stimmung +1 · Fear & Greed 7
-Institutionen +0 · News 12h (1 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 36 % unter Strategy-Einstand
-Makro +0 · Makro-News: 0 straffer / 0 lockerer
-Spot/Perp -1 · 1h OKX: Spot -33 % / Perp -18 % netto, Kurs -0.9 % -> Spot und Perps verkaufen
-Waende -1 · 30 Min: gefressen-jung 1, jung-weg 6, mitgewandert 2, spoof 4; netto -129 Mio $; 0 von 3 Waenden stehen >= 30 Min
-Liq-Cluster +0 · geschaetzt (OKX): Shorts darueber 40 Mio / Longs darunter 27 Mio $ (+-3 %); groesste Cluster 48900 (Short) / 46000 (Long)
-Max Pain -1 · Max Pain 47000 (Verfall 14.12. 09:00, in 23 h, OI 3018 BTC), Kurs +2.6 % davon
+Funding/OI +0 · Funding 0.0012 %/h
+Orderbuch +0 · Kaeufer 57 % gewichtet (1 %: 56 / 2 %: 57 / 5 %: 57), vor 1 h +3 Punkte (Coinbase+HL+OKX); 132 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
+Liquidationen +0 · 1h OKX: Longs 0.4 Mio / Shorts 0.0 Mio $
+Stimmung +1 · Fear & Greed 6
+Institutionen +0 · News 12h (6 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 38 % unter Strategy-Einstand
+Makro -1 · Makro-News: 2 straffer / 0 lockerer
+Spot/Perp -1 · 1h OKX: Spot -5 % / Perp -15 % netto, Kurs -1.1 % -> Spot und Perps verkaufen
+Waende -1 · 30 Min: gefressen 6, gefressen-jung 4, jung-weg 3, mitgewandert 5, spoof 1; netto -94 Mio $; 0 von 7 Waenden stehen >= 30 Min
+Liq-Cluster -1 · geschaetzt (OKX): Shorts darueber 6 Mio / Longs darunter 88 Mio $ (+-3 %); groesste Cluster 48900 (Short) / 45600 (Long)
+Max Pain +0 · Max Pain 47500 (Verfall 15.12. 09:00, in 23 h, OI 1478 BTC), Kurs -1.2 % davon
 ETF +0 · US-Spot-ETFs 11 Dec 2026: -197 Mio $ (3 Tage -61 Mio $)
