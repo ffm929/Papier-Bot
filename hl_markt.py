@@ -302,11 +302,18 @@ def pruefen(st, telegram):
             else:
                 w.trigger(richtung, abs(pos), h["tp"], "tp"); info.append("Ziel nachgesetzt %.0f" % h["tp"])
         st["hl2_fehler_gemeldet"] = False
+        st["hl2_fehler_n"] = 0
         return "Hyperliquid: %s %.5f BTC ab %.0f%s" % ("LONG" if pos > 0 else "SHORT", abs(pos), ein,
                                                       (", " + ", ".join(info)) if info else "")
     except Exception as e:
-        if not st.get("hl2_fehler_gemeldet"):
-            telegram("⚠️ BTC: Hyperliquid-Prüfung fehlgeschlagen – bitte Position und Stop prüfen (%s)" % str(e)[:150])
+        # seit 14.12.2026 (Wunsch Noman): einzelne Aussetzer (z. B. 429 = zu viele Anfragen, GitHub teilt IPs)
+        # nicht melden - Stop und Ziele liegen ohnehin bei Hyperliquid. Erst ab 3 Fehlern in Folge (~15 Min).
+        st["hl2_fehler_n"] = int(st.get("hl2_fehler_n") or 0) + 1
+        if st["hl2_fehler_n"] >= 3 and not st.get("hl2_fehler_gemeldet"):
+            grund = ("Hyperliquid lässt gerade zu viele Anfragen nicht zu (429)" if str(e).startswith("(429")
+                     else str(e)[:150])
+            telegram("⚠️ BTC: Hyperliquid seit ~15 Min nicht erreichbar. Stop und Ziele liegen bei Hyperliquid und "
+                     "bleiben aktiv – trotzdem bitte kurz Position prüfen.\nGrund: %s" % grund)
             st["hl2_fehler_gemeldet"] = True
         return "Hyperliquid-Pruefung Fehler: %s" % e
 
