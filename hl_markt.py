@@ -52,6 +52,39 @@ def usd(x, nk=0, vz=False):
     return zahl(x, nk, vz) + " $"
 
 
+_EURUSD = []
+
+
+def eurusd():
+    """EUR/USD-Kurs (Yahoo, Ersatz Frankfurter/EZB), einmal pro Lauf. None, wenn beides nicht geht."""
+    if _EURUSD:
+        return _EURUSD[0]
+    import json
+    import urllib.request
+    kurs = None
+    for url in ("https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?interval=1d&range=5d",
+                "https://api.frankfurter.app/latest?from=EUR&to=USD"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=10) as f:
+                d = json.loads(f.read().decode("utf-8"))
+            kurs = (d["chart"]["result"][0]["meta"]["regularMarketPrice"] if "chart" in d else d["rates"]["USD"])
+            if kurs and 0.5 < float(kurs) < 2:
+                kurs = float(kurs)
+                break
+            kurs = None
+        except Exception:
+            kurs = None
+    _EURUSD.append(kurs)
+    return kurs
+
+
+def geld(x, nk=0, vz=False):
+    """Geldbetrag in $ und ungefaehr in EUR (seit 14.12.2026, Wunsch Noman), z. B. '+14,38 $ (≈ +12,25 €)'."""
+    k = eurusd()
+    return usd(x, nk, vz) + ("" if not k else " (≈ %s €)" % zahl(x / k, nk, vz))
+
+
 def aktiv():
     return bool(os.environ.get("HL2_SECRET_KEY", "").strip() and os.environ.get("HL2_ACCOUNT_ADDRESS", "").strip())
 
@@ -200,10 +233,10 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
         vorgezogen = abs(tp - tp_orig) >= 10 or abs(tp1 - tp1_orig) >= 10
         txt = ("Einstieg: %s\nStop: %s  (Risiko ~%s)\nTeilgewinn: %s  (Hälfte, ~%s)\nZiel Rest: %s  (~%s)%s\n\n"
                "Menge: %s BTC (~%s)\nEinsatz: ~%s bei %dx\nKonto: %s" % (
-                   usd(ein), usd(sl), usd(verlust), usd(tp1), usd(halb * abs(tp1 - ein), vz=True),
-                   usd(tp), usd((menge_ist - halb) * abs(tp - ein), vz=True),
+                   usd(ein), usd(sl), geld(verlust), usd(tp1), geld(halb * abs(tp1 - ein), vz=True),
+                   usd(tp), geld((menge_ist - halb) * abs(tp - ein), vz=True),
                    "\n🎯 Ziel vor echte Wand vorgezogen" if vorgezogen else "",
-                   zahl(menge_ist, 4), usd(menge_ist * ein), usd(einsatz), HEBEL, usd(konto)))
+                   zahl(menge_ist, 4), usd(menge_ist * ein), geld(einsatz), HEBEL, geld(konto)))
         return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f, Teilgewinn %.0f" % (ein, tp1), txt
     except Exception as e:
         telegram("⚠️ BTC: Hyperliquid-Fehler beim Eröffnen – bitte prüfen (%s)" % str(e)[:150])
@@ -236,7 +269,7 @@ def pruefen(st, telegram):
             st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
             gesamt = sum(x[1] for x in st["hl2_bilanz"])
             telegram("🏁 BTC: Position geschlossen\nErgebnis: %s %s\nKonto: %s (seit Start %s)\nNächster Trade riskiert ~%s" % (
-                usd(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", usd(konto), usd(gesamt, vz=True), usd(risiko_jetzt(st, konto)[0])))
+                geld(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", geld(konto), geld(gesamt, vz=True), geld(risiko_jetzt(st, konto)[0])))
             return "Hyperliquid: Position geschlossen, Ergebnis %+.2f $, Konto %.0f $" % (pnl, konto)
         richtung = 1 if pos > 0 else -1
         if not h or h.get("dir") != richtung:
@@ -256,7 +289,7 @@ def pruefen(st, telegram):
             st["hl2"] = h
             teil = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
             telegram("✅ BTC: Teilgewinn mitgenommen %s\nStop der Restposition auf Einstieg %s – kein Verlust mehr möglich" % (
-                usd(teil, 2, vz=True), usd(h["ein"])))
+                geld(teil, 2, vz=True), usd(h["ein"])))
             info.append("Teilgewinn, Stop auf Einstieg")
         if not stops:
             w.trigger(richtung, abs(pos), h["sl"], "sl"); info.append("Stop gesetzt %.0f" % h["sl"])
