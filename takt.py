@@ -31,7 +31,8 @@ def plan(n):
     if wd in WT and (h, m) == (22, 15):
         out.append(("schatten_carry_sentiment.yml", {"immer": "0"}))
     if wd in WT and (h, m) == (22, 20):
-        out += [("eurgbp_signal.yml", {}), ("main.yml", {})]
+        out.append(("eurgbp_signal.yml", {}))
+    # main.yml (Papier-Signale MA 50/200, 13 Maerkte inkl. NAS100) am 16.12.2026 auf Nomans Wunsch abgeschaltet
     # hl_btc.yml (BTC-Momentum 84 Tage, Hyperliquid) am 10.12.2026 auf Nomans Wunsch abgeschaltet: nur noch kurzfristige Trades (Markt-Bot)
     if wd in WT and (h, m) in {(13, 35), (14, 35), (21, 5)}:
         out.append(("schatten_news.yml", {}))   # News-Schatten PCE/BIP (Einstieg 09:30 NY, Ausstieg 15:55 NY)
