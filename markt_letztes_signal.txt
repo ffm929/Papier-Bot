@@ -1,13 +1,13 @@
-15.12. 07:41  VERKAUFEN  Kurs 43795  Stop 44566  Ziel 42253  Score -5
+15.12. 15:21  VERKAUFEN  Kurs 45171  Stop 46021  Ziel 43470  Score -5
 Trend -2 · 84T ab / 4H ab
-Funding/OI -1 · Funding -0.0005 %/h, neue Shorts (OI +2.9 %)
-Orderbuch +0 · Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 53 / 5 %: 58), vor 1 h -3 Punkte (Coinbase+HL+OKX); 67 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
+Funding/OI -1 · Funding 0.0007 %/h, neue Shorts (OI +1.4 %)
+Orderbuch +0 · Kaeufer 49 % gewichtet (1 %: 47 / 2 %: 51 / 5 %: 50), vor 1 h +9 Punkte (Coinbase+HL+OKX); 67 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
 Liquidationen -1 · 1h OKX: Longs 1.2 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)
 Stimmung +1 · Fear & Greed 5
-Institutionen +0 · News 12h (13 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 42 % unter Strategy-Einstand
-Makro +0 · Makro-News: 0 straffer / 0 lockerer
-Spot/Perp -1 · 1h OKX: Spot -17 % / Perp -6 % netto, Kurs -2.1 % -> Spot und Perps verkaufen
-Waende -1 · 30 Min: gefressen 8, gefressen-jung 6, jung-weg 7, mitgewandert 3, spoof 3; netto -264 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 43000 (4 Mio, Coinbase)
-Liq-Cluster -1 · geschaetzt (OKX): Shorts darueber 5 Mio / Longs darunter 113 Mio $ (+-3 %); groesste Cluster 45300 (Short) / 43100 (Long)
-Max Pain +1 · Max Pain 47000 (Verfall 15.12. 09:00, in 1 h, OI 2757 BTC), Kurs -6.8 % davon
-ETF +0 · US-Spot-ETFs 14 Dec 2026: -289 Mio $ (3 Tage -527 Mio $)
+Institutionen +0 · News 12h (15 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 40 % unter Strategy-Einstand
+Makro -1 · Makro-News: 1 straffer / 0 lockerer
+Spot/Perp -1 · 1h OKX: Spot -10 % / Perp -16 % netto, Kurs -1.5 % -> Spot und Perps verkaufen
+Waende -1 · 30 Min: gefressen 1, gefressen-jung 5, jung-weg 8, mitgewandert 6, weggezogen 1; netto -17 Mio $; 0 von 8 Waenden stehen >= 30 Min
+Liq-Cluster +0 · geschaetzt (OKX): Shorts darueber 10 Mio / Longs darunter 9 Mio $ (+-3 %); groesste Cluster 46200 (Short) / 43100 (Long)
+Max Pain +1 · Max Pain 46000 (Verfall 16.12. 09:00, in 18 h, OI 2790 BTC), Kurs -1.8 % davon
+ETF +0 · US-Spot-ETFs 15 Dec 2026: +0 Mio $ (3 Tage -486 Mio $)
