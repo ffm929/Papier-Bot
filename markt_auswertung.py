@@ -156,6 +156,10 @@ def nachricht(jetzt, ts, bilanz):
     if mf:
         fz.append(zeile("Funding gegen Trade", [t for t in mf if t["filter"]["funding_gegen"] == "1"],
                         [t for t in mf if t["filter"]["funding_gegen"] == "0"]))
+    mw = [t for t in ts if "wale" in t["filter"]]
+    if mw:
+        fz.append(zeile("Wale gegen Trade", [t for t in mw if t["filter"]["wale"] == "gegen"],
+                        [t for t in mw if t["filter"]["wale"] == "mit"]))
     if mv or mf:
         pass
     else:

@@ -139,6 +139,54 @@ def atr(b, n=14):
     return sum(tr[-n:]) / min(n, len(tr)) if tr else 0
 
 
+WALE_URL = "https://stats-data.hyperliquid.xyz/Mainnet/leaderboard"
+WALE_N = 30
+
+
+def wale_update(st, now):
+    """Seit 15.12.2026 (Wunsch Noman, nur Hyperliquid-Daten): grosse, erfolgreiche Hyperliquid-Wallets.
+    Liste 1x am Tag aus der Hyperliquid-Rangliste (Kontowert >= 100.000 $, Monat und Gesamt im Plus, Top 30 nach
+    Monatsgewinn), ihre BTC-Positionen 1x pro Stunde. NUR beobachten - zaehlt nicht zur Punktzahl."""
+    if now - float(st.get("wale_liste_t") or 0) > 86400 or not st.get("wale_liste"):
+        rows = json.loads(get(WALE_URL, timeout=60)).get("leaderboardRows", [])
+        gut = []
+        for x in rows:
+            w = {k: v for k, v in x.get("windowPerformances", [])}
+            try:
+                av = float(x.get("accountValue") or 0)
+                mon, alle = float(w["month"]["pnl"]), float(w["allTime"]["pnl"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if av >= 100000 and mon > 0 and alle > 0:
+                gut.append((mon, x["ethAddress"]))
+        st["wale_liste"] = [a for _, a in sorted(gut, reverse=True)[:WALE_N]]
+        st["wale_liste_t"] = now
+        print("Wale: neue Liste, %d Wallets (aus %d)" % (len(st["wale_liste"]), len(rows)))
+    if now - float((st.get("wale") or {}).get("t") or 0) < 3300:
+        return st["wale"]
+    lang = kurz = 0.0
+    nl = ns = 0
+    for a in st["wale_liste"]:
+        try:
+            cs = hl({"type": "clearinghouseState", "user": a})
+        except Exception:
+            continue
+        for ap in cs.get("assetPositions", []):
+            p = ap.get("position", {})
+            if p.get("coin") == "BTC":
+                wert = float(p.get("positionValue") or 0)
+                if float(p.get("szi") or 0) > 0:
+                    lang += wert; nl += 1
+                elif float(p.get("szi") or 0) < 0:
+                    kurz += wert; ns += 1
+        time.sleep(0.2)
+    ges = lang + kurz
+    quote = (lang - kurz) / ges if ges else 0.0
+    st["wale"] = {"t": now, "long_usd": lang, "short_usd": kurz, "n_long": nl, "n_short": ns, "quote": quote,
+                  "seite": "long" if quote > 0.2 else ("short" if quote < -0.2 else "neutral")}
+    return st["wale"]
+
+
 def beobachtungs_filter(st, sig, h1, now):
     """Seit 15.12.2026 (Wunsch Noman): drei Filter NUR beobachten - blockieren nichts, werden pro Trade
     gespeichert und in der Wochen-Auswertung verglichen (Trades mit vs. ohne Merkmal).
@@ -156,7 +204,12 @@ def beobachtungs_filter(st, sig, h1, now):
         vola = "ruhig" if jetzt < 0.7 * med else ("wild" if jetzt > 1.5 * med else "normal")
     f = st.get("_funding")
     fg = int(f is not None and ((sig == 1 and f > 0.00004) or (sig == -1 and f < -0.00002)))
-    return {"wochenende": int(wd >= 5), "vola": vola, "funding_gegen": fg}
+    out = {"wochenende": int(wd >= 5), "vola": vola, "funding_gegen": fg}
+    wl = st.get("wale") or {}
+    if wl and now - float(wl.get("t") or 0) < 7200:          # Wale (seit 15.12.): mit / gegen / neutral
+        s_ = wl.get("seite")
+        out["wale"] = "neutral" if s_ == "neutral" else ("mit" if (s_ == "long") == (sig == 1) else "gegen")
+    return out
 
 
 def baustein_trend(d1, h4):
@@ -733,6 +786,12 @@ def lauf(status=False):
     if hl_markt_aktiv():
         import hl_markt
         hl_info = hl_markt.pruefen(st, telegram)
+    try:                                                  # grosse Hyperliquid-Wallets (seit 15.12., nur beobachten)
+        wl = wale_update(st, now)
+        print("Wale: %d long (%.1f Mio $) / %d short (%.1f Mio $) -> %s" % (
+            wl["n_long"], wl["long_usd"] / 1e6, wl["n_short"], wl["short_usd"] / 1e6, wl["seite"]))
+    except Exception as e:
+        print("Wale nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     # Bausteine
     teile = {}
     teile["Trend"] = baustein_trend(d1, h4)
