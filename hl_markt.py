@@ -159,6 +159,26 @@ class Wallet:
                 summe += float(f.get("closedPnl") or 0) - float(f.get("fee") or 0)
         return summe
 
+    def details_seit(self, t):
+        """Seit 15.12.2026 (Wunsch Noman: genaue Betraege statt Schaetzung): Kursergebnis, Gebuehren und
+        Funding aller BTC-Bewegungen seit t (Sekunden), direkt von Hyperliquid."""
+        ab = int(t * 1000) - 60000
+        kurs_pnl = gebuehr = 0.0
+        for f in self.info.user_fills(self.addr):
+            if f.get("coin") == COIN and int(f.get("time", 0)) >= ab:
+                kurs_pnl += float(f.get("closedPnl") or 0)
+                gebuehr += float(f.get("fee") or 0)
+        funding = 0.0
+        try:
+            for x in self.info.user_funding_history(self.addr, ab) or []:
+                d = x.get("delta", {})
+                if d.get("coin") == COIN:
+                    funding += float(d.get("usdc") or 0)
+        except Exception:
+            pass
+        return {"kurs": kurs_pnl, "gebuehr": gebuehr, "funding": funding,
+                "netto": kurs_pnl - gebuehr + funding}
+
     def eroeffnen(self, richtung, menge):
         pruefe(self.ex.update_leverage(HEBEL, COIN, is_cross=True), "Hebel setzen")
         return pruefe(self.ex.market_open(COIN, richtung > 0, sz(menge), None, SLIPPAGE), "Position eroeffnen")
@@ -228,15 +248,30 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
         w.trigger(sig, menge_ist - halb, tp, "tp")
         st["hl2"] = {"dir": sig, "sl": sl, "tp1": tp1, "tp": tp, "tp1_orig": tp1_orig, "tp_orig": tp_orig,
                      "menge": menge_ist, "ein": ein, "R": R, "t": time.time(), "risiko": risiko, "be": False}
+        # seit 15.12.2026: genaue Betraege inkl. Gebuehren (echte Einstiegsgebuehr von Hyperliquid,
+        # Ausstieg mit demselben Gebuehrensatz, weil Stop und Ziele Market-Orders sind)
+        try:
+            geb_ein = w.details_seit(st["hl2"]["t"] - 60)["gebuehr"]
+        except Exception:
+            geb_ein = 0.0
+        satz = geb_ein / (menge_ist * ein) if geb_ein > 0 else 0.00045
+        st["hl2"]["geb_ein"] = geb_ein
         einsatz = menge_ist * ein / HEBEL
-        verlust = menge_ist * abs(ein - sl)
+        verlust = menge_ist * abs(ein - sl) + geb_ein + menge_ist * sl * satz
+        g1 = halb * abs(tp1 - ein) - halb * (ein + tp1) * satz
+        rest = menge_ist - halb
+        g2 = rest * abs(tp - ein) - rest * (ein + tp) * satz
         vorgezogen = abs(tp - tp_orig) >= 10 or abs(tp1 - tp1_orig) >= 10
-        txt = ("Einstieg: %s\nStop: %s  (Risiko ~%s)\nTeilgewinn: %s  (Hälfte, ~%s)\nZiel Rest: %s  (~%s)%s\n\n"
-               "Menge: %s BTC (~%s)\nEinsatz: ~%s bei %dx\nKonto: %s" % (
-                   usd(ein), usd(sl), geld(verlust), usd(tp1), geld(halb * abs(tp1 - ein), vz=True),
-                   usd(tp), geld((menge_ist - halb) * abs(tp - ein), vz=True),
+        txt = ("Einstieg: %s\nStop: %s  (Verlust %s)\nTeilgewinn: %s  (Hälfte, %s)\nZiel Rest: %s  (%s)\n"
+               "Alles erreicht: %s%s\n\n"
+               "Menge: %s BTC (Wert %s)\nEinsatz: %s bei %dx\nGebühr Einstieg: %s\nKonto: %s\n\n"
+               "Beträge netto inkl. Gebühren, ohne Funding. Stop und Ziele sind Market-Orders – "
+               "der Ausführungskurs kann um wenige $ abweichen." % (
+                   usd(ein, 1), usd(sl), geld(-verlust, 2), usd(tp1), geld(g1, 2, vz=True),
+                   usd(tp), geld(g2, 2, vz=True), geld(g1 + g2, 2, vz=True),
                    "\n🎯 Ziel vor echte Wand vorgezogen" if vorgezogen else "",
-                   zahl(menge_ist, 4), usd(menge_ist * ein), geld(einsatz), HEBEL, geld(konto)))
+                   zahl(menge_ist, 5), geld(menge_ist * ein, 2), geld(einsatz, 2), HEBEL, geld(geb_ein, 2),
+                   geld(konto, 2)))
         return "Hyperliquid ausgefuehrt: " + plan + " | Einstieg %.0f, Teilgewinn %.0f" % (ein, tp1), txt
     except Exception as e:
         telegram("⚠️ BTC: Hyperliquid-Fehler beim Eröffnen – bitte prüfen (%s)" % str(e)[:150])
@@ -261,15 +296,18 @@ def pruefen(st, telegram):
                     w.addr[:6], w.addr[-4:], w.konto(), NETZ)
             st["hl2"] = None
             konto = w.konto()
-            pnl = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
+            d = w.details_seit(h["t"]) if h.get("t") else {"kurs": 0.0, "gebuehr": 0.0, "funding": 0.0, "netto": 0.0}
+            pnl = d["netto"]                    # seit 15.12.2026 inkl. Funding
             if STUFE_USD > 0:
                 z = float(st.get("hl2_zuschlag") or 0)
                 st["hl2_zuschlag"] = z + STUFE_USD if pnl > 0 else max(0.0, z - STUFE_USD)
             st.setdefault("hl2_bilanz", []).append([round(time.time()), round(pnl, 2), round(konto, 2)])
             st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
             gesamt = sum(x[1] for x in st["hl2_bilanz"])
-            telegram("🏁 BTC: Position geschlossen\nErgebnis: %s %s\nKonto: %s (seit Start %s)\nNächster Trade riskiert ~%s" % (
-                geld(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", geld(konto), geld(gesamt, vz=True), geld(risiko_jetzt(st, konto)[0])))
+            telegram("🏁 BTC: Position geschlossen\nErgebnis: %s %s\n  Kurs: %s\n  Gebühren: %s\n  Funding: %s\n"
+                     "Konto: %s\nSeit Start: %s\nNächster Trade riskiert: %s" % (
+                geld(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", geld(d["kurs"], 2, vz=True), geld(-d["gebuehr"], 2),
+                geld(d["funding"], 2, vz=True), geld(konto, 2), geld(gesamt, 2, vz=True), geld(risiko_jetzt(st, konto)[0], 2)))
             return "Hyperliquid: Position geschlossen, Ergebnis %+.2f $, Konto %.0f $" % (pnl, konto)
         richtung = 1 if pos > 0 else -1
         if not h or h.get("dir") != richtung:
@@ -287,9 +325,11 @@ def pruefen(st, telegram):
             stops = []
             h["sl"], h["be"] = h["ein"], True
             st["hl2"] = h
-            teil = w.ergebnis_seit(h["t"]) if h.get("t") else 0.0
-            telegram("✅ BTC: Teilgewinn mitgenommen %s\nStop der Restposition auf Einstieg %s – kein Verlust mehr möglich" % (
-                geld(teil, 2, vz=True), usd(h["ein"])))
+            d = w.details_seit(h["t"]) if h.get("t") else {"kurs": 0.0, "gebuehr": 0.0, "funding": 0.0, "netto": 0.0}
+            telegram("✅ BTC: Teilgewinn mitgenommen %s\n  Kurs: %s\n  Gebühren bisher: %s\n  Funding bisher: %s\n"
+                     "Stop der Restposition auf Einstieg %s – ab hier höchstens die Ausstiegsgebühr als Verlust" % (
+                geld(d["netto"], 2, vz=True), geld(d["kurs"], 2, vz=True), geld(-d["gebuehr"], 2),
+                geld(d["funding"], 2, vz=True), usd(h["ein"], 1)))
             info.append("Teilgewinn, Stop auf Einstieg")
         if not stops:
             w.trigger(richtung, abs(pos), h["sl"], "sl"); info.append("Stop gesetzt %.0f" % h["sl"])
