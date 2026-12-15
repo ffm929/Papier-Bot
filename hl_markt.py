@@ -82,7 +82,7 @@ def eurusd():
 def geld(x, nk=0, vz=False):
     """Geldbetrag in $ und ungefaehr in EUR (seit 14.12.2026, Wunsch Noman), z. B. '+14,38 $ (≈ +12,25 €)'."""
     k = eurusd()
-    return usd(x, nk, vz) + ("" if not k else " (≈ %s €)" % zahl(x / k, nk, vz))
+    return usd(x, nk, vz) + ("" if not k else " / %s €" % zahl(x / k, nk, vz))   # ohne Klammer (15.12.: doppelte Klammern unschoen)
 
 
 def aktiv():
