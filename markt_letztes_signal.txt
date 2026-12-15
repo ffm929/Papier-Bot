@@ -1,13 +1,13 @@
-14.12. 09:46  VERKAUFEN  Kurs 46915  Stop 47474  Ziel 45796  Score -5
+15.12. 07:41  VERKAUFEN  Kurs 43795  Stop 44566  Ziel 42253  Score -5
 Trend -2 · 84T ab / 4H ab
-Funding/OI +0 · Funding 0.0012 %/h
-Orderbuch +0 · Kaeufer 57 % gewichtet (1 %: 56 / 2 %: 57 / 5 %: 57), vor 1 h +3 Punkte (Coinbase+HL+OKX); 132 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
-Liquidationen +0 · 1h OKX: Longs 0.4 Mio / Shorts 0.0 Mio $
-Stimmung +1 · Fear & Greed 6
-Institutionen +0 · News 12h (6 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 38 % unter Strategy-Einstand
-Makro -1 · Makro-News: 2 straffer / 0 lockerer
-Spot/Perp -1 · 1h OKX: Spot -5 % / Perp -15 % netto, Kurs -1.1 % -> Spot und Perps verkaufen
-Waende -1 · 30 Min: gefressen 6, gefressen-jung 4, jung-weg 3, mitgewandert 5, spoof 1; netto -94 Mio $; 0 von 7 Waenden stehen >= 30 Min
-Liq-Cluster -1 · geschaetzt (OKX): Shorts darueber 6 Mio / Longs darunter 88 Mio $ (+-3 %); groesste Cluster 48900 (Short) / 45600 (Long)
-Max Pain +0 · Max Pain 47500 (Verfall 15.12. 09:00, in 23 h, OI 1478 BTC), Kurs -1.2 % davon
-ETF +0 · US-Spot-ETFs 11 Dec 2026: -197 Mio $ (3 Tage -61 Mio $)
+Funding/OI -1 · Funding -0.0005 %/h, neue Shorts (OI +2.9 %)
+Orderbuch +0 · Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 53 / 5 %: 58), vor 1 h -3 Punkte (Coinbase+HL+OKX); 67 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt
+Liquidationen -1 · 1h OKX: Longs 1.2 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)
+Stimmung +1 · Fear & Greed 5
+Institutionen +0 · News 12h (13 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 42 % unter Strategy-Einstand
+Makro +0 · Makro-News: 0 straffer / 0 lockerer
+Spot/Perp -1 · 1h OKX: Spot -17 % / Perp -6 % netto, Kurs -2.1 % -> Spot und Perps verkaufen
+Waende -1 · 30 Min: gefressen 8, gefressen-jung 6, jung-weg 7, mitgewandert 3, spoof 3; netto -264 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 43000 (4 Mio, Coinbase)
+Liq-Cluster -1 · geschaetzt (OKX): Shorts darueber 5 Mio / Longs darunter 113 Mio $ (+-3 %); groesste Cluster 45300 (Short) / 43100 (Long)
+Max Pain +1 · Max Pain 47000 (Verfall 15.12. 09:00, in 1 h, OI 2757 BTC), Kurs -6.8 % davon
+ETF +0 · US-Spot-ETFs 14 Dec 2026: -289 Mio $ (3 Tage -527 Mio $)
