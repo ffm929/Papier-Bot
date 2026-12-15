@@ -160,6 +160,10 @@ def nachricht(jetzt, ts, bilanz):
     if mw:
         fz.append(zeile("Wale gegen Trade", [t for t in mw if t["filter"]["wale"] == "gegen"],
                         [t for t in mw if t["filter"]["wale"] == "mit"]))
+    ms = [t for t in ts if "stops" in t["filter"]]          # Stop-Karte (seit 16.12.2026)
+    if ms:
+        fz.append(zeile("Viele Stops in Trade-Richtung", [t for t in ms if t["filter"]["stops"] == "mit"],
+                        [t for t in ms if t["filter"]["stops"] != "mit"]))
     if mv or mf:
         pass
     else:

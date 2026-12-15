@@ -47,6 +47,8 @@ R und welche Bausteine bei Gewinnern/Verlierern dafuer waren. Aendert keine Rege
 UNGETESTET: Die Einzelbausteine hatten in frueheren Tests allein keinen Vorteil (Liquiditaet, Funding, Fear&Greed).
 Das Papier-Journal entscheidet. Kursquelle Hyperliquid BTC-Perp.
 Automatisch handeln (seit 07.12.): hl_markt.py, nur in einer eigenen Hyperliquid-Wallet (Secrets HL2_*).
+Stop-Karte (seit 16.12.2026, nur beobachten): echte Stops, TPs und Liquidationspreise der Wale + 40 groessten
+Hyperliquid-Konten, stuendlich -> markt_stops.csv, pro Trade Filter "stops" (mit/gegen/neutral) fuer die Wochen-Auswertung.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -102,6 +104,18 @@ def hl(body):
     raise err
 
 
+def hl_kurz(body):
+    """Wie hl(), aber nur ein zweiter Versuch nach 1 s (Stop-Karte: viele Abfragen, bei 429 lieber abbrechen)."""
+    for v in range(2):
+        try:
+            req = urllib.request.Request(HL, json.dumps(body).encode(), {"Content-Type": "application/json"})
+            return json.loads(urllib.request.urlopen(req, timeout=15).read())
+        except Exception as e:
+            err = e
+            time.sleep(1)
+    raise err
+
+
 def kerzen(interval, tage):
     end = int(time.time() * 1000)
     k = hl({"type": "candleSnapshot", "req": {"coin": "BTC", "interval": interval, "startTime": end - tage * 86400000, "endTime": end}})
@@ -141,15 +155,18 @@ def atr(b, n=14):
 
 WALE_URL = "https://stats-data.hyperliquid.xyz/Mainnet/leaderboard"
 WALE_N = 30
+STOP_N = 40                    # Stop-Karte: zusaetzlich die 40 groessten Konten (>= 1 Mio $)
+STOP_STUFE = 250               # Stop-Karte: Preise in 250-$-Stufen zusammenfassen
+STOPS_LOG = os.path.join(DATEN, "markt_stops.csv")
 
 
 def wale_update(st, now):
     """Seit 15.12.2026 (Wunsch Noman, nur Hyperliquid-Daten): grosse, erfolgreiche Hyperliquid-Wallets.
     Liste 1x am Tag aus der Hyperliquid-Rangliste (Kontowert >= 100.000 $, Monat und Gesamt im Plus, Top 30 nach
     Monatsgewinn), ihre BTC-Positionen 1x pro Stunde. NUR beobachten - zaehlt nicht zur Punktzahl."""
-    if now - float(st.get("wale_liste_t") or 0) > 86400 or not st.get("wale_liste"):
+    if now - float(st.get("wale_liste_t") or 0) > 86400 or not st.get("wale_liste") or "stop_liste" not in st:
         rows = json.loads(get(WALE_URL, timeout=60)).get("leaderboardRows", [])
-        gut = []
+        gut, gross = [], []
         for x in rows:
             w = {k: v for k, v in x.get("windowPerformances", [])}
             try:
@@ -159,9 +176,14 @@ def wale_update(st, now):
                 continue
             if av >= 100000 and mon > 0 and alle > 0:
                 gut.append((mon, x["ethAddress"]))
+            if av >= 1e6:
+                gross.append((av, x["ethAddress"]))
         st["wale_liste"] = [a for _, a in sorted(gut, reverse=True)[:WALE_N]]
+        # seit 16.12.2026: fuer die Stop-Karte zusaetzlich die groessten Konten (egal ob im Plus)
+        st["stop_liste"] = [a for _, a in sorted(gross, reverse=True)[:STOP_N]]
         st["wale_liste_t"] = now
-        print("Wale: neue Liste, %d Wallets (aus %d)" % (len(st["wale_liste"]), len(rows)))
+        print("Wale: neue Liste, %d Wallets (aus %d), Stop-Karte %d grosse Konten" % (
+            len(st["wale_liste"]), len(rows), len(st["stop_liste"])))
     if now - float((st.get("wale") or {}).get("t") or 0) < 3300:
         return st["wale"]
     lang = kurz = 0.0
@@ -187,6 +209,132 @@ def wale_update(st, now):
     return st["wale"]
 
 
+def stop_karte(st, now, kurs):
+    """Seit 16.12.2026 (Wunsch Noman: sehen, wo Kaeufer und Verkaeufer ihre Stops haben). Bei Hyperliquid ist
+    alles oeffentlich: 1x pro Stunde fuer die Wale (30) und die 40 groessten Konten die BTC-Position mit
+    Liquidationspreis und die offenen Stop-/TP-Orders abfragen. Ergebnis in 250-$-Stufen:
+      long_stop / long_liq   unter dem Kurs - werden sie getroffen, wird VERKAUFT (Treibstoff nach unten)
+      short_stop / short_liq ueber dem Kurs - werden sie getroffen, wird GEKAUFT (Treibstoff nach oben)
+      tp_verkauf / tp_kauf   Gewinnmitnahmen (Bremse)
+    NUR beobachten - zaehlt nicht zur Punktzahl, blockiert nichts. Echte Daten, aber nur dieser Ausschnitt
+    (wenige Wallets einer Boerse; viele Haendler setzen Stops gar nicht sichtbar)."""
+    alt = st.get("stops") or {}
+    if alt and now - float(alt.get("t") or 0) < 3300:
+        return alt
+    adressen = list(dict.fromkeys((st.get("wale_liste") or []) + (st.get("stop_liste") or [])))
+    stufen, n_btc, n_orders, fehler, ok, abbruch = {}, 0, 0, 0, 0, False
+
+    def dazu(preis, usd, art):
+        if not preis or usd <= 0 or abs(preis - kurs) / kurs > 0.10:      # nur +-10 % um den Kurs
+            return
+        s = int(preis // STOP_STUFE * STOP_STUFE)
+        stufen.setdefault(s, {})
+        stufen[s][art] = stufen[s].get(art, 0.0) + usd
+
+    for a in adressen:
+        try:
+            cs = hl_kurz({"type": "clearinghouseState", "user": a})
+        except Exception:
+            fehler += 1
+            if fehler >= 5:                     # Hyperliquid bremst (429) -> alte Karte behalten, naechster Lauf neu
+                abbruch = True
+                break
+            continue
+        ok += 1
+        szi = 0.0
+        for ap in cs.get("assetPositions", []):
+            p = ap.get("position", {})
+            if p.get("coin") != "BTC":
+                continue
+            szi = float(p.get("szi") or 0)
+            liq = float(p.get("liquidationPx") or 0)
+            dazu(liq, float(p.get("positionValue") or 0), "long_liq" if szi > 0 else "short_liq")
+        time.sleep(0.2)
+        if szi == 0:
+            continue                            # Stop-/TP-Orders gibt es praktisch nur mit offener Position
+        n_btc += 1
+        try:
+            orders = hl_kurz({"type": "frontendOpenOrders", "user": a})
+        except Exception:
+            fehler += 1
+            continue
+        for o in orders:
+            if o.get("coin") != "BTC" or not o.get("isTrigger"):
+                continue
+            px_ = float(o.get("triggerPx") or 0)
+            menge = float(o.get("sz") or 0) or (abs(szi) if o.get("isPositionTpsl") else 0)
+            verkauf = o.get("side") == "A"
+            typ = str(o.get("orderType", ""))
+            if typ.startswith("Stop"):
+                art = "long_stop" if verkauf else "short_stop"
+            elif typ.startswith("Take Profit"):
+                art = "tp_verkauf" if verkauf else "tp_kauf"
+            else:
+                continue
+            n_orders += 1
+            dazu(px_, menge * px_, art)
+        time.sleep(0.4)
+    if abbruch and alt:
+        print("Stop-Karte: Hyperliquid bremst (%d Fehler) - alte Karte bleibt" % fehler)
+        return alt
+    # abgebrochen ohne alte Karte: unvollstaendige Karte speichern, aber in ~5 Min neu versuchen
+    st["stops"] = {"t": now - 3000 if abbruch else now, "kurs": kurs, "wallets": ok, "mit_btc": n_btc, "orders": n_orders,
+                   "stufen": {str(k): {a: round(v) for a, v in d.items()} for k, d in sorted(stufen.items())}}
+    z = stops_um(st, kurs, 0.03)
+    if z:
+        anhaengen(STOPS_LOG, ["zeit_utc", "kurs", "wallets", "mit_btc", "stop_orders", "stops_oben", "liq_oben",
+                              "stops_unten", "liq_unten", "tp_oben", "tp_unten", "groesster_oben", "groesster_unten"],
+                  [datetime.utcfromtimestamp(now).strftime("%Y-%m-%d %H:%M"), round(kurs), st["stops"]["wallets"],
+                   n_btc, n_orders, round(z["short_stop"]), round(z["short_liq"]), round(z["long_stop"]),
+                   round(z["long_liq"]), round(z["tp_verkauf"]), round(z["tp_kauf"]),
+                   "%d:%d" % z["top_oben"] if z["top_oben"] else "", "%d:%d" % z["top_unten"] if z["top_unten"] else ""])
+    return st["stops"]
+
+
+def stops_um(st, kurs, pct=0.03):
+    """Stop-Karte relativ zum aktuellen Kurs: Summen in $ innerhalb +-pct und die groesste Stufe je Seite
+    (nur Treibstoff: oben Short-Stops + Short-Liquidationen, unten Long-Stops + Long-Liquidationen)."""
+    k = st.get("stops") or {}
+    if not k.get("stufen"):
+        return None
+    z = {a: 0.0 for a in ("long_stop", "long_liq", "short_stop", "short_liq", "tp_verkauf", "tp_kauf")}
+    oben, unten = {}, {}
+    for s, d in k["stufen"].items():
+        s = int(s)
+        mitte = s + STOP_STUFE / 2
+        if abs(mitte - kurs) / kurs > pct:
+            continue
+        for a, v in d.items():
+            if a in ("short_stop", "short_liq", "tp_verkauf") and mitte > kurs:
+                z[a] += v
+            elif a in ("long_stop", "long_liq", "tp_kauf") and mitte < kurs:
+                z[a] += v
+        if mitte > kurs:
+            oben[s] = d.get("short_stop", 0) + d.get("short_liq", 0)
+        else:
+            unten[s] = d.get("long_stop", 0) + d.get("long_liq", 0)
+    z["oben"] = z["short_stop"] + z["short_liq"]
+    z["unten"] = z["long_stop"] + z["long_liq"]
+    z["top_oben"] = max(((s, v) for s, v in oben.items() if v > 0), key=lambda x: x[1], default=None)
+    z["top_unten"] = max(((s, v) for s, v in unten.items() if v > 0), key=lambda x: x[1], default=None)
+    return z
+
+
+def stops_text(st, kurs):
+    z = stops_um(st, kurs)
+    if not z:
+        return "keine Daten"
+    k = st["stops"]
+    mio = lambda x: zahl(x / 1e6, 1) + " Mio $"
+    t = "±3 %%: oben %s (Short-Stops %s, Liq %s), unten %s (Long-Stops %s, Liq %s)" % (
+        mio(z["oben"]), mio(z["short_stop"]), mio(z["short_liq"]), mio(z["unten"]), mio(z["long_stop"]), mio(z["long_liq"]))
+    if z["top_oben"]:
+        t += "; größter Haufen oben %s–%s $ (%s)" % (zahl(z["top_oben"][0]), zahl(z["top_oben"][0] + STOP_STUFE), mio(z["top_oben"][1]))
+    if z["top_unten"]:
+        t += "; unten %s–%s $ (%s)" % (zahl(z["top_unten"][0]), zahl(z["top_unten"][0] + STOP_STUFE), mio(z["top_unten"][1]))
+    return t + "; %d Wallets, %d mit BTC, %d Stop/TP-Orders" % (k.get("wallets", 0), k.get("mit_btc", 0), k.get("orders", 0))
+
+
 def beobachtungs_filter(st, sig, h1, now):
     """Seit 15.12.2026 (Wunsch Noman): drei Filter NUR beobachten - blockieren nichts, werden pro Trade
     gespeichert und in der Wochen-Auswertung verglichen (Trades mit vs. ohne Merkmal).
@@ -209,6 +357,13 @@ def beobachtungs_filter(st, sig, h1, now):
     if wl and now - float(wl.get("t") or 0) < 7200:          # Wale (seit 15.12.): mit / gegen / neutral
         s_ = wl.get("seite")
         out["wale"] = "neutral" if s_ == "neutral" else ("mit" if (s_ == "long") == (sig == 1) else "gegen")
+    # Stop-Karte (seit 16.12.): liegen in Trade-Richtung (+-3 %) deutlich mehr Stops/Liquidationen als dagegen?
+    # mit = mind. 1,5x so viel Treibstoff in Trade-Richtung, gegen = umgekehrt, sonst neutral
+    sk = st.get("stops") or {}
+    z = stops_um(st, h1[-1]["c"]) if sk and now - float(sk.get("t") or 0) < 7200 else None
+    if z and (z["oben"] + z["unten"]) > 0:
+        dafuer, dagegen = (z["oben"], z["unten"]) if sig == 1 else (z["unten"], z["oben"])
+        out["stops"] = "mit" if dafuer >= 1.5 * dagegen else ("gegen" if dagegen >= 1.5 * dafuer else "neutral")
     return out
 
 
@@ -820,6 +975,11 @@ def lauf(status=False):
             wl["n_long"], wl["long_usd"] / 1e6, wl["n_short"], wl["short_usd"] / 1e6, wl["seite"]))
     except Exception as e:
         print("Wale nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
+    try:                                                  # Stop-Karte (seit 16.12., nur beobachten)
+        stop_karte(st, now, kurs)
+        print("Stop-Karte: " + stops_text(st, kurs))
+    except Exception as e:
+        print("Stop-Karte nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     # Bausteine
     teile = {}
     teile["Trend"] = baustein_trend(d1, h4)
@@ -915,10 +1075,10 @@ def lauf(status=False):
     if hl_info:
         print(hl_info)
     if status:
-        telegram("📊 BTC Markt-Bot – Status %s\nKurs %s $ | Score %+d (Signal ab ±%d)%s\n%s\n\n%s" % (
+        telegram("📊 BTC Markt-Bot – Status %s\nKurs %s $ | Score %+d (Signal ab ±%d)%s\n%s\n\n%s\n\nStop-Karte (nur Info): %s" % (
             zeit(now), zahl(kurs), score, SCHWELLE, "\nSperre: " + sperre if sperre else "",
             ("Papier-Trade offen: %s %s $, Stop %s $, Ziel %s $" % ("KAUF" if tr["dir"] == 1 else "VERKAUF", zahl(tr["en"]), zahl(tr["sl"]), zahl(tr["tp"]))) if tr else "Kein Papier-Trade offen.",
-            zeilen))
+            zeilen, stops_text(st, kurs)))
     st["letzter_lauf"] = now
     speichere(st)
 
