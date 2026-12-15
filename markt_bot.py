@@ -60,7 +60,7 @@ import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -696,7 +696,35 @@ def hl_markt_aktiv():
     return bool(os.environ.get("HL2_SECRET_KEY", "").strip() and os.environ.get("HL2_ACCOUNT_ADDRESS", "").strip())
 
 
+def cpi_sperre(now):
+    """Seit 15.12.2026 (Wunsch Noman): 1 h vor bis 2 h nach US-CPI/PCE keine neuen Trades.
+    Termine aus news_sperren.csv (Zeilen 'BTC', taeglich von news_update.py aus dem Forex-Factory-Kalender)."""
+    import csv
+    import re
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "news_sperren.csv"), encoding="utf-8") as f:
+            zeilen = [z for z in csv.DictReader(f) if z.get("paar") == "BTC"]
+    except FileNotFoundError:
+        return ""
+    for z in zeilen:
+        m = re.search(r"\((\d\d)\.(\d\d)\. (\d\d):(\d\d) UTC\)", z.get("grund", ""))
+        if not m:
+            continue
+        jahr = int(z["datum"][:4])
+        try:
+            t = datetime(jahr, int(m.group(2)), int(m.group(1)), int(m.group(3)), int(m.group(4)),
+                         tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+        if t - 3600 <= now <= t + 7200:
+            return "US-Inflationsdaten (%s)" % z["grund"]
+    return ""
+
+
 def gesperrt(now):
+    cs = cpi_sperre(now)
+    if cs:
+        return cs
     b = datetime.fromtimestamp(now, BERLIN)
     heute, gestern = b.strftime("%Y-%m-%d"), (b - timedelta(days=1)).strftime("%Y-%m-%d")
     if heute in FED and b.hour >= 18:

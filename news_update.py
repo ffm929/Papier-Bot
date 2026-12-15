@@ -19,6 +19,9 @@ BERLIN = ZoneInfo("Europe/Berlin")
 URLS = ["https://nfs.faireconomy.media/ff_calendar_thisweek.json",
         "https://nfs.faireconomy.media/ff_calendar_nextweek.json"]
 PAARE = {"EURUSD": ("EUR", "USD")}
+# Seit 15.12.2026 (Wunsch Noman): US-Inflationsdaten (CPI, PCE) zusaetzlich als Zeile "BTC" - der Markt-Bot
+# eroeffnet 1 h vor bis 2 h nach der Veroeffentlichung keine neuen Trades (Uhrzeit steht im Grund, in UTC).
+BTC_SPERRE = ("CPI", "PCE")
 
 
 def lade_events():
@@ -45,14 +48,19 @@ def main():
     events, fehler = lade_events()
     neu = []
     for e in events:
-        if str(e.get("impact", "")).lower() != "high":
+        hoch = str(e.get("impact", "")).lower() == "high"
+        if not hoch and not (e.get("country") == "USD" and any(k in str(e.get("title", "")) for k in BTC_SPERRE)):
             continue
         try:
             t = datetime.fromisoformat(str(e.get("date"))).astimezone(timezone.utc)
         except ValueError:
             continue
+        titel = str(e.get("title", ""))
+        if e.get("country") == "USD" and any(k in titel for k in BTC_SPERRE):
+            neu.append({"paar": "BTC", "datum": t.astimezone(BERLIN).strftime("%Y-%m-%d"),
+                        "grund": f"USD {titel} ({t.strftime('%d.%m. %H:%M')} UTC)"})
         for paar, waehrungen in PAARE.items():
-            if e.get("country") in waehrungen:
+            if hoch and e.get("country") in waehrungen:
                 neu.append({"paar": paar, "datum": t.astimezone(BERLIN).strftime("%Y-%m-%d"),
                             "grund": f"{e.get('country')} {e.get('title')} ({t.strftime('%d.%m. %H:%M')} UTC)"})
 
