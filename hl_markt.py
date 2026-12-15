@@ -359,6 +359,16 @@ def ziele_pruefen(st, kurs, ziel_fn, telegram):
         pos, _ = w.position()
         if abs(pos) == 0:
             return ""
+        # seit 15.12.2026: liegt schon eine Ziel-Order auf (fast) diesem Preis, nichts neu setzen und nicht melden
+        # (verhindert doppelte "Ziel angepasst"-Meldungen, z. B. wenn sich nur die Wandgroesse aendert)
+        da = [float(o.get("triggerPx") or 0) for o in w.trigger_orders()
+              if str(o.get("orderType", "")).startswith("Take Profit")]
+        for feld in list(neu):
+            if any(abs(neu[feld][0] - p) < 10 for p in da):
+                h[feld] = neu.pop(feld)[0]
+        if not neu:
+            st["hl2"] = h
+            return ""
         for feld, (ziel, _) in neu.items():
             h[feld] = ziel
         h["R"] = R
