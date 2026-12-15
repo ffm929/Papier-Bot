@@ -76,7 +76,9 @@ def trades(jetzt):
             b = {k: int(v) for k, v in (x.split("=") for x in z["bausteine"].split())}
         else:
             b = bausteine_aus_log(log, ein)
-        out.append({"ein": ein, "aus": aus, "dir": 1 if z["richtung"] == "KAUF" else -1, "r": r,
+        f = dict(x.split("=", 1) for x in (z.get("filter") or "").split() if "=" in x)
+        f.setdefault("wochenende", str(int(ein.weekday() >= 5)))      # aeltere Trades: aus der Einstiegszeit
+        out.append({"ein": ein, "aus": aus, "dir": 1 if z["richtung"] == "KAUF" else -1, "r": r, "filter": f,
                     "verpasst": z.get("original_erreicht") == "nein" and z.get("grund") == "Stop"
                     and float(z.get("bester_r") or 0) >= 1.5,
                     "b": {k.replace("_", " "): v for k, v in b.items()}})
@@ -135,6 +137,30 @@ def nachricht(jetzt, ts, bilanz):
             z.append("Bisher oft bei Gewinnern: " + ", ".join(gut[:3]))
         if schlecht:
             z.append("Bisher oft bei Verlierern: " + ", ".join(schlecht[-3:]))
+    # Beobachtungs-Filter (seit 15.12.2026): blockieren nichts, nur Vergleich mit vs. ohne Merkmal
+    def zeile(name, mit, ohne):
+        def k(x):
+            if not x:
+                return "–"
+            return "%d Tr., %d Gew., %s R" % (len(x), sum(1 for t in x if t["r"] > 0), zahl(sum(t["r"] for t in x), 1, vz=True))
+        return "%s: %s | sonst: %s" % (name, k(mit), k(ohne))
+    fz = []
+    mit = [t for t in ts if t["filter"].get("wochenende") == "1"]
+    fz.append(zeile("Wochenende", mit, [t for t in ts if t["filter"].get("wochenende") == "0"]))
+    mv = [t for t in ts if "vola" in t["filter"]]
+    if mv:
+        for v in ("ruhig", "wild"):
+            fz.append(zeile("Vola %s" % v, [t for t in mv if t["filter"]["vola"] == v],
+                            [t for t in mv if t["filter"]["vola"] == "normal"]))
+    mf = [t for t in ts if "funding_gegen" in t["filter"]]
+    if mf:
+        fz.append(zeile("Funding gegen Trade", [t for t in mf if t["filter"]["funding_gegen"] == "1"],
+                        [t for t in mf if t["filter"]["funding_gegen"] == "0"]))
+    if mv or mf:
+        pass
+    else:
+        fz.append("Vola / Funding: werden ab dem nächsten Trade erfasst")
+    z += ["", "🔍 Beobachtungs-Filter (blockieren nichts, seit Start)"] + fz
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]

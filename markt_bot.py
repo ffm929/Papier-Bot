@@ -139,6 +139,26 @@ def atr(b, n=14):
     return sum(tr[-n:]) / min(n, len(tr)) if tr else 0
 
 
+def beobachtungs_filter(st, sig, h1, now):
+    """Seit 15.12.2026 (Wunsch Noman): drei Filter NUR beobachten - blockieren nichts, werden pro Trade
+    gespeichert und in der Wochen-Auswertung verglichen (Trades mit vs. ohne Merkmal).
+      wochenende: Einstieg Sa/So (Berlin) - wenig Volumen
+      vola: ATR(14, 1h) jetzt vs. Median der ATR der letzten ~12 Tage: ruhig < 0,7x, wild > 1,5x, sonst normal
+      funding_gegen: Funding stark gegen die Trade-Richtung (Long bei > 0,004 %/h, Short bei < -0,002 %/h)"""
+    from zoneinfo import ZoneInfo
+    wd = datetime.fromtimestamp(now, ZoneInfo("Europe/Berlin")).weekday()
+    werte = [atr(h1[:i]) for i in range(30, len(h1) + 1, 6)]
+    werte = sorted(w for w in werte if w > 0)
+    med = werte[len(werte) // 2] if werte else 0
+    jetzt = atr(h1)
+    vola = "normal"
+    if med:
+        vola = "ruhig" if jetzt < 0.7 * med else ("wild" if jetzt > 1.5 * med else "normal")
+    f = st.get("_funding")
+    fg = int(f is not None and ((sig == 1 and f > 0.00004) or (sig == -1 and f < -0.00002)))
+    return {"wochenende": int(wd >= 5), "vola": vola, "funding_gegen": fg}
+
+
 def baustein_trend(d1, h4):
     p, info = 0, []
     if len(d1) > 86:
@@ -158,6 +178,7 @@ def baustein_funding(st, kurs):
     i = [u["name"] for u in meta["universe"]].index("BTC")
     c = ctx[i]
     funding = float(c["funding"])               # pro Stunde
+    st["_funding"] = funding                    # fuer die Beobachtungs-Filter (seit 15.12.2026)
     oi = float(c["openInterest"])
     p, info = 0, ["Funding %.4f %%/h" % (funding * 100)]
     if funding < -0.00002:
@@ -697,13 +718,14 @@ def lauf(status=False):
             orig_hit = (tr["best"] - tr["tp_orig"]) * d >= 0
             anhaengen(JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r",
                                 "tp_original", "ziel_vorgezogen", "bester_kurs", "bester_r", "original_erreicht",
-                                "verpasst_um_usd", "runde_zahl_wendepunkt", "wand_kurz_vor_ziel", "bausteine"],
+                                "verpasst_um_usd", "runde_zahl_wendepunkt", "wand_kurz_vor_ziel", "bausteine", "filter"],
                       [zeit(tr["t"]), "KAUF" if d == 1 else "VERKAUF", tr["score"], round(tr["en"]), round(tr["sl"]), round(tr["tp"]),
                        zeit(now), round(ex), grund, round(r, 2),
                        round(tr["tp_orig"]), tr.get("vorgezogen", ""), round(tr["best"]), round(best_r, 2),
                        "ja" if orig_hit else "nein", "" if orig_hit else round((tr["tp_orig"] - tr["best"]) * d),
                        runde_zahl(tr["best"]) if not orig_hit else "", tr.get("wand_nah", ""),
-                       " ".join("%s=%+d" % (k.replace(" ", "_"), v) for k, v in tr.get("bausteine", {}).items())])
+                       " ".join("%s=%+d" % (k.replace(" ", "_"), v) for k, v in tr.get("bausteine", {}).items()),
+                       " ".join("%s=%s" % (k, v) for k, v in tr.get("filter", {}).items())])
             st["trade"] = None
             tr = None
     # echte Position in der getrennten Hyperliquid-Wallet (hl_markt.py) absichern
@@ -786,7 +808,8 @@ def lauf(status=False):
             print("Ziel vorgezogen: %.0f statt %.0f (%s)" % (tp, tp_orig, warum))
         st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "tp_orig": tp_orig, "score": score,
                        "vorgezogen": ("%d vor %s" % (round(tp), warum)) if warum else "",
-                       "bausteine": {k: v[0] for k, v in teile.items()}}   # seit 10.12.: fuer die Wochen-Auswertung
+                       "bausteine": {k: v[0] for k, v in teile.items()},   # seit 10.12.: fuer die Wochen-Auswertung
+                       "filter": beobachtungs_filter(st, sig, h1, now)}     # seit 15.12.: nur beobachten
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt
