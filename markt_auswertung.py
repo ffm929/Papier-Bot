@@ -164,6 +164,10 @@ def nachricht(jetzt, ts, bilanz):
     if ms:
         fz.append(zeile("Viele Stops in Trade-Richtung", [t for t in ms if t["filter"]["stops"] == "mit"],
                         [t for t in ms if t["filter"]["stops"] != "mit"]))
+    mk = [t for t in ts if "kaskade" in t["filter"]]        # Kaskaden-Druck (seit 16.12.2026)
+    if mk:
+        fz.append(zeile("Kaskaden-Druck in Trade-Richtung", [t for t in mk if t["filter"]["kaskade"] == "mit"],
+                        [t for t in mk if t["filter"]["kaskade"] != "mit"]))
     if mv or mf:
         pass
     else:

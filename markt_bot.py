@@ -48,7 +48,8 @@ UNGETESTET: Die Einzelbausteine hatten in frueheren Tests allein keinen Vorteil 
 Das Papier-Journal entscheidet. Kursquelle Hyperliquid BTC-Perp.
 Automatisch handeln (seit 07.12.): hl_markt.py, nur in einer eigenen Hyperliquid-Wallet (Secrets HL2_*).
 Stop-Karte (seit 16.12.2026, nur beobachten): echte Stops, TPs und Liquidationspreise der Wale + 450 aktivsten
-Hyperliquid-Trader, 40 Wallets pro Lauf, stuendlich -> markt_stops.csv, pro Trade Filter "stops" (mit/gegen/neutral) fuer die Wochen-Auswertung.
+Hyperliquid-Trader, 40 Wallets pro Lauf, stuendlich -> markt_stops.csv. Kaskaden-Druck (seit 16.12.2026, nur beobachten):
+Stops/Liquidationen im naechsten 1 % / Gegenorders im Orderbuch; Nachpruefung je Stop-Haufen -> markt_kaskaden.csv, pro Trade Filter "stops" (mit/gegen/neutral) fuer die Wochen-Auswertung.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -351,6 +352,103 @@ def stops_text(st, kurs):
         k.get("wallets", 0), k.get("pool", 0), k.get("mit_btc", 0), k.get("orders", 0))
 
 
+KASKADEN_LOG = os.path.join(DATEN, "markt_kaskaden.csv")
+
+
+def kaskaden_beobachtung(st, kurs, now, m5):
+    """Seit 16.12.2026 (Wunsch Noman: Stops loesen eine Kettenreaktion aus - Stops -> Verkauf -> Liquidationen ->
+    weiterer Verkauf). Kaskaden-Druck = Treibstoff (Stops + Liquidationen aus der Stop-Karte) im naechsten 1 %
+    geteilt durch die Gegenorders im Orderbuch im selben 1 % (Coinbase + OKX + Hyperliquid):
+      unten: Long-Stops/-Liquidationen unter dem Kurs / Kaufauftraege bis -1 %
+      oben:  Short-Stops/-Liquidationen ueber dem Kurs / Verkaufsauftraege bis +1 %
+    Hoch = wenig Gegenwehr -> Kaskade wahrscheinlicher; niedrig = Stops werden eher aufgefangen (Stop-Hunt + Umkehr).
+    Achtung: Treibstoff nur aus ~480 Hyperliquid-Wallets, Orderbuch aus 3 Boersen -> nur relativ vergleichbar.
+    Zusaetzlich Nachpruefung: der groesste Stop-Haufen je Seite (+-1,5 %, >= 1 Mio $) wird gemerkt. Erreicht der
+    Kurs ihn (innerhalb 6 h), wird 1 h spaeter in markt_kaskaden.csv notiert, was passiert ist:
+      Kaskade = Kurs lief >= 0,5 % weiter und blieb dahinter; Umkehr = Kurs 1 h spaeter >= 0,3 % zurueck; sonst unklar.
+    NUR beobachten - zaehlt nicht zur Punktzahl, blockiert nichts."""
+    k = st.get("stops") or {}
+    if not k.get("stufen") or now - float(k.get("t") or 0) > 7200:
+        return None
+    bk = buecher(kurs)
+    bids = sum(u for _, s_, px, u in bk if s_ == "bid" and kurs * 0.99 <= px <= kurs)
+    asks = sum(u for _, s_, px, u in bk if s_ == "ask" and kurs <= px <= kurs * 1.01)
+    halb = STOP_STUFE / 2
+    unten, oben = {}, {}
+    for s_, d in k["stufen"].items():
+        s_ = int(s_)
+        mitte = s_ + halb
+        if kurs * 0.985 <= mitte < kurs:
+            v = d.get("long_stop", 0) + d.get("long_liq", 0)
+            if v:
+                unten[s_] = v
+        elif kurs < mitte <= kurs * 1.015:
+            v = d.get("short_stop", 0) + d.get("short_liq", 0)
+            if v:
+                oben[s_] = v
+    f_u = sum(v for s_, v in unten.items() if s_ + halb >= kurs * 0.99)
+    f_o = sum(v for s_, v in oben.items() if s_ + halb <= kurs * 1.01)
+    du = f_u / bids if bids else None
+    do = f_o / asks if asks else None
+    st["kaskade"] = {"t": now, "kurs": kurs, "unten": du, "oben": do, "fuel_unten": round(f_u), "fuel_oben": round(f_o),
+                     "kauf_1pct": round(bids), "verkauf_1pct": round(asks)}
+    # Haufen merken
+    beob = st.get("kaskaden_watch") or []
+    for seite, stf, druck, tiefe in (("unten", unten, du, bids), ("oben", oben, do, asks)):
+        if not stf:
+            continue
+        s_, v = max(stf.items(), key=lambda x: x[1])
+        if v < 1e6 or any(w["seite"] == seite and w["stufe"] == s_ for w in beob):
+            continue
+        beob.append({"t": round(now), "seite": seite, "stufe": s_, "fuel": round(v), "kurs": round(kurs),
+                     "druck": round(druck, 3) if druck is not None else None, "tiefe": round(tiefe)})
+    # erreicht? / 1 h danach auswerten
+    rest = []
+    for w in beob:
+        mitte = w["stufe"] + halb
+        d = -1 if w["seite"] == "unten" else 1
+        if not w.get("t_touch"):
+            for c in m5:
+                if c["t"] >= w["t"] - 300 and ((d == -1 and c["l"] <= mitte) or (d == 1 and c["h"] >= mitte)):
+                    w["t_touch"] = c["t"]
+                    break
+            if not w.get("t_touch"):
+                if now - w["t"] < 6 * 3600:
+                    rest.append(w)              # noch nicht erreicht, weiter beobachten (sonst verfallen)
+                continue
+        if now < w["t_touch"] + 3600 + 300:
+            rest.append(w)
+            continue
+        fen = [c for c in m5 if w["t_touch"] <= c["t"] < w["t_touch"] + 3600]
+        if not fen:
+            continue
+        weiter = max(((mitte - c["l"]) if d == -1 else (c["h"] - mitte)) for c in fen) / mitte * 100
+        schluss = (fen[-1]["c"] - mitte) / mitte * 100 * d          # > 0: hinter dem Haufen, < 0: zurueck
+        ergebnis = "Kaskade" if weiter >= 0.5 and schluss > 0 else ("Umkehr" if schluss <= -0.3 else "unklar")
+        anhaengen(KASKADEN_LOG, ["gemerkt_utc", "erreicht_utc", "seite", "haufen_von", "haufen_bis", "treibstoff_usd",
+                                 "gegenorders_1pct_usd", "kaskaden_druck", "kurs_gemerkt", "weiter_max_pct",
+                                 "nach_1h_pct", "ergebnis"],
+                  [datetime.utcfromtimestamp(w["t"]).strftime("%Y-%m-%d %H:%M"),
+                   datetime.utcfromtimestamp(w["t_touch"]).strftime("%Y-%m-%d %H:%M"), w["seite"], w["stufe"],
+                   w["stufe"] + STOP_STUFE, w["fuel"], w["tiefe"], w["druck"], w["kurs"], round(weiter, 2),
+                   round(schluss, 2), ergebnis])
+        print("Kaskaden-Nachpruefung: Haufen %s %d -> %s (weiter %.2f %%, nach 1 h %+.2f %%)" % (
+            w["seite"], w["stufe"], ergebnis, weiter, schluss))
+    st["kaskaden_watch"] = rest[-20:]
+    return st["kaskade"]
+
+
+def kaskade_text(st):
+    k = st.get("kaskade") or {}
+    if not k:
+        return "keine Daten (Stop-Karte noch leer)"
+    mio = lambda x: zahl(x / 1e6, 1) + " Mio $"
+    f = lambda x: "–" if x is None else zahl(x, 2)
+    return "unten %s (Stops/Liq %s vs. Käufe %s im 1 %%), oben %s (Stops/Liq %s vs. Verkäufe %s); %d Haufen beobachtet" % (
+        f(k.get("unten")), mio(k["fuel_unten"]), mio(k["kauf_1pct"]), f(k.get("oben")), mio(k["fuel_oben"]),
+        mio(k["verkauf_1pct"]), len(st.get("kaskaden_watch") or []))
+
+
 def beobachtungs_filter(st, sig, h1, now):
     """Seit 15.12.2026 (Wunsch Noman): drei Filter NUR beobachten - blockieren nichts, werden pro Trade
     gespeichert und in der Wochen-Auswertung verglichen (Trades mit vs. ohne Merkmal).
@@ -380,6 +478,12 @@ def beobachtungs_filter(st, sig, h1, now):
     if z and (z["oben"] + z["unten"]) > 0:
         dafuer, dagegen = (z["oben"], z["unten"]) if sig == 1 else (z["unten"], z["oben"])
         out["stops"] = "mit" if dafuer >= 1.5 * dagegen else ("gegen" if dagegen >= 1.5 * dafuer else "neutral")
+    # Kaskaden-Druck (seit 16.12.): Treibstoff je Gegenorder in Trade-Richtung vs. dagegen
+    kd = st.get("kaskade") or {}
+    if kd and now - float(kd.get("t") or 0) < 900 and kd.get("unten") is not None and kd.get("oben") is not None:
+        dafuer, dagegen = (kd["oben"], kd["unten"]) if sig == 1 else (kd["unten"], kd["oben"])
+        if dafuer + dagegen > 0:
+            out["kaskade"] = "mit" if dafuer >= 1.5 * dagegen else ("gegen" if dagegen >= 1.5 * dafuer else "neutral")
     return out
 
 
@@ -991,11 +1095,6 @@ def lauf(status=False):
             wl["n_long"], wl["long_usd"] / 1e6, wl["n_short"], wl["short_usd"] / 1e6, wl["seite"]))
     except Exception as e:
         print("Wale nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
-    try:                                                  # Stop-Karte (seit 16.12., nur beobachten)
-        stop_karte(st, now, kurs)
-        print("Stop-Karte: " + stops_text(st, kurs))
-    except Exception as e:
-        print("Stop-Karte nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     # Bausteine
     teile = {}
     teile["Trend"] = baustein_trend(d1, h4)
@@ -1003,8 +1102,10 @@ def lauf(status=False):
         teile["Funding/OI"] = baustein_funding(st, kurs)
     except Exception as e:
         teile["Funding/OI"] = (0, "nicht verfuegbar")
+    m5 = None
     try:                                                  # zuerst Waende (Alter/Spoof), dann Orderbuch-Druck ohne junge Waende
-        waende = baustein_waende(st, kurs, kerzen("5m", 1))
+        m5 = kerzen("5m", 1)
+        waende = baustein_waende(st, kurs, m5)
     except Exception as e:
         waende = (0, "nicht verfuegbar (%s: %s)" % (type(e).__name__, str(e)[:80]))
     teile["Orderbuch"] = baustein_orderbuch(st, kurs)
@@ -1041,6 +1142,11 @@ def lauf(status=False):
         x = hl_markt.ziele_pruefen(st, kurs, ziel_vor_wand, telegram)
         if x:
             hl_info = (hl_info + " | " if hl_info else "") + x
+    try:                                                  # Kaskaden-Druck (seit 16.12., nur beobachten)
+        kaskaden_beobachtung(st, kurs, now, m5 or kerzen("5m", 1))
+        print("Kaskaden-Druck: " + kaskade_text(st))
+    except Exception as e:
+        print("Kaskaden-Druck nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     score = sum(v[0] for v in teile.values())
     pro = sum(1 for v in teile.values() if v[0] > 0)
     contra = sum(1 for v in teile.values() if v[0] < 0)
@@ -1090,11 +1196,18 @@ def lauf(status=False):
         print(zeilen)
     if hl_info:
         print(hl_info)
+    # Stop-Karte (seit 16.12., nur beobachten) erst nach Signal/Ausfuehrung: ihre vielen Hyperliquid-Abfragen
+    # sollen keinen Trade ausbremsen (429). Signal und Kaskaden-Druck nutzen die Karte vom letzten Lauf (<= 5 Min alt).
+    try:
+        stop_karte(st, now, kurs)
+        print("Stop-Karte: " + stops_text(st, kurs))
+    except Exception as e:
+        print("Stop-Karte nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     if status:
         telegram("📊 BTC Markt-Bot – Status %s\nKurs %s $ | Score %+d (Signal ab ±%d)%s\n%s\n\n%s\n\nStop-Karte (nur Info): %s" % (
             zeit(now), zahl(kurs), score, SCHWELLE, "\nSperre: " + sperre if sperre else "",
             ("Papier-Trade offen: %s %s $, Stop %s $, Ziel %s $" % ("KAUF" if tr["dir"] == 1 else "VERKAUF", zahl(tr["en"]), zahl(tr["sl"]), zahl(tr["tp"]))) if tr else "Kein Papier-Trade offen.",
-            zeilen, stops_text(st, kurs)))
+            zeilen, stops_text(st, kurs) + "\nKaskaden-Druck: " + kaskade_text(st)))
     st["letzter_lauf"] = now
     speichere(st)
 
