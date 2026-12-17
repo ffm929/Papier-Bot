@@ -1,0 +1,14 @@
+[Unit]
+Description=Telegram-Status (/status) fuer den Live-Agenten
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bot
+WorkingDirectory=/home/bot/hyperliquid-bot
+ExecStart=/usr/bin/python3 -u /home/bot/hyperliquid-bot/status_bot.py
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
