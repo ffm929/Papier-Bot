@@ -52,6 +52,7 @@ jobs:
           HL2_HEBEL: ${{ vars.HL2_HEBEL || '10' }}
           HL2_TROCKEN: ${{ vars.HL2_TROCKEN || '0' }}
           ZIEL_WAND: ${{ vars.ZIEL_WAND || '1' }}
+          TREND_FILTER: ${{ vars.TREND_FILTER || '1' }}   # 1 = nur Trends handeln, 0 = Trendfilter nur beobachten
       - name: Daten speichern
         if: always()
         run: |

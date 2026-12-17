@@ -50,6 +50,10 @@ Automatisch handeln (seit 07.12.): hl_markt.py, nur in einer eigenen Hyperliquid
 Stop-Karte (seit 16.12.2026, nur beobachten): echte Stops, TPs und Liquidationspreise der Wale + 450 aktivsten
 Hyperliquid-Trader, 40 Wallets pro Lauf, stuendlich -> markt_stops.csv. Kaskaden-Druck (seit 16.12.2026, nur beobachten):
 Stops/Liquidationen im naechsten 1 % / Gegenorders im Orderbuch; Nachpruefung je Stop-Haufen -> markt_kaskaden.csv, pro Trade Filter "stops" (mit/gegen/neutral) fuer die Wochen-Auswertung.
+Trendfilter (seit 17.12.2026, Wunsch Noman: nur Trends handeln, keine Stoesse, die in Seitwaerts kippen):
+Signal nur, wenn 84T und 4H beide in Signalrichtung zeigen, ADX(14, 1h) >= 25 oder Choppiness <= 40 und der OI
+in der letzten Stunde nicht > 1 % gefallen ist. Blockierte Signale laufen als Schatten-Trade -> markt_trendfilter.csv
+(Wochen-Auswertung vergleicht). Variable TREND_FILTER=0 = nur beobachten statt blockieren.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -515,9 +519,11 @@ def baustein_funding(st, kurs):
         p -= 1; info.append("Longs zahlen viel")
     hist = [h for h in st.get("oi_hist", []) if h[0] > time.time() - 7200]
     alt = [h for h in hist if h[0] <= time.time() - 3300]
+    st["_doi"] = None                           # OI-Aenderung ~1 h, fuer den Trendfilter (seit 17.12.2026)
     if alt:
         t0, oi0, k0 = alt[-1]
         doi, dk = (oi - oi0) / oi0, (kurs - k0) / k0
+        st["_doi"] = doi
         if doi > 0.01 and dk < -0.003:
             p -= 1; info.append("neue Shorts (OI +%.1f %%)" % (doi * 100))
         elif doi > 0.01 and dk > 0.003:
@@ -754,6 +760,112 @@ def veto(sig, teile, kurs, r_abstand):
         st_, usd = sorted(im_weg, key=lambda x: abs(x[0] - kurs))[0]
         return "echte Wand %d (%.0f Mio $) liegt vor 1R im Weg" % (st_, usd / 1e6)
     return ""
+
+
+# ------------------------------------------------------------------ Trendfilter (seit 17.12.2026)
+# Wunsch Noman: Bewegungen mit viel Volumen halten oft nicht und laufen in eine Seitwaertsphase -> der Bot soll
+# gezielt nur Trends handeln. Drei Bedingungen, alle muessen passen:
+#   1. Trend voll: 84-Tage-Trend UND 4H-EMA20/50 zeigen beide in Signalrichtung (Baustein Trend = +-2)
+#   2. Kein Seitwaertsmarkt: ADX(14, 1h) >= 25 ODER Choppiness(14, 1h) <= 40
+#   3. Frisches Geld: Open Interest ist in der letzten Stunde nicht um mehr als 1 % gefallen
+#      (faellt der OI, schliessen nur Positionen/Liquidationen - solche Stoesse verpuffen oft)
+# TREND_FILTER=1 (Standard): blockiert. TREND_FILTER=0: nur beobachten (Journal-Spalte filter: trendfilter=...).
+# Blockierte Signale laufen als Schatten-Trade weiter (gleicher Stop/Ziel) -> markt_trendfilter.csv, damit die
+# Wochen-Auswertung zeigt, ob der Filter eher Verlierer oder Gewinner aussortiert.
+TREND_FILTER = os.environ.get("TREND_FILTER", "1") != "0"
+ADX_MIN = 25
+CHOP_MAX = 40
+OI_FALL = -0.01
+TF_JOURNAL = os.path.join(DATEN, "markt_trendfilter.csv")
+
+
+def adx(b, n=14):
+    """ADX nach Wilder aus abgeschlossenen Kerzen."""
+    if len(b) < 2 * n + 2:
+        return 0.0
+    tr, pdm, mdm = [], [], []
+    for i in range(1, len(b)):
+        hoch, tief = b[i]["h"] - b[i - 1]["h"], b[i - 1]["l"] - b[i]["l"]
+        pdm.append(hoch if hoch > tief and hoch > 0 else 0.0)
+        mdm.append(tief if tief > hoch and tief > 0 else 0.0)
+        tr.append(max(b[i]["h"], b[i - 1]["c"]) - min(b[i]["l"], b[i - 1]["c"]))
+    s_tr, s_p, s_m = sum(tr[:n]), sum(pdm[:n]), sum(mdm[:n])
+    dx = []
+    for i in range(n, len(tr) + 1):
+        if i > n:
+            s_tr += tr[i - 1] - s_tr / n
+            s_p += pdm[i - 1] - s_p / n
+            s_m += mdm[i - 1] - s_m / n
+        if s_tr <= 0:
+            dx.append(0.0)
+            continue
+        pdi, mdi = 100 * s_p / s_tr, 100 * s_m / s_tr
+        dx.append(100 * abs(pdi - mdi) / (pdi + mdi) if pdi + mdi > 0 else 0.0)
+    a = sum(dx[:n]) / n
+    for x in dx[n:]:
+        a = (a * (n - 1) + x) / n
+    return a
+
+
+def chop(b, n=14):
+    """Choppiness Index: ~100 = reines Seitwaerts, niedrig = gerichtete Bewegung (< 38,2 klar trendig)."""
+    if len(b) < n + 1:
+        return 100.0
+    w = b[-n - 1:]
+    tr = sum(max(w[i]["h"], w[i - 1]["c"]) - min(w[i]["l"], w[i - 1]["c"]) for i in range(1, len(w)))
+    spanne = max(x["h"] for x in w[1:]) - min(x["l"] for x in w[1:])
+    if spanne <= 0 or tr <= 0:
+        return 100.0
+    return 100 * math.log10(tr / spanne) / math.log10(n)
+
+
+def trend_werte(h1, st):
+    fertig = h1[:-1]                               # letzte Stundenkerze laeuft noch
+    return {"adx": adx(fertig), "chop": chop(fertig), "doi": st.get("_doi")}
+
+
+def trend_grund(sig, teile, w):
+    """Gibt (Text, Kurzcode) zurueck, wenn das Signal kein sauberer Trend ist, sonst ('', 'ok')."""
+    texte, codes = [], []
+    if teile.get("Trend", (0,))[0] * sig < 2:
+        texte.append("Trend nicht voll (84T und 4H muessen beide %s zeigen)" % ("auf" if sig == 1 else "ab"))
+        codes.append("trend_halb")
+    if w["adx"] < ADX_MIN and w["chop"] > CHOP_MAX:
+        texte.append("Seitwaerts (ADX %.0f < %d, Choppiness %.0f > %d)" % (w["adx"], ADX_MIN, w["chop"], CHOP_MAX))
+        codes.append("seitwaerts")
+    if w["doi"] is not None and w["doi"] < OI_FALL:
+        texte.append("OI faellt %.1f %% in 1 h (nur Schliessungen)" % (w["doi"] * 100))
+        codes.append("oi_faellt")
+    return "; ".join(texte), ("+".join(codes) or "ok")
+
+
+def trend_text(w):
+    oi = "OI 1h %+.1f %%" % (w["doi"] * 100) if w["doi"] is not None else "OI 1h noch keine Daten"
+    return "ADX %.0f (ab %d) · Choppiness %.0f (bis %d) · %s · %s" % (
+        w["adx"], ADX_MIN, w["chop"], CHOP_MAX, oi, "blockiert" if TREND_FILTER else "nur beobachten")
+
+
+def schatten_pruefen(st, h1, kurs, now):
+    """Vom Trendfilter blockiertes Signal wie einen Papier-Trade zu Ende verfolgen (keine Order, kein Telegram)."""
+    s_ = st.get("tf_schatten")
+    if not s_:
+        return
+    seit = [x for x in h1 if x["t"] >= s_["t"]]
+    hi = max([x["h"] for x in seit] + [kurs]); lo = min([x["l"] for x in seit] + [kurs])
+    d = s_["dir"]
+    stop_hit = lo <= s_["sl"] if d == 1 else hi >= s_["sl"]
+    ziel_hit = hi >= s_["tp"] if d == 1 else lo <= s_["tp"]
+    if not (stop_hit or ziel_hit):
+        return
+    ex = s_["sl"] if stop_hit else s_["tp"]
+    r = (ex - s_["en"]) * d / abs(s_["en"] - s_["sl"])
+    anhaengen(TF_JOURNAL, ["einstieg", "richtung", "score", "kurs_ein", "sl", "tp", "ausstieg", "kurs_aus", "grund", "r",
+                           "blockiert_weil", "adx", "chop", "oi_1h_pct"],
+              [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", s_["score"], round(s_["en"]), round(s_["sl"]), round(s_["tp"]),
+               zeit(now), round(ex), "Stop" if stop_hit else "Ziel", round(r, 2),
+               s_["code"], round(s_["adx"]), round(s_["chop"]), "" if s_["doi"] is None else round(s_["doi"] * 100, 2)])
+    print("Trendfilter-Schatten beendet: %s %+.2f R (blockiert: %s)" % ("Ziel" if ziel_hit else "Stop", r, s_["code"]))
+    st["tf_schatten"] = None
 
 
 def baustein_waende(st, kurs, m5):
@@ -1084,6 +1196,10 @@ def lauf(status=False):
                        " ".join("%s=%s" % (k, v) for k, v in tr.get("filter", {}).items())])
             st["trade"] = None
             tr = None
+    try:
+        schatten_pruefen(st, h1, kurs, now)              # vom Trendfilter blockierte Signale (seit 17.12.2026)
+    except Exception as e:
+        print("Trendfilter-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # echte Position in der getrennten Hyperliquid-Wallet (hl_markt.py) absichern
     hl_info = ""
     if hl_markt_aktiv():
@@ -1164,6 +1280,17 @@ def lauf(status=False):
             st.setdefault("verworfen", []).append([round(now), sig, score, verworfen])
             st["verworfen"] = st["verworfen"][-50:]
             sig = 0
+    tw = trend_werte(h1, st)
+    tf_text, tf_code = trend_grund(sig, teile, tw) if sig else ("", "ok")
+    if sig and tf_text and TREND_FILTER:
+        print("Signal %s VERWORFEN (Trendfilter): %s" % ("KAUFEN" if sig == 1 else "VERKAUFEN", tf_text))
+        st.setdefault("verworfen", []).append([round(now), sig, score, "Trendfilter: " + tf_text])
+        st["verworfen"] = st["verworfen"][-50:]
+        if not tr and not sperre and not st.get("tf_schatten"):
+            a = atr(h1)
+            st["tf_schatten"] = {"t": now, "dir": sig, "en": kurs, "sl": kurs - sig * 1.5 * a, "tp": kurs + sig * 3.0 * a,
+                                 "score": score, "code": tf_code, "adx": tw["adx"], "chop": tw["chop"], "doi": tw["doi"]}
+        sig = 0
     if datetime.utcfromtimestamp(now).minute < 5 or sig:   # Messung stuendlich protokollieren (und bei Signal)
       anhaengen(LOG, ["zeit_utc", "kurs", "score"] + list(teile.keys()),
               [datetime.utcfromtimestamp(now).strftime("%Y-%m-%d %H:%M"), round(kurs), score] + [v[0] for v in teile.values()])
@@ -1178,7 +1305,8 @@ def lauf(status=False):
         st["trade"] = {"t": now, "dir": sig, "en": kurs, "sl": sl, "tp": tp, "tp_orig": tp_orig, "score": score,
                        "vorgezogen": ("%d vor %s" % (round(tp), warum)) if warum else "",
                        "bausteine": {k: v[0] for k, v in teile.items()},   # seit 10.12.: fuer die Wochen-Auswertung
-                       "filter": beobachtungs_filter(st, sig, h1, now)}     # seit 15.12.: nur beobachten
+                       "filter": dict(beobachtungs_filter(st, sig, h1, now),  # seit 15.12.: nur beobachten
+                                      trendfilter=tf_code, adx=round(tw["adx"]), chop=round(tw["chop"]))}
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt
@@ -1194,6 +1322,7 @@ def lauf(status=False):
     else:
         print("Kein neues Signal. Score %+d%s%s" % (score, " | Sperre: " + sperre if sperre else "", " | Trade offen" if tr else ""))
         print(zeilen)
+    print("Trendfilter: " + trend_text(tw))
     if hl_info:
         print(hl_info)
     # Stop-Karte (seit 16.12., nur beobachten) erst nach Signal/Ausfuehrung: ihre vielen Hyperliquid-Abfragen
@@ -1204,8 +1333,8 @@ def lauf(status=False):
     except Exception as e:
         print("Stop-Karte nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     if status:
-        telegram("📊 BTC Markt-Bot – Status %s\nKurs %s $ | Score %+d (Signal ab ±%d)%s\n%s\n\n%s\n\nStop-Karte (nur Info): %s" % (
-            zeit(now), zahl(kurs), score, SCHWELLE, "\nSperre: " + sperre if sperre else "",
+        telegram("📊 BTC Markt-Bot – Status %s\nKurs %s $ | Score %+d (Signal ab ±%d)%s\nTrendfilter: %s\n%s\n\n%s\n\nStop-Karte (nur Info): %s" % (
+            zeit(now), zahl(kurs), score, SCHWELLE, "\nSperre: " + sperre if sperre else "", trend_text(tw),
             ("Papier-Trade offen: %s %s $, Stop %s $, Ziel %s $" % ("KAUF" if tr["dir"] == 1 else "VERKAUF", zahl(tr["en"]), zahl(tr["sl"]), zahl(tr["tp"]))) if tr else "Kein Papier-Trade offen.",
             zeilen, stops_text(st, kurs) + "\nKaskaden-Druck: " + kaskade_text(st)))
     st["letzter_lauf"] = now

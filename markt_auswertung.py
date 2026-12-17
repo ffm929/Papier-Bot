@@ -173,6 +173,18 @@ def nachricht(jetzt, ts, bilanz):
     else:
         fz.append("Vola / Funding: werden ab dem nächsten Trade erfasst")
     z += ["", "🔍 Beobachtungs-Filter (blockieren nichts, seit Start)"] + fz
+    # Trendfilter (seit 17.12.2026): blockierte Signale als Schatten-Trades -> hat der Filter Verlierer aussortiert?
+    tf = []
+    for x in lies("markt_trendfilter*.csv"):
+        try:
+            tf.append((float(x["r"]), x.get("blockiert_weil", "")))
+        except (KeyError, ValueError):
+            pass
+    if tf:
+        g = sum(1 for r, _ in tf if r > 0)
+        z += ["", "🚧 Trendfilter (seit 17.12.): %d Signale blockiert – %d wären Gewinner, %d Verlierer, zusammen %s R"
+              % (len(tf), g, len(tf) - g, zahl(sum(r for r, _ in tf), 1, vz=True)),
+              "Plus = der Filter hat Gewinne verhindert, Minus = er hat Verluste erspart."]
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]
