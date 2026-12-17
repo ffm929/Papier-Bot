@@ -146,8 +146,10 @@ def status_text():
     konto = float(ms.get("accountValue") or 0)
     frei = float(ch.get("withdrawable") or 0)
     z.append("")
-    z.append("💰 Konto %s $ | frei %s $%s" % (zahl(konto, 2), zahl(frei, 2),
-                                            (" | Spot-USDC %s $" % zahl(usdc_spot, 2)) if usdc_spot > 0.005 else ""))
+    if usdc_spot > 0.005:                         # Hyperliquid-Einheitskonto: Geld liegt als Spot-USDC und deckt die Perps
+        z.append("💰 Guthaben %s $ USDC | in Perps gebunden/bewertet %s $ | frei %s $" % (zahl(usdc_spot, 2), zahl(konto, 2), zahl(frei, 2)))
+    else:
+        z.append("💰 Konto %s $ | frei %s $" % (zahl(konto, 2), zahl(frei, 2)))
     # Ergebnis heute (geschlossene Trades seit 00:00 deutscher Zeit)
     start = datetime.now(BERLIN).replace(hour=0, minute=0, second=0, microsecond=0)
     try:
