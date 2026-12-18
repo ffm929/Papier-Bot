@@ -58,6 +58,8 @@ Ziel-Schatten (seit 18.12.2026, Wunsch Noman, nur beobachten): beim Trade zusaet
 wenn man es knapp vor einen alten Umkehrpunkt (Swing-Tief/-Hoch der letzten 7 Tage mit >= 1 % Reaktion) oder eine
 runde 500er-Zahl zieht (hoechstens 0,3 R vor dem Ziel). Ergebnis je Variante -> markt_ziel_schatten.csv, Vergleich
 in der Wochen-Auswertung. Echte Ziele bleiben unveraendert.
+Einstiegs-Zone (seit 18.12.2026, nur beobachten): pro Trade Filter "level" (alter Umkehrpunkt <= 0,5 R vor dem
+Einstieg) und "abpraller" (Abpraller in der Zone um den Einstieg, letzte 24 h) -> Vergleich in der Wochen-Auswertung.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -982,7 +984,7 @@ LEVEL_REAKTION = 0.01          # danach mind. 1 % Gegenbewegung innerhalb von 12
 def umkehrpunkte(h1, d, bis):
     """Alte Umkehrpunkte vor dem Einstieg (Zeit < bis). Short (d=-1): Swing-Tiefs (dort lagen Kaeufer),
     Long (d=1): Swing-Hochs (dort lagen Verkaeufer). Gibt [(preis, zeit)] zurueck."""
-    k = [x for x in h1 if bis - LEVEL_TAGE * 86400 <= x["t"] < bis]
+    k = [x for x in h1 if bis - LEVEL_TAGE * 86400 <= x["t"] and x["t"] + 3600 <= bis]   # nur fertige Kerzen vor dem Einstieg
     out = []
     for i in range(LEVEL_SEITE, len(k) - LEVEL_SEITE):
         nb = k[i - LEVEL_SEITE:i] + k[i + 1:i + 1 + LEVEL_SEITE]
@@ -1018,10 +1020,16 @@ def ziel_vor_level(d, kurs, ziel, r, punkte):
 
 def ziel_schatten_planen(tr):
     """Beim ersten Lauf eines Trades: alternative Ziele (Umkehrpunkt / runde 500er-Zahl) aus Kerzen VOR dem Einstieg."""
-    if "ziel_level" in tr:
+    f = tr.setdefault("filter", {})
+    if "ziel_level" in tr and "level" in f:
         return
     d, R = tr["dir"], abs(tr["en"] - tr["sl"])
     h1 = kerzen("1h", LEVEL_TAGE + 2)
+    if "level" not in f:                       # Einstiegs-Zone (seit 18.12.2026, nur beobachten)
+        f.update(einstieg_zone(d, tr["en"], R, tr["t"], h1))
+        print("Einstiegs-Zone: " + " ".join("%s=%s" % kv for kv in f.items() if kv[0] in ("level", "level_r", "abpraller")))
+    if "ziel_level" in tr:
+        return
     pk = [(p, "Umkehrpunkt %s" % zeit(t)) for p, t in umkehrpunkte(h1, d, tr["t"])]
     lo = min(tr["en"], tr["tp_orig"]); hi = max(tr["en"], tr["tp_orig"])
     rund = [(z, "runde Zahl") for z in range(int(lo // 500) * 500, int(hi) + 501, 500)]
@@ -1030,6 +1038,40 @@ def ziel_schatten_planen(tr):
     tr["ziel_beide"], tr["ziel_beide_grund"] = ziel_vor_level(d, tr["en"], tr["tp_orig"], R, pk + rund)
     print("Ziel-Schatten: original %.0f | Umkehrpunkt %.0f %s | rund %.0f %s" % (
         tr["tp_orig"], tr["ziel_level"], tr["ziel_level_grund"], tr["ziel_rund"], tr["ziel_rund_grund"]))
+
+
+def einstieg_zone(d, kurs, R, bis, h1):
+    """NUR BEOBACHTEN (seit 18.12.2026, Wunsch Noman: Short 18.12. 04:26 bei 44.470 genau dort eroeffnet, wo der
+    Preis in der Nacht mehrmals abgeprallt war). Zwei Merkmale, blockieren nichts:
+      level:     alter Umkehrpunkt (7 Tage, >= 1 % Reaktion) in Trade-Richtung hoechstens 0,5 R vor dem Einstieg
+                 oder knapp dahinter (bis 0,15 R) -> ja/nein; level_r = Abstand des naechsten Punkts in R
+      abpraller: Stundenkerzen der letzten 24 h vor dem Einstieg, die in die Zone um den Einstieg liefen
+                 (Short: Tief zwischen -0,3 R und +0,15 R um den Kurs) und deutlich zurueckgewiesen wurden
+                 (Schluss >= 0,2 % und >= 25 % der Kerzenspanne vom Extrem weg)"""
+    out = {}
+    ab = [(p - kurs) * d for p, _ in umkehrpunkte(h1, d, bis)]
+    ab = [x for x in ab if x >= -0.15 * R]
+    if ab:
+        n = min(ab, key=abs)
+        out["level"] = "ja" if n <= 0.5 * R else "nein"
+        out["level_r"] = round(n / R, 2)
+    else:
+        out["level"] = "nein"
+    zahl_ = 0
+    for x in h1:
+        if not (bis - 86400 <= x["t"] and x["t"] + 3600 <= bis):
+            continue
+        spanne = max(x["h"] - x["l"], 1e-9)
+        if d < 0:
+            in_zone = kurs - 0.3 * R <= x["l"] <= kurs + 0.15 * R
+            weg = x["c"] - x["l"]
+        else:
+            in_zone = kurs - 0.15 * R <= x["h"] <= kurs + 0.3 * R
+            weg = x["h"] - x["c"]
+        if in_zone and weg >= 0.002 * kurs and weg >= 0.25 * spanne:
+            zahl_ += 1
+    out["abpraller"] = zahl_
+    return out
 
 
 def ziel_schatten_abschluss(tr, r_echt, now):

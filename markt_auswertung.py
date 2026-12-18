@@ -168,6 +168,15 @@ def nachricht(jetzt, ts, bilanz):
     if mk:
         fz.append(zeile("Kaskaden-Druck in Trade-Richtung", [t for t in mk if t["filter"]["kaskade"] == "mit"],
                         [t for t in mk if t["filter"]["kaskade"] != "mit"]))
+    ml = [t for t in ts if "level" in t["filter"]]          # Einstiegs-Zone (seit 18.12.2026)
+    if ml:
+        fz.append(zeile("Einstieg vor altem Umkehrpunkt", [t for t in ml if t["filter"]["level"] == "ja"],
+                        [t for t in ml if t["filter"]["level"] != "ja"]))
+    ma = [t for t in ts if "abpraller" in t["filter"]]
+    if ma:
+        fz.append(zeile("Einstieg an Abprall-Zone (2+ Abpraller in 24 h)",
+                        [t for t in ma if int(t["filter"]["abpraller"]) >= 2],
+                        [t for t in ma if int(t["filter"]["abpraller"]) < 2]))
     if mv or mf:
         pass
     else:
