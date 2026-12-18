@@ -185,6 +185,21 @@ def nachricht(jetzt, ts, bilanz):
         z += ["", "🚧 Trendfilter (seit 17.12.): %d Signale blockiert – %d wären Gewinner, %d Verlierer, zusammen %s R"
               % (len(tf), g, len(tf) - g, zahl(sum(r for r, _ in tf), 1, vz=True)),
               "Plus = der Filter hat Gewinne verhindert, Minus = er hat Verluste erspart."]
+    # Ziel-Schatten (seit 18.12.2026): Ziel knapp vor alten Umkehrpunkt / runde Zahl - besser als das echte Ziel?
+    zs = []
+    for x in lies("markt_ziel_schatten*.csv"):
+        try:
+            zs.append(x)
+            float(x["r_echt"])
+        except (KeyError, ValueError):
+            zs.pop()
+    if zs:
+        echt = sum(float(x["r_echt"]) for x in zs)
+        z += ["", "🎯 Ziel-Schatten (seit 18.12., ändert nichts): %d Trades, echt %s R" % (len(zs), zahl(echt, 1, vz=True))]
+        for name, k in (("vor Umkehrpunkt", "umkehr"), ("vor runder Zahl", "rund"), ("beides", "beide")):
+            s = sum(float(x["r_" + k]) for x in zs)
+            n = sum(1 for x in zs if x["grund_" + k])
+            z.append("%s: %s R (%s R ggü. echt, %d× Ziel vorgezogen)" % (name, zahl(s, 1, vz=True), zahl(s - echt, 1, vz=True), n))
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]

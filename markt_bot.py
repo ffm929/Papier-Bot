@@ -54,6 +54,10 @@ Trendfilter (seit 17.12.2026, Wunsch Noman: nur Trends handeln, keine Stoesse, d
 Signal nur, wenn 84T und 4H beide in Signalrichtung zeigen, ADX(14, 1h) >= 25 oder Choppiness <= 40 und der OI
 in der letzten Stunde nicht > 1 % gefallen ist. Blockierte Signale laufen als Schatten-Trade -> markt_trendfilter.csv
 (Wochen-Auswertung vergleicht). Variable TREND_FILTER=0 = nur beobachten statt blockieren.
+Ziel-Schatten (seit 18.12.2026, Wunsch Noman, nur beobachten): beim Trade zusaetzlich gemerkt, wo das Ziel laege,
+wenn man es knapp vor einen alten Umkehrpunkt (Swing-Tief/-Hoch der letzten 7 Tage mit >= 1 % Reaktion) oder eine
+runde 500er-Zahl zieht (hoechstens 0,3 R vor dem Ziel). Ergebnis je Variante -> markt_ziel_schatten.csv, Vergleich
+in der Wochen-Auswertung. Echte Ziele bleiben unveraendert.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -969,6 +973,86 @@ def ziel_vor_wand(d, kurs, ziel, r):
     return kante - d * puffer, "echter %s bei %s $, %.0f Mio $ groß" % ("Kaufwand" if d < 0 else "Verkaufswand", zahl(stufe), usd / 1e6)
 
 
+ZIEL_LEVEL_DATEI = os.path.join(DATEN, "markt_ziel_schatten.csv")
+LEVEL_TAGE = 7                 # Umkehrpunkte der letzten 7 Tage vor dem Einstieg
+LEVEL_SEITE = 3                # Swing-Tief/-Hoch: tiefer/hoeher als je 3 Stundenkerzen davor und danach
+LEVEL_REAKTION = 0.01          # danach mind. 1 % Gegenbewegung innerhalb von 12 Stunden, sonst kein echter Umkehrpunkt
+
+
+def umkehrpunkte(h1, d, bis):
+    """Alte Umkehrpunkte vor dem Einstieg (Zeit < bis). Short (d=-1): Swing-Tiefs (dort lagen Kaeufer),
+    Long (d=1): Swing-Hochs (dort lagen Verkaeufer). Gibt [(preis, zeit)] zurueck."""
+    k = [x for x in h1 if bis - LEVEL_TAGE * 86400 <= x["t"] < bis]
+    out = []
+    for i in range(LEVEL_SEITE, len(k) - LEVEL_SEITE):
+        nb = k[i - LEVEL_SEITE:i] + k[i + 1:i + 1 + LEVEL_SEITE]
+        danach = k[i + 1:i + 13]
+        if d < 0:
+            p = k[i]["l"]
+            if all(p < x["l"] for x in nb) and max(x["h"] for x in danach) >= p * (1 + LEVEL_REAKTION):
+                out.append((p, k[i]["t"]))
+        else:
+            p = k[i]["h"]
+            if all(p > x["h"] for x in nb) and min(x["l"] for x in danach) <= p * (1 - LEVEL_REAKTION):
+                out.append((p, k[i]["t"]))
+    return out
+
+
+def ziel_vor_level(d, kurs, ziel, r, punkte):
+    """NUR SCHATTEN (seit 18.12.2026, Wunsch Noman: Short drehte 17./18.12. ca. 60 $ vor dem Ziel 44.467).
+    Liegt ein alter Umkehrpunkt hoechstens 0,3 R vor dem Ziel, Ziel knapp davor (gleiche Regel wie bei Waenden).
+    punkte = [(preis, text)]. Gibt (ziel, grund) zurueck; grund '' = unveraendert."""
+    if not ziel or r <= 0:
+        return ziel, ""
+    puffer = max(25.0, kurs * 0.0005)
+    beste = None
+    for p, txt in punkte:
+        vor = (ziel - p) * d                          # > 0: Punkt liegt vor dem Ziel
+        if 0 < vor <= ZIEL_FENSTER * r and (p - kurs) * d > puffer:
+            if beste is None or vor > beste[0]:       # der erste Punkt auf dem Weg zaehlt
+                beste = (vor, p, txt)
+    if not beste:
+        return ziel, ""
+    return beste[1] - d * puffer, "%s %s" % (beste[2], zahl(beste[1]))
+
+
+def ziel_schatten_planen(tr):
+    """Beim ersten Lauf eines Trades: alternative Ziele (Umkehrpunkt / runde 500er-Zahl) aus Kerzen VOR dem Einstieg."""
+    if "ziel_level" in tr:
+        return
+    d, R = tr["dir"], abs(tr["en"] - tr["sl"])
+    h1 = kerzen("1h", LEVEL_TAGE + 2)
+    pk = [(p, "Umkehrpunkt %s" % zeit(t)) for p, t in umkehrpunkte(h1, d, tr["t"])]
+    lo = min(tr["en"], tr["tp_orig"]); hi = max(tr["en"], tr["tp_orig"])
+    rund = [(z, "runde Zahl") for z in range(int(lo // 500) * 500, int(hi) + 501, 500)]
+    tr["ziel_level"], tr["ziel_level_grund"] = ziel_vor_level(d, tr["en"], tr["tp_orig"], R, pk)
+    tr["ziel_rund"], tr["ziel_rund_grund"] = ziel_vor_level(d, tr["en"], tr["tp_orig"], R, rund)
+    tr["ziel_beide"], tr["ziel_beide_grund"] = ziel_vor_level(d, tr["en"], tr["tp_orig"], R, pk + rund)
+    print("Ziel-Schatten: original %.0f | Umkehrpunkt %.0f %s | rund %.0f %s" % (
+        tr["tp_orig"], tr["ziel_level"], tr["ziel_level_grund"], tr["ziel_rund"], tr["ziel_rund_grund"]))
+
+
+def ziel_schatten_abschluss(tr, r_echt, now):
+    """Beim Trade-Ende: was haetten die alternativen Ziele gebracht? Erreicht = bester Kurs kam bis dorthin.
+    Grob: innerhalb einer Stundenkerze ist die Reihenfolge Stop/Ziel unbekannt (wie beim Papier-Trade selbst)."""
+    if "ziel_level" not in tr:
+        return
+    d, R = tr["dir"], abs(tr["en"] - tr["sl"])
+    zeile = [zeit(tr["t"]), zeit(now), "KAUF" if d == 1 else "VERKAUF", round(tr["en"]), round(tr["sl"]),
+             round(tr["tp_orig"]), round(tr["best"]), round(r_echt, 2)]
+    for f in ("ziel_level", "ziel_rund", "ziel_beide"):
+        z = tr[f]
+        hit = (tr["best"] - z) * d >= 0
+        r = (z - tr["en"]) * d / R if hit else r_echt
+        # echter Trade ging ins Ziel, Schatten-Ziel liegt naeher -> Schatten verschenkt etwas, aber auch erreicht
+        zeile += [round(z), tr[f + "_grund"], "ja" if hit else "nein", round(r, 2)]
+    anhaengen(ZIEL_LEVEL_DATEI,
+              ["einstieg", "ausstieg", "richtung", "kurs_ein", "sl", "tp_original", "bester_kurs", "r_echt",
+               "ziel_umkehr", "grund_umkehr", "erreicht_umkehr", "r_umkehr",
+               "ziel_rund", "grund_rund", "erreicht_rund", "r_rund",
+               "ziel_beide", "grund_beide", "erreicht_beide", "r_beide"], zeile)
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -1172,6 +1256,10 @@ def lauf(status=False):
         ziel_hit = hi >= tr["tp"] if d == 1 else lo <= tr["tp"]
         tr.setdefault("tp_orig", tr["tp"])
         tr["best"] = max(hi, tr.get("best", hi)) if d == 1 else min(lo, tr.get("best", lo))   # weitester Kurs Richtung Ziel
+        try:                                      # Ziel-Schatten (seit 18.12.2026, nur beobachten)
+            ziel_schatten_planen(tr)
+        except Exception as e:
+            print("Ziel-Schatten nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
         if stop_hit or ziel_hit:
             ex = tr["sl"] if stop_hit else tr["tp"]
             R = abs(tr["en"] - tr["sl"])
@@ -1194,6 +1282,10 @@ def lauf(status=False):
                        runde_zahl(tr["best"]) if not orig_hit else "", tr.get("wand_nah", ""),
                        " ".join("%s=%+d" % (k.replace(" ", "_"), v) for k, v in tr.get("bausteine", {}).items()),
                        " ".join("%s=%s" % (k, v) for k, v in tr.get("filter", {}).items())])
+            try:
+                ziel_schatten_abschluss(tr, r, now)
+            except Exception as e:
+                print("Ziel-Schatten-Abschluss: %s: %s" % (type(e).__name__, str(e)[:100]))
             st["trade"] = None
             tr = None
     try:
