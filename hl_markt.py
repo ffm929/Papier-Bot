@@ -201,9 +201,17 @@ def risiko_jetzt(st, konto):
     return max(0.0, min(r, konto * 0.25)), False       # nie mehr als 25 % des Kontos auf einen Trade
 
 
+GEB_SATZ = 0.00045             # Taker-Gebuehr Hyperliquid je Seite (Einstieg und Stop sind Market-Orders)
+PUFFER_PCT = 0.0005            # Puffer fuer einen schlechteren Einstiegskurs als beim Rechnen (0,05 %, ca. 20-25 $)
+
+
 def groesse(konto, kurs, sl, risiko=0.0, gedeckelt=False):
+    """Seit 18.12.2026 (Wunsch Noman: 'Naechster Trade riskiert 36,52 $', beim Stop standen aber -38,90 $):
+    Gebuehren fuer Ein- und Ausstieg und ein Puffer fuer den Ausfuehrungskurs sind schon in der Groesse drin,
+    damit der echte Verlust beim Stop hoechstens das angezeigte Risiko ist (Funding nicht eingerechnet)."""
     abstand = abs(kurs - sl)
-    menge = risiko / abstand if abstand > 0 else 0
+    pro_btc = abstand + kurs * PUFFER_PCT + (kurs + sl) * GEB_SATZ     # Verlust je BTC im schlechten Fall
+    menge = risiko / pro_btc if abstand > 0 else 0
     deckel = 0.9 * HEBEL * konto / kurs
     if menge > deckel:
         return sz(deckel), "gedeckelt auf %dx Hebel (Risiko nur %.0f $)" % (HEBEL, sz(deckel) * abstand)
