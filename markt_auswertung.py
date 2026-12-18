@@ -216,12 +216,14 @@ def nachricht(jetzt, ts, bilanz):
             echt_r[x["einstieg"]] = float(x["r"])
         except (KeyError, ValueError):
             pass
-    rt = []
+    rt, rv = [], []
     for x in lies("markt_retest_schatten*.csv"):
         try:
             if x["einstieg"] in echt_r:
                 rt.append((echt_r[x["einstieg"]], float(x["r_retest"]), x.get("gefuellt") == "ja",
                            x.get("level") == "ja" or (x.get("abpraller") or "0").isdigit() and int(x["abpraller"]) >= 2))
+            if x.get("gefuellt") == "ja" and x.get("vol_ruecksetzer"):
+                rv.append((float(x["vol_ruecksetzer"]), float(x["r_retest"])))
         except (KeyError, ValueError):
             pass
     if rt:
@@ -234,6 +236,11 @@ def nachricht(jetzt, ts, bilanz):
               "Immer auf Retest warten: %s R" % zahl(immer, 1, vz=True),
               "Nur an Abprall-Zone warten, sonst sofort: %s R (%d× Zone)" % (
                   zahl(zone, 1, vz=True), sum(1 for *_, zn in rt if zn))]
+    if rv:                                           # Volumen im Ruecksetzer (nur gefuellte Retests)
+        def vk(x):
+            return "%d Tr., %d Gew., %s R" % (len(x), sum(1 for _, r in x if r > 0), zahl(sum(r for _, r in x), 1, vz=True)) if x else "–"
+        z.append("Rücksetzer leise (< 0,8× Vol.): %s | laut (> 1,2×): %s" % (
+            vk([v for v in rv if v[0] < 0.8]), vk([v for v in rv if v[0] > 1.2])))
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]

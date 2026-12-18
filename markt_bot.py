@@ -63,6 +63,8 @@ Einstieg) und "abpraller" (Abpraller in der Zone um den Einstieg, letzte 24 h) -
 Retest-Schatten (seit 18.12.2026, Wunsch Noman, nur beobachten): bei jedem Signal zusaetzlich ein Limit-Einstieg
 1/3 R weiter gegen die Richtung (gleicher Stop/Ziel, 12 h Frist) -> markt_retest_schatten.csv. Wochen-Auswertung
 vergleicht: sofort einsteigen / immer auf Retest warten / nur an einer Abprall-Zone warten.
+Dazu Volumen im Ruecksetzer (Hyperliquid 5-Min-Kerzen gegen die Richtung vs. Ø der 24 h davor): leise < 0,8x,
+laut > 1,2x -> Vergleich, ob leise Ruecksetzer die besseren Retest-Einstiege sind.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -133,7 +135,8 @@ def hl_kurz(body):
 def kerzen(interval, tage):
     end = int(time.time() * 1000)
     k = hl({"type": "candleSnapshot", "req": {"coin": "BTC", "interval": interval, "startTime": end - tage * 86400000, "endTime": end}})
-    return [{"t": int(x["t"]) // 1000, "o": float(x["o"]), "h": float(x["h"]), "l": float(x["l"]), "c": float(x["c"])} for x in k]
+    return [{"t": int(x["t"]) // 1000, "o": float(x["o"]), "h": float(x["h"]), "l": float(x["l"]), "c": float(x["c"]),
+             "v": float(x.get("v") or 0)} for x in k]
 
 
 def zahl(x, nk=0, vz=False):
@@ -1126,6 +1129,9 @@ def retest_pruefen(st, m5, now):
     rest = []
     for s_ in liste:
         d, R = s_["dir"], abs(s_["en"] - s_["sl"])
+        if s_.get("vol_basis") is None:                  # Volumen-Basis: Ø 5-Min-Volumen der 24 h vor dem Signal
+            vb = [x.get("v", 0) for x in m5 if s_["t"] - 86400 <= x["t"] < s_["t"]]
+            s_["vol_basis"] = sum(vb) / len(vb) if vb else 0
         ende = None
         for x in m5:
             if x["t"] < s_["bis"] or x["t"] + 300 > now:
@@ -1135,6 +1141,9 @@ def retest_pruefen(st, m5, now):
             fuer = x["l"] if d < 0 else x["h"]
             if s_["status"] == "wartet":
                 s_["rueck"] = max(s_["rueck"], (gegen - s_["en"]) * -d / R)
+                if (x["c"] - x["o"]) * d < 0:                # Kerze gegen die Signalrichtung = Ruecksetzer-Kerze
+                    s_["vol_sum"] = s_.get("vol_sum", 0) + x.get("v", 0)
+                    s_["vol_n"] = s_.get("vol_n", 0) + 1
                 gefuellt = (gegen - s_["preis"]) * d <= 0
                 ziel = (fuer - s_["tp"]) * d >= 0
                 if ziel and not gefuellt:
@@ -1155,11 +1164,13 @@ def retest_pruefen(st, m5, now):
         if not ende:
             rest.append(s_)
             continue
+        vb, vn = s_.get("vol_basis") or 0, s_.get("vol_n") or 0
+        vol = round(s_["vol_sum"] / vn / vb, 2) if vb and vn else ""
         anhaengen(RETEST_DATEI, ["einstieg", "ende", "richtung", "kurs_signal", "retest_preis", "sl", "tp", "gefuellt",
-                                 "ergebnis", "r_retest", "max_ruecksetzer_r", "level", "abpraller"],
+                                 "ergebnis", "r_retest", "max_ruecksetzer_r", "level", "abpraller", "vol_ruecksetzer"],
                   [zeit(s_["t"]), zeit(now), "KAUF" if d == 1 else "VERKAUF", round(s_["en"]), round(s_["preis"]),
                    round(s_["sl"]), round(s_["tp"]), "ja" if s_["status"] == "offen" else "nein", ende[0],
-                   round(ende[1], 2), round(s_["rueck"], 2), s_["level"], s_["abpraller"]])
+                   round(ende[1], 2), round(s_["rueck"], 2), s_["level"], s_["abpraller"], vol])
         print("Retest-Schatten beendet: %s %+.2f R" % ende)
     st["retest"] = rest
 
