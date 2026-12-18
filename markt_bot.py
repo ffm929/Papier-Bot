@@ -65,6 +65,9 @@ Retest-Schatten (seit 18.12.2026, Wunsch Noman, nur beobachten): bei jedem Signa
 vergleicht: sofort einsteigen / immer auf Retest warten / nur an einer Abprall-Zone warten.
 Dazu Volumen im Ruecksetzer (Hyperliquid 5-Min-Kerzen gegen die Richtung vs. Ø der 24 h davor): leise < 0,8x,
 laut > 1,2x -> Vergleich, ob leise Ruecksetzer die besseren Retest-Einstiege sind.
+Spuren grosser Player (seit 18.12.2026, Wunsch Noman, nur beobachten): Coinbase-Praemie (Coinbase BTC-USD vs.
+OKX BTC-USDC, Ø 1 h) und Absorption (viel Taker-Verkauf/-Kauf bei >= 1,2x Volumen, Kurs bewegt sich kaum) ->
+stuendlich markt_spuren.csv, pro Trade Filter "cb" und "absorption" (mit/gegen) fuer die Wochen-Auswertung.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -500,6 +503,14 @@ def beobachtungs_filter(st, sig, h1, now):
         dafuer, dagegen = (kd["oben"], kd["unten"]) if sig == 1 else (kd["unten"], kd["oben"])
         if dafuer + dagegen > 0:
             out["kaskade"] = "mit" if dafuer >= 1.5 * dagegen else ("gegen" if dagegen >= 1.5 * dafuer else "neutral")
+    sp = st.get("spuren") or {}                           # Coinbase-Praemie + Absorption (seit 18.12.2026)
+    if "cb_pct" in sp and now - float(sp.get("cb_t") or 0) < 900:
+        c = sp["cb_pct"] * sig                            # > 0: Coinbase-Fluss in Trade-Richtung
+        out["cb"] = "mit" if c >= CB_SCHWELLE else ("gegen" if c <= -CB_SCHWELLE else "neutral")
+    if sp.get("abs") and now - float(sp.get("abs_t") or 0) < 900:
+        a_ = sp["abs"]
+        out["absorption"] = "keine" if a_ == "keine" else (
+            "mit" if (a_ == "verkauf_geschluckt") == (sig == 1) else "gegen")
     return out
 
 
@@ -1175,6 +1186,69 @@ def retest_pruefen(st, m5, now):
     st["retest"] = rest
 
 
+SPUREN_DATEI = os.path.join(DATEN, "markt_spuren.csv")
+CB_SCHWELLE = 0.03             # Coinbase-Praemie (Ø 1 h) ab +-0,03 % = deutlich
+ABS_IMB = 0.08                 # Absorption: Taker-Ungleichgewicht (Spot + Perp, OKX, 1 h) ab 8 % ...
+ABS_VOL = 1.2                  # ... bei mind. 1,2x normalem Stundenvolumen ...
+ABS_KURS = 0.002               # ... und der Kurs hat sich hoechstens 0,2 % in diese Richtung bewegt
+
+
+def institutionen_spuren(st, m5, now):
+    """NUR BEOBACHTEN (seit 18.12.2026, Wunsch Noman: Spuren grosser Player erkennen).
+      Coinbase-Praemie: Coinbase BTC-USD gegen OKX BTC-USDC in %, Ø der letzten Stunde (US-Institutionen kaufen
+        meist ueber Coinbase: Praemie > 0 = sie kaufen, < 0 = sie verkaufen).
+      Absorption: in der letzten Stunde viel aggressiver Verkauf (bzw. Kauf), deutlich mehr Volumen als normal,
+        aber der Kurs faellt (steigt) kaum -> jemand Grosses schluckt die Orders, oft Zeichen fuer eine Umkehr.
+        verkauf_geschluckt = Kaeufer halten dagegen (bullish), kauf_geschluckt = Verkaeufer halten dagegen (bearish)."""
+    sp = st.setdefault("spuren", {})
+    try:
+        cb = float(json.loads(get("https://api.exchange.coinbase.com/products/BTC-USD/ticker"))["price"])
+        ox = float(okx("/api/v5/market/ticker?instId=BTC-USDC")[0]["last"])
+        pr = (cb - ox) / ox * 100
+        hist = [x for x in sp.get("cb_hist", []) if now - x[0] <= 3600] + [[now, pr]]
+        sp["cb_hist"] = hist
+        sp["cb_pct"], sp["cb_jetzt"], sp["cb_t"] = sum(x[1] for x in hist) / len(hist), pr, now
+    except Exception as e:
+        print("Coinbase-Praemie nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:80]))
+    try:
+        sb = ss = 0.0
+        for typ in ("SPOT", "CONTRACTS"):
+            for x in okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=5m" % typ)[:12]:
+                ss += float(x[1]); sb += float(x[2])
+        std = []
+        for typ in ("SPOT", "CONTRACTS"):
+            for i, x in enumerate(okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=1H" % typ)[1:25]):
+                while len(std) <= i:
+                    std.append(0.0)
+                std[i] += float(x[1]) + float(x[2])
+        normal = sum(std) / len(std) if std else 0
+        fertig = [x for x in m5 if x["t"] + 300 <= now]
+        dk = (fertig[-1]["c"] - fertig[-13]["c"]) / fertig[-13]["c"] if len(fertig) >= 13 else 0
+        imb = (sb - ss) / (sb + ss) if sb + ss else 0
+        volx = (sb + ss) / normal if normal else 0
+        lab = "keine"
+        if imb <= -ABS_IMB and volx >= ABS_VOL and dk >= -ABS_KURS:
+            lab = "verkauf_geschluckt"
+        elif imb >= ABS_IMB and volx >= ABS_VOL and dk <= ABS_KURS:
+            lab = "kauf_geschluckt"
+        sp.update({"abs": lab, "abs_imb": round(imb, 3), "abs_volx": round(volx, 2), "abs_dk": round(dk, 4), "abs_t": now})
+    except Exception as e:
+        print("Absorption nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:80]))
+    if datetime.utcfromtimestamp(now).minute < 5:          # stuendlich protokollieren
+        anhaengen(SPUREN_DATEI, ["zeit_utc", "kurs", "cb_praemie_pct", "cb_praemie_1h_pct", "absorption",
+                                 "taker_ungleichgewicht", "volumen_x", "kurs_1h_pct"],
+                  [datetime.utcfromtimestamp(now).strftime("%Y-%m-%d %H:%M"), round(m5[-1]["c"]) if m5 else "",
+                   round(sp.get("cb_jetzt", 0), 4), round(sp.get("cb_pct", 0), 4), sp.get("abs", ""),
+                   sp.get("abs_imb", ""), sp.get("abs_volx", ""), round(sp.get("abs_dk", 0) * 100, 2)])
+
+
+def spuren_text(st):
+    sp = st.get("spuren") or {}
+    return "Coinbase-Praemie %s %% (1h Ø %s %%) | Absorption: %s (Taker %+.0f %%, Volumen %.1fx, Kurs %+.2f %%)" % (
+        "%+.3f" % sp["cb_jetzt"] if "cb_jetzt" in sp else "?", "%+.3f" % sp["cb_pct"] if "cb_pct" in sp else "?",
+        sp.get("abs", "?"), sp.get("abs_imb", 0) * 100, sp.get("abs_volx", 0), sp.get("abs_dk", 0) * 100)
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -1479,6 +1553,11 @@ def lauf(status=False):
         x = hl_markt.ziele_pruefen(st, kurs, ziel_vor_wand, telegram)
         if x:
             hl_info = (hl_info + " | " if hl_info else "") + x
+    try:                                                  # Coinbase-Praemie + Absorption (seit 18.12., nur beobachten)
+        institutionen_spuren(st, m5 or kerzen("5m", 1), now)
+        print("Spuren: " + spuren_text(st))
+    except Exception as e:
+        print("Spuren nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     try:                                                  # Kaskaden-Druck (seit 16.12., nur beobachten)
         kaskaden_beobachtung(st, kurs, now, m5 or kerzen("5m", 1))
         print("Kaskaden-Druck: " + kaskade_text(st))

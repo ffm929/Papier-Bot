@@ -168,6 +168,14 @@ def nachricht(jetzt, ts, bilanz):
     if mk:
         fz.append(zeile("Kaskaden-Druck in Trade-Richtung", [t for t in mk if t["filter"]["kaskade"] == "mit"],
                         [t for t in mk if t["filter"]["kaskade"] != "mit"]))
+    mc = [t for t in ts if "cb" in t["filter"]]             # Coinbase-Praemie (seit 18.12.2026)
+    if mc:
+        fz.append(zeile("Coinbase-Prämie in Trade-Richtung", [t for t in mc if t["filter"]["cb"] == "mit"],
+                        [t for t in mc if t["filter"]["cb"] == "gegen"]) .replace("| sonst:", "| dagegen:"))
+    mb = [t for t in ts if "absorption" in t["filter"]]     # Absorption (seit 18.12.2026)
+    if mb:
+        fz.append(zeile("Absorption gegen den Trade", [t for t in mb if t["filter"]["absorption"] == "gegen"],
+                        [t for t in mb if t["filter"]["absorption"] != "gegen"]))
     ml = [t for t in ts if "level" in t["filter"]]          # Einstiegs-Zone (seit 18.12.2026)
     if ml:
         fz.append(zeile("Einstieg vor altem Umkehrpunkt", [t for t in ml if t["filter"]["level"] == "ja"],
