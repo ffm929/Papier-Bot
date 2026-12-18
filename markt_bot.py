@@ -60,6 +60,9 @@ runde 500er-Zahl zieht (hoechstens 0,3 R vor dem Ziel). Ergebnis je Variante -> 
 in der Wochen-Auswertung. Echte Ziele bleiben unveraendert.
 Einstiegs-Zone (seit 18.12.2026, nur beobachten): pro Trade Filter "level" (alter Umkehrpunkt <= 0,5 R vor dem
 Einstieg) und "abpraller" (Abpraller in der Zone um den Einstieg, letzte 24 h) -> Vergleich in der Wochen-Auswertung.
+Retest-Schatten (seit 18.12.2026, Wunsch Noman, nur beobachten): bei jedem Signal zusaetzlich ein Limit-Einstieg
+1/3 R weiter gegen die Richtung (gleicher Stop/Ziel, 12 h Frist) -> markt_retest_schatten.csv. Wochen-Auswertung
+vergleicht: sofort einsteigen / immer auf Retest warten / nur an einer Abprall-Zone warten.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -1095,6 +1098,72 @@ def ziel_schatten_abschluss(tr, r_echt, now):
                "ziel_beide", "grund_beide", "erreicht_beide", "r_beide"], zeile)
 
 
+RETEST_DATEI = os.path.join(DATEN, "markt_retest_schatten.csv")
+RETEST_R = 1 / 3               # Schatten-Einstieg 1/3 R gegen die Signalrichtung (Short: hoeher, Long: tiefer)
+RETEST_FRIST = 12 * 3600       # so lange wird auf den Ruecksetzer gewartet
+
+
+def retest_anlegen(st, d, kurs, sl, tp, now):
+    """NUR SCHATTEN (seit 18.12.2026, Wunsch Noman: Short 04:26 sofort an der Abprall-Zone eroeffnet - warum nicht
+    auf einen Retest warten?). Bei jedem echten Signal: Limit-Einstieg 1/3 R weiter gegen die Richtung, gleicher
+    Stop, gleiches Ziel -> engerer Stop, besseres CRV. Gemessen in eigenem R (gleiches $-Risiko je Trade)."""
+    R = abs(kurs - sl)
+    s_ = {"t": now, "dir": d, "en": kurs, "sl": sl, "tp": tp, "preis": kurs - d * RETEST_R * R, "status": "wartet",
+          "bis": now, "rueck": 0.0, "level": "", "abpraller": ""}
+    try:
+        z = einstieg_zone(d, kurs, R, now, kerzen("1h", LEVEL_TAGE + 2))
+        s_["level"], s_["abpraller"] = z.get("level", ""), z.get("abpraller", "")
+    except Exception as e:
+        print("Retest-Schatten Zone: %s: %s" % (type(e).__name__, str(e)[:80]))
+    st.setdefault("retest", []).append(s_)
+    print("Retest-Schatten: wartet auf %.0f (Stop %.0f, Ziel %.0f)" % (s_["preis"], sl, tp))
+
+
+def retest_pruefen(st, m5, now):
+    """Jeder Lauf: offene Retest-Schatten mit fertigen 5-Min-Kerzen weiterfuehren. Konservativ: Fuellung und
+    Ziel in derselben Kerze = keine Fuellung; Stop und Ziel in derselben Kerze = Stop."""
+    liste = st.get("retest") or []
+    rest = []
+    for s_ in liste:
+        d, R = s_["dir"], abs(s_["en"] - s_["sl"])
+        ende = None
+        for x in m5:
+            if x["t"] < s_["bis"] or x["t"] + 300 > now:
+                continue
+            s_["bis"] = x["t"] + 300
+            gegen = x["h"] if d < 0 else x["l"]           # Kurs gegen die Richtung (Short: Hoch)
+            fuer = x["l"] if d < 0 else x["h"]
+            if s_["status"] == "wartet":
+                s_["rueck"] = max(s_["rueck"], (gegen - s_["en"]) * -d / R)
+                gefuellt = (gegen - s_["preis"]) * d <= 0
+                ziel = (fuer - s_["tp"]) * d >= 0
+                if ziel and not gefuellt:
+                    ende = ("Ziel ohne Retest", 0.0); break
+                if ziel and gefuellt:
+                    ende = ("unklar (Retest+Ziel in 5 Min)", 0.0); break
+                if x["t"] > s_["t"] + RETEST_FRIST:
+                    ende = ("kein Retest in 12 h", 0.0); break
+                if gefuellt:
+                    s_["status"], s_["t_fill"] = "offen", x["t"]
+                    if (gegen - s_["sl"]) * d <= 0:
+                        ende = ("Stop", -1.0); break
+                continue
+            if (gegen - s_["sl"]) * d <= 0:
+                ende = ("Stop", -1.0); break
+            if (fuer - s_["tp"]) * d >= 0:
+                ende = ("Ziel", (s_["tp"] - s_["preis"]) * d / abs(s_["preis"] - s_["sl"])); break
+        if not ende:
+            rest.append(s_)
+            continue
+        anhaengen(RETEST_DATEI, ["einstieg", "ende", "richtung", "kurs_signal", "retest_preis", "sl", "tp", "gefuellt",
+                                 "ergebnis", "r_retest", "max_ruecksetzer_r", "level", "abpraller"],
+                  [zeit(s_["t"]), zeit(now), "KAUF" if d == 1 else "VERKAUF", round(s_["en"]), round(s_["preis"]),
+                   round(s_["sl"]), round(s_["tp"]), "ja" if s_["status"] == "offen" else "nein", ende[0],
+                   round(ende[1], 2), round(s_["rueck"], 2), s_["level"], s_["abpraller"]])
+        print("Retest-Schatten beendet: %s %+.2f R" % ende)
+    st["retest"] = rest
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -1374,6 +1443,13 @@ def lauf(status=False):
             teile[name] = fn()
         except Exception as e:
             teile[name] = (0, "nicht verfuegbar (%s: %s)" % (type(e).__name__, str(e)[:80]))
+    try:                                                  # Retest-Schatten (seit 18.12.2026, nur beobachten)
+        if tr and not tr.get("retest"):                   # offener Trade von vorher: einmal nachtragen
+            retest_anlegen(st, tr["dir"], tr["en"], tr["sl"], tr["tp_orig"], tr["t"])
+            tr["retest"] = 1
+        retest_pruefen(st, m5 or kerzen("5m", 1), now)
+    except Exception as e:
+        print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
     if tr:
         R = abs(tr["en"] - tr["sl"])
@@ -1441,6 +1517,11 @@ def lauf(status=False):
                        "bausteine": {k: v[0] for k, v in teile.items()},   # seit 10.12.: fuer die Wochen-Auswertung
                        "filter": dict(beobachtungs_filter(st, sig, h1, now),  # seit 15.12.: nur beobachten
                                       trendfilter=tf_code, adx=round(tw["adx"]), chop=round(tw["chop"]))}
+        try:
+            retest_anlegen(st, sig, kurs, sl, tp_orig, now)
+            st["trade"]["retest"] = 1
+        except Exception as e:
+            print("Retest-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt

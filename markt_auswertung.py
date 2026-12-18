@@ -209,6 +209,31 @@ def nachricht(jetzt, ts, bilanz):
             s = sum(float(x["r_" + k]) for x in zs)
             n = sum(1 for x in zs if x["grund_" + k])
             z.append("%s: %s R (%s R ggü. echt, %d× Ziel vorgezogen)" % (name, zahl(s, 1, vz=True), zahl(s - echt, 1, vz=True), n))
+    # Retest-Schatten (seit 18.12.2026): sofort einsteigen vs. auf Ruecksetzer warten (1/3 R) vs. nur an Zonen warten
+    echt_r = {}
+    for x in lies("markt_journal*.csv"):
+        try:
+            echt_r[x["einstieg"]] = float(x["r"])
+        except (KeyError, ValueError):
+            pass
+    rt = []
+    for x in lies("markt_retest_schatten*.csv"):
+        try:
+            if x["einstieg"] in echt_r:
+                rt.append((echt_r[x["einstieg"]], float(x["r_retest"]), x.get("gefuellt") == "ja",
+                           x.get("level") == "ja" or (x.get("abpraller") or "0").isdigit() and int(x["abpraller"]) >= 2))
+        except (KeyError, ValueError):
+            pass
+    if rt:
+        sofort = sum(e for e, _, _, _ in rt)
+        immer = sum(r for _, r, _, _ in rt)
+        zone = sum(r if zn else e for e, r, _, zn in rt)
+        z += ["", "🔁 Retest-Schatten (seit 18.12., ändert nichts): %d Signale, Retest kam %d×" % (
+                  len(rt), sum(1 for _, _, g, _ in rt if g)),
+              "Sofort einsteigen (echt): %s R" % zahl(sofort, 1, vz=True),
+              "Immer auf Retest warten: %s R" % zahl(immer, 1, vz=True),
+              "Nur an Abprall-Zone warten, sonst sofort: %s R (%d× Zone)" % (
+                  zahl(zone, 1, vz=True), sum(1 for *_, zn in rt if zn))]
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]
