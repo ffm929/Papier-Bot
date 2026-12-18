@@ -1183,6 +1183,9 @@ def retest_pruefen(st, m5, now):
                    round(s_["sl"]), round(s_["tp"]), "ja" if s_["status"] == "offen" else "nein", ende[0],
                    round(ende[1], 2), round(s_["rueck"], 2), s_["level"], s_["abpraller"], vol])
         print("Retest-Schatten beendet: %s %+.2f R" % ende)
+        st.setdefault("retest_fertig", []).append({"t": s_["t"], "ergebnis": ende[0], "r": round(ende[1], 2),
+                                                   "preis": s_["preis"], "gefuellt": s_["status"] == "offen"})
+        st["retest_fertig"] = st["retest_fertig"][-20:]
     st["retest"] = rest
 
 
@@ -1247,6 +1250,53 @@ def spuren_text(st):
     return "Coinbase-Praemie %s %% (1h Ø %s %%) | Absorption: %s (Taker %+.0f %%, Volumen %.1fx, Kurs %+.2f %%)" % (
         "%+.3f" % sp["cb_jetzt"] if "cb_jetzt" in sp else "?", "%+.3f" % sp["cb_pct"] if "cb_pct" in sp else "?",
         sp.get("abs", "?"), sp.get("abs_imb", 0) * 100, sp.get("abs_volx", 0), sp.get("abs_dk", 0) * 100)
+
+
+def trade_auswertung(st, t_ein):
+    """Kurze Auswertung fuer die Telegram-Meldung 'Position geschlossen' (seit 18.12.2026, Wunsch Noman).
+    Nur zum Mitlesen - Regeln aendern sich nur nach der Sonntags-Auswertung."""
+    tr = None
+    for k in ("trade", "letzter_trade"):
+        x = st.get(k)
+        if x and abs(float(x.get("t", 0)) - float(t_ein)) < 900:
+            tr = x
+            break
+    if not tr:
+        return ""
+    d, R = tr["dir"], abs(tr["en"] - tr["sl"])
+    z = ["📋 Auswertung (nur zum Mitlesen)"]
+    if tr.get("best") is not None and R:
+        z.append("Weitester Kurs Richtung Ziel: %s $ (%s R)" % (zahl(tr["best"]), zahl((tr["best"] - tr["en"]) * d / R, 2, vz=True)))
+    f = tr.get("filter") or {}
+    if "level" in f:
+        z.append("Einstieg an altem Umkehrpunkt: %s · Abpraller 24 h: %s" % (f["level"], f.get("abpraller", "?")))
+    namen = (("wale", "Wale"), ("stops", "Stops"), ("kaskade", "Kaskade"), ("cb", "Coinbase-Prämie"),
+             ("absorption", "Absorption"), ("vola", "Vola"))
+    teile_ = ["%s: %s" % (n, f[k]) for k, n in namen if k in f]
+    if "funding_gegen" in f:
+        teile_.append("Funding gegen: %s" % ("ja" if str(f["funding_gegen"]) == "1" else "nein"))
+    if teile_:
+        z.append(" · ".join(teile_))
+    for k, n in (("ziel_level", "Ziel vor Umkehrpunkt"), ("ziel_rund", "Ziel vor runder Zahl")):
+        if k in tr:
+            if not tr.get(k + "_grund"):
+                z.append("%s: nichts kurz vor dem Ziel" % n)
+            else:
+                hit = (tr.get("best", tr["en"]) - tr[k]) * d >= 0
+                z.append("%s: %s $ (%s) – %s" % (n, zahl(tr[k]), tr[k + "_grund"], "erreicht" if hit else "nicht erreicht"))
+    rt = None
+    for x in st.get("retest") or []:
+        if abs(x["t"] - tr["t"]) < 900:
+            rt = x
+    if rt:
+        z.append("Retest (1/3 R) bei %s $: %s" % (zahl(rt["preis"]), "gefüllt, läuft noch" if rt["status"] == "offen" else "wartet noch"))
+    else:
+        for x in st.get("retest_fertig") or []:
+            if abs(x["t"] - tr["t"]) < 900:
+                rt = x
+        if rt:
+            z.append("Retest (1/3 R) bei %s $: %s (%s R)" % (zahl(rt["preis"]), rt["ergebnis"], zahl(rt["r"], 2, vz=True)))
+    return "\n".join(z)
 
 
 def runde_zahl(kurs):
@@ -1478,6 +1528,7 @@ def lauf(status=False):
                        runde_zahl(tr["best"]) if not orig_hit else "", tr.get("wand_nah", ""),
                        " ".join("%s=%+d" % (k.replace(" ", "_"), v) for k, v in tr.get("bausteine", {}).items()),
                        " ".join("%s=%s" % (k, v) for k, v in tr.get("filter", {}).items())])
+            st["letzter_trade"] = dict(tr, r=round(r, 2), ex=ex, grund=grund, t_aus=now)   # fuer die Trade-Auswertung
             try:
                 ziel_schatten_abschluss(tr, r, now)
             except Exception as e:
@@ -1492,7 +1543,7 @@ def lauf(status=False):
     hl_info = ""
     if hl_markt_aktiv():
         import hl_markt
-        hl_info = hl_markt.pruefen(st, telegram)
+        hl_info = hl_markt.pruefen(st, telegram, trade_auswertung)
     try:                                                  # grosse Hyperliquid-Wallets (seit 15.12., nur beobachten)
         wl = wale_update(st, now)
         print("Wale: %d long (%.1f Mio $) / %d short (%.1f Mio $) -> %s" % (

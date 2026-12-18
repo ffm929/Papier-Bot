@@ -286,7 +286,7 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
         return "Hyperliquid-Fehler: %s" % e, None
 
 
-def pruefen(st, telegram):
+def pruefen(st, telegram, auswertung_fn=None):
     """Jeder Lauf: Schutz-Orders sicherstellen, Teilgewinn -> Stop auf Einstieg, nach Schliessen aufraeumen + melden."""
     if not aktiv():
         return ""
@@ -312,10 +312,17 @@ def pruefen(st, telegram):
             st.setdefault("hl2_bilanz", []).append([round(time.time()), round(pnl, 2), round(konto, 2)])
             st["hl2_bilanz"] = st["hl2_bilanz"][-100:]
             gesamt = sum(x[1] for x in st["hl2_bilanz"])
-            telegram("🏁 BTC: Position geschlossen\nErgebnis: %s %s\n  Kurs: %s\n  Gebühren: %s\n  Funding: %s\n"
+            extra = ""
+            if auswertung_fn and h.get("t"):            # seit 18.12.2026: kurze Trade-Auswertung anhaengen
+                try:
+                    extra = auswertung_fn(st, h["t"])
+                except Exception as e:
+                    print("Trade-Auswertung: %s: %s" % (type(e).__name__, str(e)[:100]))
+            telegram(("🏁 BTC: Position geschlossen\nErgebnis: %s %s\n  Kurs: %s\n  Gebühren: %s\n  Funding: %s\n"
                      "Konto: %s\nSeit Start: %s\nNächster Trade riskiert: %s" % (
                 geld(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", geld(d["kurs"], 2, vz=True), geld(-d["gebuehr"], 2),
                 geld(d["funding"], 2, vz=True), geld(konto, 2), geld(gesamt, 2, vz=True), geld(risiko_jetzt(st, konto)[0], 2)))
+                     + ("\n\n" + extra if extra else ""))
             return "Hyperliquid: Position geschlossen, Ergebnis %+.2f $, Konto %.0f $" % (pnl, konto)
         richtung = 1 if pos > 0 else -1
         if not h or h.get("dir") != richtung:
