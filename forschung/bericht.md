@@ -1,6 +1,6 @@
-# Gold-Forschung 12.12.2026
+# Gold-Forschung 19.12.2026
 
-Dukascopy-Daten bis 11.12.2026 21:00 UTC (automatischer Download seit 25.11.2026 gesperrt). BlackBull-Daten bis 25.11.2026 16:00 UTC.
+Dukascopy-Daten bis 18.12.2026 21:00 UTC (automatischer Download seit 25.11.2026 gesperrt). BlackBull-Daten bis 25.11.2026 16:00 UTC.
 
 ## Bot-Regeln nachgerechnet (Backtest, Kosten 0,20 $)
 - Dukascopy gesamt seit 2003: 1392 Trades, Treffer 45 %, Ø +0.129 R, Summe +179.0 R
