@@ -82,6 +82,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -571,6 +572,25 @@ def okx(pfad):
     return j["data"]
 
 
+_TAKER = {}
+
+
+def taker(typ, period):
+    """OKX Taker-Volumen [ts, sell, buy] (neueste zuerst), einmal pro Lauf je Typ/Periode zwischengespeichert
+    (seit 19.12.2026: mehrere Bausteine brauchen dieselben Daten, sonst HTTP 429 bei OKX). Bei 429 einmal warten."""
+    k = (typ, period)
+    if k not in _TAKER:
+        pfad = "/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=%s" % (typ, period)
+        try:
+            _TAKER[k] = okx(pfad)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            time.sleep(2.5)
+            _TAKER[k] = okx(pfad)
+    return _TAKER[k]
+
+
 _BUECHER = {}
 
 
@@ -728,8 +748,8 @@ def baustein_makro(items):
 
 def baustein_cvd(h1):
     """Spot- gegen Perp-Taker-Fluss der letzten Stunde (OKX)."""
-    sp = okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=SPOT&period=5m")[:12]       # [ts, sell, buy]
-    pe = okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=CONTRACTS&period=5m")[:12]
+    sp = taker("SPOT", "5m")[:12]       # [ts, sell, buy]
+    pe = taker("CONTRACTS", "5m")[:12]
     ss, sb = sum(float(x[1]) for x in sp), sum(float(x[2]) for x in sp)
     ps, pb = sum(float(x[1]) for x in pe), sum(float(x[2]) for x in pe)
     spot = (sb - ss) / (sb + ss) if sb + ss else 0
@@ -1222,11 +1242,11 @@ def institutionen_spuren(st, m5, now):
     try:
         sb = ss = 0.0
         for typ in ("SPOT", "CONTRACTS"):
-            for x in okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=5m" % typ)[:12]:
+            for x in taker(typ, "5m")[:12]:
                 ss += float(x[1]); sb += float(x[2])
         std = []
         for typ in ("SPOT", "CONTRACTS"):
-            for i, x in enumerate(okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=1H" % typ)[1:25]):
+            for i, x in enumerate(taker(typ, "1H")[1:25]):
                 while len(std) <= i:
                     std.append(0.0)
                 std[i] += float(x[1]) + float(x[2])
@@ -1321,7 +1341,7 @@ def bounce_l14(st, trend_p, fng, now):
     st["bounce"] = {"aktiv", "dir" (+1 = Bounce nach oben, gefaehrlich fuer Shorts), "seit", "kurs"}"""
     buckets = None
     for typ in ("SPOT", "CONTRACTS"):
-        dat = okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=5m" % typ)
+        dat = taker(typ, "5m")
         netto = [float(x[2]) - float(x[1]) for x in dat]          # neueste zuerst
         buckets = netto if buckets is None else [a_ + b_ for a_, b_ in zip(buckets, netto)]
     cvd1h = sum(buckets[:12])
@@ -1359,7 +1379,7 @@ def runde_zahl(kurs):
 def baustein_liq_cluster(kurs):
     """Grobe Liquidations-Heatmap aus OKX: OI-Zuwachs je Stunde -> neue Positionen -> Liquidationspreise."""
     oi = {int(x[0]): float(x[1]) for x in okx("/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1H")}
-    tk = {int(x[0]): (float(x[1]), float(x[2])) for x in okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=CONTRACTS&period=1H")}
+    tk = {int(x[0]): (float(x[1]), float(x[2])) for x in taker("CONTRACTS", "1H")}
     kz = []
     nach = ""
     for _ in range(3):                                   # 300 Stunden Kerzen (~12 Tage)
@@ -1537,6 +1557,7 @@ def zeit(ts):
 # ------------------------------------------------------------------ Lauf
 def lauf(status=False):
     now = time.time()
+    _TAKER.clear()
     st = lade()
     h1 = kerzen("1h", 4)
     h4 = kerzen("4h", 20)
