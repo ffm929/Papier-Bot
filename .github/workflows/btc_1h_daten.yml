@@ -1,0 +1,39 @@
+name: Daten BTC 1h (Binance-Archiv, voruebergehend)
+
+# Nur manuell, voruebergehend fuer den Backtest BTC-Range-Modus (19.12.2026). Handelt nichts und
+# committet nichts: laedt BTCUSDT-Perp-Stundenkerzen und Funding 2020-01 bis heute aus data.binance.vision
+# und legt sie als Workflow-Artefakt ab. Wird nach dem Test wieder geloescht.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Laden
+        run: |
+          mkdir -p out k f
+          B=https://data.binance.vision/data/futures/um
+          for y in 2020 2021 2022 2023 2024 2025 2026; do
+            for m in 01 02 03 04 05 06 07 08 09 10 11 12; do
+              curl -sf -o k/$y-$m.zip $B/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-$y-$m.zip || rm -f k/$y-$m.zip
+              curl -sf -o f/$y-$m.zip $B/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-$y-$m.zip || rm -f f/$y-$m.zip
+            done
+          done
+          for d in $(seq 1 18); do
+            dd=$(printf "%02d" $d)
+            curl -sf -o k/d-2026-12-$dd.zip $B/daily/klines/BTCUSDT/1h/BTCUSDT-1h-2026-12-$dd.zip || rm -f k/d-2026-12-$dd.zip
+          done
+          ls k | wc -l; ls f | wc -l
+          for z in k/*.zip; do unzip -p $z | grep -v open_time >> out/klines.csv; done
+          for z in f/*.zip; do unzip -p $z | grep -v calc_time >> out/funding.csv; done
+          wc -l out/*.csv; head -2 out/klines.csv; head -2 out/funding.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: btc-1h
+          path: out/
+          retention-days: 3
