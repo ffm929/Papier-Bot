@@ -489,7 +489,8 @@ def beobachtungs_filter(st, sig, h1, now):
         vola = "ruhig" if jetzt < 0.7 * med else ("wild" if jetzt > 1.5 * med else "normal")
     f = st.get("_funding")
     fg = int(f is not None and ((sig == 1 and f > 0.00004) or (sig == -1 and f < -0.00002)))
-    out = {"wochenende": int(wd >= 5), "vola": vola, "funding_gegen": fg}
+    out = {"wochenende": int(wd >= 5), "vola": vola, "funding_gegen": fg,
+           "uhrzeit": "nacht" if datetime.fromtimestamp(now, ZoneInfo("Europe/Berlin")).hour < 8 else "tag"}  # seit 19.12.2026
     wl = st.get("wale") or {}
     if wl and now - float(wl.get("t") or 0) < 7200:          # Wale (seit 15.12.): mit / gegen / neutral
         s_ = wl.get("seite")
@@ -1297,7 +1298,7 @@ def trade_auswertung(st, t_ein):
     if "level" in f:
         z.append("Einstieg an altem Umkehrpunkt: %s · Abpraller 24 h: %s" % (f["level"], f.get("abpraller", "?")))
     namen = (("wale", "Wale"), ("stops", "Stops"), ("kaskade", "Kaskade"), ("cb", "Coinbase-Prämie"),
-             ("absorption", "Absorption"), ("vola", "Vola"))
+             ("absorption", "Absorption"), ("vola", "Vola"), ("uhrzeit", "Uhrzeit"))
     teile_ = ["%s: %s" % (n, f[k]) for k, n in namen if k in f]
     if "funding_gegen" in f:
         teile_.append("Funding gegen: %s" % ("ja" if str(f["funding_gegen"]) == "1" else "nein"))

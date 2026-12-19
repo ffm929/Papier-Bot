@@ -78,6 +78,7 @@ def trades(jetzt):
             b = bausteine_aus_log(log, ein)
         f = dict(x.split("=", 1) for x in (z.get("filter") or "").split() if "=" in x)
         f.setdefault("wochenende", str(int(ein.weekday() >= 5)))      # aeltere Trades: aus der Einstiegszeit
+        f.setdefault("uhrzeit", "nacht" if ein.hour < 8 else "tag")   # seit 19.12.2026: Einstieg 0-8 Uhr Berlin
         out.append({"ein": ein, "aus": aus, "dir": 1 if z["richtung"] == "KAUF" else -1, "r": r, "filter": f,
                     "verpasst": z.get("original_erreicht") == "nein" and z.get("grund") == "Stop"
                     and float(z.get("bester_r") or 0) >= 1.5,
@@ -168,6 +169,8 @@ def nachricht(jetzt, ts, bilanz):
     if mk:
         fz.append(zeile("Kaskaden-Druck in Trade-Richtung", [t for t in mk if t["filter"]["kaskade"] == "mit"],
                         [t for t in mk if t["filter"]["kaskade"] != "mit"]))
+    fz.append(zeile("Einstieg nachts (0–8 Uhr)", [t for t in ts if t["filter"].get("uhrzeit") == "nacht"],
+                    [t for t in ts if t["filter"].get("uhrzeit") != "nacht"]))      # seit 19.12.2026
     mo = [t for t in ts if "bounce" in t["filter"]]         # Bounce-Gefahr L14 (seit 19.12.2026)
     if mo:
         fz.append(zeile("Einstieg trotz Bounce-Gefahr (L14)", [t for t in mo if t["filter"]["bounce"] == "ja"],
