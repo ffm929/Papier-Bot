@@ -168,6 +168,10 @@ def nachricht(jetzt, ts, bilanz):
     if mk:
         fz.append(zeile("Kaskaden-Druck in Trade-Richtung", [t for t in mk if t["filter"]["kaskade"] == "mit"],
                         [t for t in mk if t["filter"]["kaskade"] != "mit"]))
+    mo = [t for t in ts if "bounce" in t["filter"]]         # Bounce-Gefahr L14 (seit 19.12.2026)
+    if mo:
+        fz.append(zeile("Einstieg trotz Bounce-Gefahr (L14)", [t for t in mo if t["filter"]["bounce"] == "ja"],
+                        [t for t in mo if t["filter"]["bounce"] != "ja"]))
     mc = [t for t in ts if "cb" in t["filter"]]             # Coinbase-Praemie (seit 18.12.2026)
     if mc:
         fz.append(zeile("Coinbase-Prämie in Trade-Richtung", [t for t in mc if t["filter"]["cb"] == "mit"],
@@ -217,6 +221,17 @@ def nachricht(jetzt, ts, bilanz):
             s = sum(float(x["r_" + k]) for x in zs)
             n = sum(1 for x in zs if x["grund_" + k])
             z.append("%s: %s R (%s R ggü. echt, %d× Ziel vorgezogen)" % (name, zahl(s, 1, vz=True), zahl(s - echt, 1, vz=True), n))
+    bs = []                                                  # Bounce-Schatten-Ausstieg L14 (seit 19.12.2026)
+    for x in lies("markt_bounce_schatten*.csv"):
+        try:
+            bs.append((float(x["r_echt"]), float(x["r_bounce"]), x["bounce_ausstieg"] == "ja"))
+        except (KeyError, ValueError):
+            pass
+    if bs:
+        e_, b_ = sum(x[0] for x in bs), sum(x[1] for x in bs)
+        z += ["", "🔄 Bounce-Ausstieg L14 (seit 19.12., ändert nichts): %d Trades, %d× ausgelöst" % (
+                  len(bs), sum(1 for x in bs if x[2])),
+              "Echt: %s R | mit L14-Ausstieg: %s R (%s R)" % (zahl(e_, 1, vz=True), zahl(b_, 1, vz=True), zahl(b_ - e_, 1, vz=True))]
     # Retest-Schatten (seit 18.12.2026): sofort einsteigen vs. auf Ruecksetzer warten (1/3 R) vs. nur an Zonen warten
     echt_r = {}
     for x in lies("markt_journal*.csv"):

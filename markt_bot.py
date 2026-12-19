@@ -68,6 +68,9 @@ laut > 1,2x -> Vergleich, ob leise Ruecksetzer die besseren Retest-Einstiege sin
 Spuren grosser Player (seit 18.12.2026, Wunsch Noman, nur beobachten): Coinbase-Praemie (Coinbase BTC-USD vs.
 OKX BTC-USDC, Ø 1 h) und Absorption (viel Taker-Verkauf/-Kauf bei >= 1,2x Volumen, Kurs bewegt sich kaum) ->
 stuendlich markt_spuren.csv, pro Trade Filter "cb" und "absorption" (mit/gegen) fuer die Wochen-Auswertung.
+Bounce-Gefahr L14 (seit 19.12.2026, aus Nomans Tagesrueckblick, nur beobachten): Trend -2, F&G <= 10, 4h-CVD
+dreht binnen 1 h von negativ auf positiv -> Filter "bounce" beim Einstieg + Schatten-Ausstieg im offenen Trade
+(markt_bounce_schatten.csv), Vergleich in der Wochen-Auswertung. Gespiegelt fuer Longs.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -503,6 +506,9 @@ def beobachtungs_filter(st, sig, h1, now):
         dafuer, dagegen = (kd["oben"], kd["unten"]) if sig == 1 else (kd["unten"], kd["oben"])
         if dafuer + dagegen > 0:
             out["kaskade"] = "mit" if dafuer >= 1.5 * dagegen else ("gegen" if dagegen >= 1.5 * dafuer else "neutral")
+    bo = st.get("bounce") or {}                           # Bounce-Gefahr L14 (seit 19.12.2026)
+    if "aktiv" in bo:
+        out["bounce"] = "ja" if bo.get("aktiv") and bo.get("dir") == -sig else "nein"
     sp = st.get("spuren") or {}                           # Coinbase-Praemie + Absorption (seit 18.12.2026)
     if "cb_pct" in sp and now - float(sp.get("cb_t") or 0) < 900:
         c = sp["cb_pct"] * sig                            # > 0: Coinbase-Fluss in Trade-Richtung
@@ -1284,6 +1290,10 @@ def trade_auswertung(st, t_ein):
             else:
                 hit = (tr.get("best", tr["en"]) - tr[k]) * d >= 0
                 z.append("%s: %s $ (%s) – %s" % (n, zahl(tr[k]), tr[k + "_grund"], "erreicht" if hit else "nicht erreicht"))
+    if "bounce" in f or "bounce_exit" in tr:
+        bx = tr.get("bounce_exit")
+        z.append("Bounce-Signal L14: %s" % (("ausgelöst %s bei %s $ – Schließen hätte %s R gebracht" % (
+            zeit(bx[0]), zahl(bx[1]), zahl(bx[2], 2, vz=True))) if bx else "nicht ausgelöst"))
     rt = None
     for x in st.get("retest") or []:
         if abs(x["t"] - tr["t"]) < 900:
@@ -1297,6 +1307,47 @@ def trade_auswertung(st, t_ein):
         if rt:
             z.append("Retest (1/3 R) bei %s $: %s (%s R)" % (zahl(rt["preis"]), rt["ergebnis"], zahl(rt["r"], 2, vz=True)))
     return "\n".join(z)
+
+
+BOUNCE_DATEI = os.path.join(DATEN, "markt_bounce_schatten.csv")
+BOUNCE_FNG = 10                # L14: Fear & Greed hoechstens 10 (gespiegelt fuer Longs: mindestens 90)
+
+
+def bounce_l14(st, trend_p, fng, now):
+    """NUR BEOBACHTEN (seit 19.12.2026, Lektion L14 aus Nomans Tagesrueckblick; Short 18.12. 04:26 wurde im
+    Squeeze ausgestoppt). Bounce-Gefahr gegen Shorts: Trend klar abwaerts (Trend-Baustein -2), Fear & Greed <= 10
+    und der 4h-CVD (OKX Spot + Perp, Taker Kauf - Verkauf) war in der letzten Stunde negativ und ist jetzt positiv.
+    Gilt, bis der 1h-CVD wieder negativ wird (hoechstens 24 h). Gespiegelt fuer Longs (Trend +2, F&G >= 90).
+    st["bounce"] = {"aktiv", "dir" (+1 = Bounce nach oben, gefaehrlich fuer Shorts), "seit", "kurs"}"""
+    buckets = None
+    for typ in ("SPOT", "CONTRACTS"):
+        dat = okx("/api/v5/rubik/stat/taker-volume?ccy=BTC&instType=%s&period=5m" % typ)
+        netto = [float(x[2]) - float(x[1]) for x in dat]          # neueste zuerst
+        buckets = netto if buckets is None else [a_ + b_ for a_, b_ in zip(buckets, netto)]
+    cvd1h = sum(buckets[:12])
+    cvd4h = sum(buckets[:48]) if len(buckets) >= 48 else None
+    hist = [x for x in st.get("cvd_hist", []) if now - x[0] <= 7200]
+    if cvd4h is not None:
+        hist.append([now, cvd4h])
+    st["cvd_hist"] = hist
+    vorher = [x[1] for x in hist if 0 < now - x[0] <= 3900]
+    if len(buckets) >= 60:
+        vorher.append(sum(buckets[12:60]))                        # 4h-CVD von vor einer Stunde
+    b = st.get("bounce") or {"aktiv": False}
+    if b.get("aktiv"):
+        zurueck = cvd1h * b["dir"] < 0                            # 1h-CVD wieder in Trend-Richtung
+        if zurueck or now - b["seit"] > 86400:
+            b = {"aktiv": False, "ende": now}
+    if not b.get("aktiv") and cvd4h is not None and fng is not None:
+        for dir_, trend_ok, fng_ok in ((1, trend_p <= -2, fng <= BOUNCE_FNG), (-1, trend_p >= 2, fng >= 100 - BOUNCE_FNG)):
+            war = any(v * dir_ < 0 for v in vorher)
+            if trend_ok and fng_ok and war and cvd4h * dir_ > 0:
+                b = {"aktiv": True, "dir": dir_, "seit": now, "kurs": st.get("_kurs")}
+                break
+    st["bounce"] = b
+    return "Bounce-Gefahr L14: %s (4h-CVD %+.0f, 1h-CVD %+.0f, F&G %s, Trend %+d)" % (
+        ("AKTIV gegen %s seit %s" % ("Shorts" if b["dir"] == 1 else "Longs", zeit(b["seit"]))) if b.get("aktiv") else "nein",
+        cvd4h if cvd4h is not None else 0, cvd1h, fng, trend_p)
 
 
 def runde_zahl(kurs):
@@ -1502,6 +1553,11 @@ def lauf(status=False):
         ziel_hit = hi >= tr["tp"] if d == 1 else lo <= tr["tp"]
         tr.setdefault("tp_orig", tr["tp"])
         tr["best"] = max(hi, tr.get("best", hi)) if d == 1 else min(lo, tr.get("best", lo))   # weitester Kurs Richtung Ziel
+        b_ = st.get("bounce") or {}                # Schatten-Ausstieg L14 (seit 19.12.2026): Bounce gegen den Trade
+        if b_.get("aktiv") and b_.get("dir") == -d and "bounce_exit" not in tr:
+            R_ = abs(tr["en"] - tr["sl"])
+            tr["bounce_exit"] = [now, kurs, round(max(-1.0, (kurs - tr["en"]) * d / R_), 2)]
+            print("Bounce-Schatten: haette bei %.0f geschlossen (%+.2f R)" % (kurs, tr["bounce_exit"][2]))
         try:                                      # Ziel-Schatten (seit 18.12.2026, nur beobachten)
             ziel_schatten_planen(tr)
         except Exception as e:
@@ -1529,6 +1585,15 @@ def lauf(status=False):
                        " ".join("%s=%+d" % (k.replace(" ", "_"), v) for k, v in tr.get("bausteine", {}).items()),
                        " ".join("%s=%s" % (k, v) for k, v in tr.get("filter", {}).items())])
             st["letzter_trade"] = dict(tr, r=round(r, 2), ex=ex, grund=grund, t_aus=now)   # fuer die Trade-Auswertung
+            try:                                  # Bounce-Schatten L14 (seit 19.12.2026)
+                bx = tr.get("bounce_exit")
+                anhaengen(BOUNCE_DATEI, ["einstieg", "ausstieg", "richtung", "r_echt", "bounce_ausstieg", "zeit", "kurs",
+                                         "r_bounce", "bounce_beim_einstieg"],
+                          [zeit(tr["t"]), zeit(now), "KAUF" if d == 1 else "VERKAUF", round(r, 2), "ja" if bx else "nein",
+                           zeit(bx[0]) if bx else "", round(bx[1]) if bx else "", bx[2] if bx else round(r, 2),
+                           (tr.get("filter") or {}).get("bounce", "")])
+            except Exception as e:
+                print("Bounce-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
             try:
                 ziel_schatten_abschluss(tr, r, now)
             except Exception as e:
@@ -1609,6 +1674,12 @@ def lauf(status=False):
         print("Spuren: " + spuren_text(st))
     except Exception as e:
         print("Spuren nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
+    try:                                                  # Bounce-Gefahr L14 (seit 19.12., nur beobachten)
+        mf = re.search(r"Fear & Greed (\d+)", teile["Stimmung"][1])
+        st["_kurs"] = kurs
+        print(bounce_l14(st, teile["Trend"][0], int(mf.group(1)) if mf else None, now))
+    except Exception as e:
+        print("Bounce L14 nicht verfuegbar: %s: %s" % (type(e).__name__, str(e)[:100]))
     try:                                                  # Kaskaden-Druck (seit 16.12., nur beobachten)
         kaskaden_beobachtung(st, kurs, now, m5 or kerzen("5m", 1))
         print("Kaskaden-Druck: " + kaskade_text(st))
