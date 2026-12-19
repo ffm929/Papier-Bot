@@ -28,8 +28,7 @@ def plan(n):
     # nas100_ibs.yml (NAS100 + S&P500 IBS-Signal) am 10.12.2026 auf Nomans Wunsch abgeschaltet
     if wd in (6, 0, 1, 2, 3, 4) and (h, m) == (4, 40):
         out.append(("news_update.yml", {}))
-    if wd in WT and (h, m) == (22, 15):
-        out.append(("schatten_carry_sentiment.yml", {"immer": "0"}))
+    # schatten_carry_sentiment.yml (Schatten-Test Carry + Masse) am 19.12.2026 auf Nomans Wunsch abgeschaltet
     if wd in WT and (h, m) == (22, 20):
         out.append(("eurgbp_signal.yml", {}))
     # main.yml (Papier-Signale MA 50/200, 13 Maerkte inkl. NAS100) am 16.12.2026 auf Nomans Wunsch abgeschaltet
