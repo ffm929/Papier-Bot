@@ -267,6 +267,17 @@ def nachricht(jetzt, ts, bilanz):
             return "%d Tr., %d Gew., %s R" % (len(x), sum(1 for _, r in x if r > 0), zahl(sum(r for _, r in x), 1, vz=True)) if x else "–"
         z.append("Rücksetzer leise (< 0,8× Vol.): %s | laut (> 1,2×): %s" % (
             vk([v for v in rv if v[0] < 0.8]), vk([v for v in rv if v[0] > 1.2])))
+    ss = lies("markt_stop_schatten*.csv")                    # Stop-Abstand-Schatten (seit 19.12.2026)
+    if ss:
+        z += ["", "📏 Stop-Abstand (Schatten seit 19.12., ändert nichts): %d Signale" % len(ss),
+              "Stop ATR / Ziel R: Trefferquote, Summe"]
+        for k in sorted(c[2:] for c in ss[0].keys() if c.startswith("r_")):
+            try:
+                rs = [float(x["r_" + k]) for x in ss]
+            except (KeyError, ValueError):
+                continue
+            z.append("%s%s: %d %%, %s R" % (k.replace(".", ","), " (echt)" if k == "1.5/2.0" else "",
+                                            round(100 * sum(1 for r in rs if r > 0) / len(rs)), zahl(sum(rs), 1, vz=True)))
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]

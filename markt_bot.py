@@ -71,6 +71,8 @@ stuendlich markt_spuren.csv, pro Trade Filter "cb" und "absorption" (mit/gegen) 
 Bounce-Gefahr L14 (seit 19.12.2026, aus Nomans Tagesrueckblick, nur beobachten): Trend -2, F&G <= 10, 4h-CVD
 dreht binnen 1 h von negativ auf positiv -> Filter "bounce" beim Einstieg + Schatten-Ausstieg im offenen Trade
 (markt_bounce_schatten.csv), Vergleich in der Wochen-Auswertung. Gespiegelt fuer Longs.
+Stop-Abstand-Schatten (seit 19.12.2026, Wunsch Noman, nur beobachten): je Signal 9 Varianten Stop 1,0/1,5/2,0 ATR
+x Ziel 1,5/2/3 R -> markt_stop_schatten.csv, Vergleich (Trefferquote, Summe R) in der Wochen-Auswertung.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -1371,6 +1373,81 @@ def bounce_l14(st, trend_p, fng, now):
         cvd4h if cvd4h is not None else 0, cvd1h, fng, trend_p)
 
 
+STOP_DATEI = os.path.join(DATEN, "markt_stop_schatten.csv")
+STOP_ATR = (1.0, 1.5, 2.0)     # Stop-Abstand in ATR(14, 1h); 1,5 = echter Bot
+ZIEL_R = (1.5, 2.0, 3.0)       # Ziel in R der jeweiligen Variante; 2,0 = echter Bot
+STOP_FRIST = 7 * 86400         # nach 7 Tagen ohne Stop/Ziel: zum letzten Kurs schliessen
+
+
+def stop_schatten_anlegen(st, d, kurs, a, now):
+    """NUR SCHATTEN (seit 19.12.2026, Wunsch Noman: Stop so setzen, dass Chance-Risiko und Trefferquote
+    moeglichst hoch bleiben). Bei jedem Signal 9 Varianten: Stop 1,0 / 1,5 / 2,0 ATR x Ziel 1,5 / 2 / 3 R,
+    gleicher Einstieg. Ergebnis je Variante in ihrem eigenen R (gleiches $-Risiko je Trade)."""
+    v = {}
+    for k in STOP_ATR:
+        for m in ZIEL_R:
+            v["%.1f/%.1f" % (k, m)] = {"sl": kurs - d * k * a, "tp": kurs + d * m * k * a, "m": m, "ende": None}
+    st.setdefault("stop_schatten", []).append({"t": now, "dir": d, "en": kurs, "atr": a, "bis": now, "v": v})
+
+
+def stop_schatten_pruefen(st, m5, now):
+    rest = []
+    for s_ in st.get("stop_schatten") or []:
+        d = s_["dir"]
+        for x in m5:
+            if x["t"] < s_["bis"] or x["t"] + 300 > now:
+                continue
+            s_["bis"] = x["t"] + 300
+            gegen = x["h"] if d < 0 else x["l"]
+            fuer = x["l"] if d < 0 else x["h"]
+            for k, v in s_["v"].items():
+                if v["ende"] is not None:
+                    continue
+                if x["t"] > s_["t"] + STOP_FRIST:                 # 7 Tage ohne Stop/Ziel: zum Kurs von damals
+                    v["ende"] = ["Frist", round((x["o"] - s_["en"]) * d / abs(s_["en"] - v["sl"]), 2), x["t"]]
+                    continue
+                if (gegen - v["sl"]) * d <= 0:                    # Stop zuerst (konservativ)
+                    v["ende"] = ["Stop", -1.0, x["t"]]
+                elif (fuer - v["tp"]) * d >= 0:
+                    v["ende"] = ["Ziel", v["m"], x["t"]]
+        offen = [v for v in s_["v"].values() if v["ende"] is None]
+        if offen:
+            rest.append(s_)
+            continue
+        keys = sorted(s_["v"])
+        anhaengen(STOP_DATEI, ["einstieg", "richtung", "kurs", "atr"] + ["r_" + k for k in keys] + ["dauer_h_" + k for k in keys],
+                  [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(s_["en"]), round(s_["atr"])]
+                  + [s_["v"][k]["ende"][1] for k in keys]
+                  + [round((s_["v"][k]["ende"][2] - s_["t"]) / 3600, 1) for k in keys])
+        print("Stop-Schatten beendet: " + " ".join("%s %+.1f" % (k, s_["v"][k]["ende"][1]) for k in keys))
+    st["stop_schatten"] = rest
+
+
+def stop_schatten_nachtragen(st, now):
+    """Einmalig (19.12.2026): Stop-Abstand-Schatten fuer die bisherigen Papier-Trades aus den Journalen nachtragen
+    (ATR = Stop-Abstand / 1,5), mit 5-Min-Kerzen der letzten 16 Tage (Hyperliquid liefert max. 5000)."""
+    if st.get("stop_schatten_nachgetragen"):
+        return
+    import glob
+    gesehen = set()
+    for pfad in sorted(glob.glob(os.path.join(DATEN, "markt_journal*.csv"))):
+        with open(pfad, encoding="utf-8") as f:
+            for z in csv.DictReader(f):
+                try:
+                    t = datetime.strptime("2026 " + z["einstieg"], "%Y %d.%m. %H:%M").replace(tzinfo=BERLIN).timestamp()
+                    en, sl = float(z["kurs_ein"]), float(z["sl"])
+                except (KeyError, ValueError):
+                    continue
+                if t in gesehen or now - t > 15 * 86400:
+                    continue
+                gesehen.add(t)
+                stop_schatten_anlegen(st, 1 if z["richtung"] == "KAUF" else -1, en, abs(en - sl) / 1.5, t)
+    st["stop_schatten"] = sorted(st.get("stop_schatten") or [], key=lambda x: x["t"])
+    stop_schatten_pruefen(st, kerzen("5m", 16), now)
+    st["stop_schatten_nachgetragen"] = 1
+    print("Stop-Schatten: %d alte Trades nachgetragen" % len(gesehen))
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -1671,6 +1748,8 @@ def lauf(status=False):
             retest_anlegen(st, tr["dir"], tr["en"], tr["sl"], tr["tp_orig"], tr["t"])
             tr["retest"] = 1
         retest_pruefen(st, m5 or kerzen("5m", 1), now)
+        stop_schatten_nachtragen(st, now)
+        stop_schatten_pruefen(st, m5 or kerzen("5m", 1), now)     # Stop-Abstand-Schatten (seit 19.12.2026)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -1756,6 +1835,10 @@ def lauf(status=False):
             st["trade"]["retest"] = 1
         except Exception as e:
             print("Retest-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
+        try:
+            stop_schatten_anlegen(st, sig, kurs, a, now)
+        except Exception as e:
+            print("Stop-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt
