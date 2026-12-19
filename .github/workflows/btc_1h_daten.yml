@@ -1,13 +1,13 @@
 name: Daten BTC 1h (Binance-Archiv, voruebergehend)
 
-# Nur manuell, voruebergehend fuer den Backtest BTC-Range-Modus (19.12.2026). Handelt nichts und
-# committet nichts: laedt BTCUSDT-Perp-Stundenkerzen und Funding 2020-01 bis heute aus data.binance.vision
-# und legt sie als Workflow-Artefakt ab. Wird nach dem Test wieder geloescht.
+# Nur manuell, voruebergehend fuer den Backtest BTC-Range-Modus (19.12.2026). Handelt nichts:
+# laedt BTCUSDT-Perp-Stundenkerzen und Funding 2020-01 bis heute aus data.binance.vision und legt sie auf den
+# eigenen Branch tmp-btc-1h (nicht main). Workflow und Branch werden nach dem Test wieder geloescht.
 on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   daten:
@@ -32,8 +32,9 @@ jobs:
           for z in k/*.zip; do unzip -p $z | grep -v open_time >> out/klines.csv; done
           for z in f/*.zip; do unzip -p $z | grep -v calc_time >> out/funding.csv; done
           wc -l out/*.csv; head -2 out/klines.csv; head -2 out/funding.csv
-      - uses: actions/upload-artifact@v4
-        with:
-          name: btc-1h
-          path: out/
-          retention-days: 3
+      - name: Auf Branch tmp-btc-1h legen
+        run: |
+          cd out && gzip -9 klines.csv funding.csv
+          git init -q -b tmp-btc-1h && git add . 
+          git -c user.name=papier-bot -c user.email=papier-bot@users.noreply.github.com commit -qm "BTC 1h Daten (voruebergehend)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-btc-1h
