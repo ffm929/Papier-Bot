@@ -381,8 +381,11 @@ def pruefen(st, telegram, auswertung_fn=None):
                 w.trigger(richtung, abs(pos), h["tp"], "tp"); info.append("Ziel nachgesetzt %.0f" % h["tp"])
         st["hl2_fehler_gemeldet"] = False
         st["hl2_fehler_n"] = 0
-        return "Hyperliquid: %s %.5f BTC ab %.0f%s" % ("LONG" if pos > 0 else "SHORT", abs(pos), ein,
-                                                      (", " + ", ".join(info)) if info else "")
+        return "Hyperliquid: %s %.5f BTC ab %.0f%s | Orders: %s" % ("LONG" if pos > 0 else "SHORT", abs(pos), ein,
+                                                      (", " + ", ".join(info)) if info else "",
+                                                      "; ".join("%s %s %s" % (o.get("orderType"), o.get("triggerPx"),
+                                                                                "T" if o.get("isTrigger") else "L")
+                                                                for o in w.trigger_orders()))
     except Exception as e:
         # seit 14.12.2026 (Wunsch Noman): einzelne Aussetzer (z. B. 429 = zu viele Anfragen, GitHub teilt IPs)
         # nicht melden - Stop und Ziele liegen ohnehin bei Hyperliquid. Erst ab 3 Fehlern in Folge (~15 Min).
