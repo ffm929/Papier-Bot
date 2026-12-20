@@ -387,6 +387,9 @@ def ziele_setzen(w, h, pos):
         w.trigger(richtung, abs(pos), h["tp"], "tp")
 
 
+WAND_WEG_BESTAETIGT = 1800     # Ziel erst zurueck auf Original, wenn die Wand 30 Min am Stueck weg ist
+
+
 def ziele_pruefen(st, kurs, ziel_fn, telegram):
     """Jeder Lauf nach der Wand-Messung (seit 10.12.2026, Wunsch Noman): steht jetzt eine echte Wand
     (>= 30 Min, >= 5 Mio $) hoechstens 0,3 R vor einem Ziel, Ziel-Order knapp davor legen. Ist die Wand wieder
@@ -403,10 +406,23 @@ def ziele_pruefen(st, kurs, ziel_fn, telegram):
         h.setdefault("tp1_orig", h["tp1"])
     d = h["dir"]
     neu = {}
+    jetzt = time.time()
     for feld in (("tp1",) if not h.get("be") and h.get("tp1") else ()) + ("tp",):
         ziel, warum = ziel_fn(d, kurs, h[feld + "_orig"], R)
+        verschoben = abs(h[feld] - h[feld + "_orig"]) >= 10
+        # seit 20.12.2026 (Wunsch Noman: nur bestaetigte Aenderungen melden, kein Hin und Her):
+        if warum:
+            h.pop(feld + "_weg_seit", None)
+            if verschoben and abs(ziel - h[feld]) < 150:      # dieselbe Wand, nur eine Preisstufe gewandert -> lassen
+                continue
+        elif verschoben:
+            seit = h.setdefault(feld + "_weg_seit", jetzt)     # Wand weg: erst nach 30 Min ohne Wand zurueck
+            if jetzt - seit < WAND_WEG_BESTAETIGT:
+                continue
+            h.pop(feld + "_weg_seit", None)
         if abs(ziel - h[feld]) >= 10:
             neu[feld] = (ziel, warum)
+    st["hl2"] = h
     if not neu:
         return ""
     try:
