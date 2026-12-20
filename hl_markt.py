@@ -146,7 +146,19 @@ class Wallet:
         return wert
 
     def trigger_orders(self):
-        return [o for o in self.info.frontend_open_orders(self.addr) if o.get("coin") == COIN and o.get("isTrigger")]
+        """Stop-/Ziel-Orders der Position. Seit 20.12.2026 liegen Ziele als ruhende reduce-only Limit-Orders im Buch
+        (keine Trigger mehr) - sie werden hier wie 'Take Profit' mit triggerPx = Limitpreis gefuehrt, damit der
+        restliche Code unveraendert bleibt."""
+        out = []
+        for o in self.info.frontend_open_orders(self.addr):
+            if o.get("coin") != COIN:
+                continue
+            if o.get("isTrigger"):
+                out.append(o)
+            elif o.get("reduceOnly"):
+                o = dict(o, orderType="Take Profit Limit (ruhend)", triggerPx=o.get("limitPx"))
+                out.append(o)
+        return out
 
     def kurs(self):
         return float(self.info.all_mids()[COIN])
@@ -184,8 +196,14 @@ class Wallet:
         return pruefe(self.ex.market_open(COIN, richtung > 0, sz(menge), None, SLIPPAGE), "Position eroeffnen")
 
     def trigger(self, richtung, menge, preis, art):
-        """Stop ('sl') oder Ziel ('tp') fuer eine Position in Richtung richtung (reduce-only)."""
+        """Stop ('sl') oder Ziel ('tp') fuer eine Position in Richtung richtung (reduce-only).
+        Seit 20.12.2026 (Noman: Teilziel 45.984 nicht ausgefuehrt, obwohl der Docht bis 45.936 lief - Trigger
+        reagieren auf den Mark-Preis): Ziele als ruhende Limit-Order (GTC) im Orderbuch -> gefuellt, sobald
+        zu diesem Preis gehandelt wird, als Maker guenstiger. Der Stop bleibt Trigger + Market (sichere Ausfuehrung)."""
         kaufen = richtung < 0
+        if art == "tp":
+            return pruefe(self.ex.order(COIN, kaufen, sz(menge), px(preis), {"limit": {"tif": "Gtc"}}, reduce_only=True),
+                          "Ziel setzen (Limit)")
         limit = preis * (1 + TRIGGER_LIMIT if kaufen else 1 - TRIGGER_LIMIT)
         typ = {"trigger": {"triggerPx": px(preis), "isMarket": True, "tpsl": art}}
         return pruefe(self.ex.order(COIN, kaufen, sz(menge), px(limit), typ, reduce_only=True),
@@ -273,8 +291,8 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
         txt = ("Einstieg: %s\nStop: %s  (Verlust %s)\nTeilgewinn: %s  (Hälfte, %s)\nZiel Rest: %s  (%s)\n"
                "Alles erreicht: %s%s\n\n"
                "Menge: %s BTC (Wert %s)\nEinsatz: %s bei %dx\nGebühr Einstieg: %s\nKonto: %s\n\n"
-               "Beträge netto inkl. Gebühren, ohne Funding. Stop und Ziele sind Market-Orders – "
-               "der Ausführungskurs kann um wenige $ abweichen." % (
+               "Beträge netto inkl. Gebühren, ohne Funding. Der Stop ist eine Market-Order – "
+               "der Ausführungskurs kann um wenige $ abweichen. Ziele liegen als Limit-Orders im Orderbuch." % (
                    usd(ein, 1), usd(sl), geld(-verlust, 2), usd(tp1), geld(g1, 2, vz=True),
                    usd(tp), geld(g2, 2, vz=True), geld(g1 + g2, 2, vz=True),
                    "\n🎯 Ziel vor echte Wand vorgezogen" if vorgezogen else "",
@@ -333,6 +351,11 @@ def pruefen(st, telegram, auswertung_fn=None):
         info = []
         stops = [o for o in orders if str(o.get("orderType", "")).startswith("Stop")]
         tps = [o for o in orders if str(o.get("orderType", "")).startswith("Take Profit")]
+        if any(o.get("isTrigger") for o in tps) and h.get("tp"):   # seit 20.12.2026: alte Trigger-Ziele umstellen
+            ziele_setzen(w, h, pos)
+            orders = w.trigger_orders()
+            tps = [o for o in orders if str(o.get("orderType", "")).startswith("Take Profit")]
+            info.append("Ziele als ruhende Limit-Orders neu gesetzt")
         # Teilgewinn ausgefuehrt? (Restposition deutlich kleiner als die Startmenge) -> Stop auf Einstieg
         if not h.get("be") and abs(pos) < 0.75 * h["menge"]:
             for o in stops:
