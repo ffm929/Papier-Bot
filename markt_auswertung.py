@@ -278,10 +278,12 @@ def nachricht(jetzt, ts, bilanz):
                 continue
             z.append("%s%s: %d %%, %s R" % (k.replace(".", ","), " (echt)" if k == "1.5/2.0" else "",
                                             round(100 * sum(1 for r in rs if r > 0) / len(rs)), zahl(sum(rs), 1, vz=True)))
-    hs = []                                                  # Haufen-Stop-Schatten (seit 21.12.2026)
+    hs, ws = [], []                                          # Haufen-/Wand-Stop-Schatten (seit 21.12.2026)
     for x in lies("markt_haufen_schatten*.csv"):
         try:
             hs.append((float(x["r_echt"]), float(x["r_haufen"]), x["verschoben"] == "ja"))
+            if x.get("r_wand") not in (None, ""):
+                ws.append((float(x["r_echt"]), float(x["r_wand"]), x.get("wand_verschoben") == "ja"))
         except (KeyError, ValueError):
             pass
     if hs:
@@ -292,6 +294,10 @@ def nachricht(jetzt, ts, bilanz):
             z.append("Bei verschobenen: echter Stop %s R (%d Gew.) | hinter Haufen %s R (%d Gew.)" % (
                 zahl(sum(x[0] for x in vs), 1, vz=True), sum(1 for x in vs if x[0] > 0),
                 zahl(sum(x[1] for x in vs), 1, vz=True), sum(1 for x in vs if x[1] > 0)))
+        vw = [x for x in ws if x[2]]
+        if vw:
+            z.append("Stop hinter Gegen-Wand (%d× verschoben): echter Stop %s R | hinter Wand %s R" % (
+                len(vw), zahl(sum(x[0] for x in vw), 1, vz=True), zahl(sum(x[1] for x in vw), 1, vz=True)))
     verpasst = sum(1 for t in ts if t["verpasst"])
     if verpasst:
         z += ["", "🎯 %d Stop(s), obwohl der Kurs schon über 1,5 R im Plus war" % verpasst]

@@ -76,6 +76,7 @@ x Ziel 1,5/2/3 R -> markt_stop_schatten.csv, Vergleich (Trefferquote, Summe R) i
 Haufen-Stop-Schatten (seit 21.12.2026, Wunsch Noman, nur beobachten): Liegt der groesste Stop-Haufen (Stop-Karte,
 >= 3 Mio $) an oder hinter unserem Stop, Schatten-Stop 0,1 % hinter den Haufen (max. 2 R), gleiches Ziel und
 gleiches $-Risiko -> markt_haufen_schatten.csv, Vergleich mit dem echten Stop in der Wochen-Auswertung.
+Dazu Variante "Wand": Stop knapp hinter die erste echte Gegen-Wand (Short: Verkaufswand darueber) 0,3-2 R vom Einstieg.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -1490,12 +1491,37 @@ def haufen_stop(st, d, kurs, sl, now):
     return neu, "%s–%s $ (%.0f Mio $)" % (zahl(lo), zahl(hi), menge / 1e6)
 
 
+def wand_stop(d, kurs, sl):
+    """Stop knapp hinter die erste echte Gegen-Wand (seit 21.12.2026, Wunsch Noman): Short -> Verkaufswand ueber dem
+    Kurs, Long -> Kaufwand darunter (>= 30 Min alt, >= 5 Mio $ ueber alle Boersen je 50-$-Stufe). Die Wand muss der
+    Preis erst abarbeiten, bevor er den Stop erreicht. Gesucht 0,3-2 R vom Einstieg; kann enger ODER weiter als der
+    echte Stop liegen. Gibt (stop, text) zurueck."""
+    R = abs(kurs - sl)
+    seite = "ask" if d < 0 else "bid"
+    stufen = {}
+    for (bo, s_, stufe), usd in _ECHTE_WAENDE.items():
+        if s_ == seite:
+            stufen[stufe] = stufen.get(stufe, 0) + usd
+    beste = None
+    for stufe, usd in stufen.items():
+        ab = (stufe - kurs) * -d if d < 0 else (kurs - (stufe + 50))
+        if usd >= ZIEL_WAND_MIN and 0.3 * R <= ab <= 2 * R and (beste is None or ab < beste[0]):
+            beste = (ab, stufe, usd)
+    if not beste:
+        return sl, "keine Wand"
+    _, stufe, usd = beste
+    neu = (stufe + 50) * 1.001 if d < 0 else stufe * 0.999
+    return neu, "%s $-Wand %.0f Mio $" % (zahl(stufe), usd / 1e6)
+
+
 def haufen_anlegen(st, d, kurs, sl, tp, now, nachgetragen=False):
     neu, txt = haufen_stop(st, d, kurs, sl, now)
+    w_neu, w_txt = wand_stop(d, kurs, sl)
     st.setdefault("haufen_schatten", []).append({"t": now, "dir": d, "en": kurs, "tp": tp, "bis": now, "txt": txt,
-                                                 "nachgetragen": nachgetragen,
-                                                 "v": {"echt": {"sl": sl, "ende": None}, "haufen": {"sl": neu, "ende": None}}})
-    print("Haufen-Schatten: Stop echt %.0f, hinter Haufen %.0f (%s)" % (sl, neu, txt))
+                                                 "wand_txt": w_txt, "nachgetragen": nachgetragen,
+                                                 "v": {"echt": {"sl": sl, "ende": None}, "haufen": {"sl": neu, "ende": None},
+                                                       "wand": {"sl": w_neu, "ende": None}}})
+    print("Haufen-Schatten: Stop echt %.0f, hinter Haufen %.0f (%s), hinter Wand %.0f (%s)" % (sl, neu, txt, w_neu, w_txt))
 
 
 def haufen_pruefen(st, m5, now):
@@ -1523,13 +1549,17 @@ def haufen_pruefen(st, m5, now):
             rest.append(s_)
             continue
         e, h_ = s_["v"]["echt"], s_["v"]["haufen"]
+        w_ = s_["v"].get("wand") or {"sl": e["sl"], "ende": e["ende"]}
         anhaengen(HAUFEN_DATEI, ["einstieg", "richtung", "kurs", "tp", "sl_echt", "sl_haufen", "haufen", "verschoben",
-                                 "ergebnis_echt", "r_echt", "ergebnis_haufen", "r_haufen", "nachgetragen"],
+                                 "ergebnis_echt", "r_echt", "ergebnis_haufen", "r_haufen",
+                                 "sl_wand", "wand", "wand_verschoben", "ergebnis_wand", "r_wand", "nachgetragen"],
                   [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(s_["en"]), round(s_["tp"]), round(e["sl"]),
                    round(h_["sl"]), s_["txt"], "ja" if abs(h_["sl"] - e["sl"]) >= 1 else "nein",
-                   e["ende"][0], e["ende"][1], h_["ende"][0], h_["ende"][1], "ja" if s_.get("nachgetragen") else ""])
-        print("Haufen-Schatten beendet: echt %s %+.2f R | hinter Haufen %s %+.2f R" % (
-            e["ende"][0], e["ende"][1], h_["ende"][0], h_["ende"][1]))
+                   e["ende"][0], e["ende"][1], h_["ende"][0], h_["ende"][1],
+                   round(w_["sl"]), s_.get("wand_txt", ""), "ja" if abs(w_["sl"] - e["sl"]) >= 1 else "nein",
+                   w_["ende"][0], w_["ende"][1], "ja" if s_.get("nachgetragen") else ""])
+        print("Haufen-Schatten beendet: echt %s %+.2f R | hinter Haufen %s %+.2f R | hinter Wand %s %+.2f R" % (
+            e["ende"][0], e["ende"][1], h_["ende"][0], h_["ende"][1], w_["ende"][0], w_["ende"][1]))
     st["haufen_schatten"] = rest
 
 
