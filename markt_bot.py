@@ -73,6 +73,9 @@ dreht binnen 1 h von negativ auf positiv -> Filter "bounce" beim Einstieg + Scha
 (markt_bounce_schatten.csv), Vergleich in der Wochen-Auswertung. Gespiegelt fuer Longs.
 Stop-Abstand-Schatten (seit 19.12.2026, Wunsch Noman, nur beobachten): je Signal 9 Varianten Stop 1,0/1,5/2,0 ATR
 x Ziel 1,5/2/3 R -> markt_stop_schatten.csv, Vergleich (Trefferquote, Summe R) in der Wochen-Auswertung.
+Haufen-Stop-Schatten (seit 21.12.2026, Wunsch Noman, nur beobachten): Liegt der groesste Stop-Haufen (Stop-Karte,
+>= 3 Mio $) an oder hinter unserem Stop, Schatten-Stop 0,1 % hinter den Haufen (max. 2 R), gleiches Ziel und
+gleiches $-Risiko -> markt_haufen_schatten.csv, Vergleich mit dem echten Stop in der Wochen-Auswertung.
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -1448,6 +1451,88 @@ def stop_schatten_nachtragen(st, now):
     print("Stop-Schatten: %d alte Trades nachgetragen" % len(gesehen))
 
 
+HAUFEN_DATEI = os.path.join(DATEN, "markt_haufen_schatten.csv")
+HAUFEN_MIN = 3e6               # Stop-Haufen zaehlt ab 3 Mio $ (Stops + Liquidationen einer 250-$-Stufe)
+
+
+def haufen_stop(st, d, kurs, sl, now):
+    """Stop hinter den naechsten grossen Stop-Haufen legen (seit 21.12.2026, Wunsch Noman: der Preis holt sich die
+    Stops der anderen und nimmt unseren Stop kurz davor mit, bevor er dreht). Gesucht wird in der Stop-Karte
+    (Hyperliquid-Wallets) auf der Seite gegen den Trade bis 2 R vom Einstieg die groesste Stufe >= 3 Mio $.
+    Reicht sie bis auf 0,25 R an unseren Stop heran oder darueber hinaus, kommt der Schatten-Stop 0,1 % hinter
+    ihr Ende. Nie enger als der echte Stop, hoechstens 2 R. Gibt (stop, text) zurueck."""
+    k = st.get("stops") or {}
+    if not k.get("stufen") or now - float(k.get("t") or 0) > 7200:
+        return sl, "keine Stop-Karte"
+    R = abs(kurs - sl)
+    beste = None
+    for s_, v in k["stufen"].items():
+        s_ = int(s_)
+        lo, hi = s_, s_ + STOP_STUFE
+        if d < 0:
+            menge = v.get("short_stop", 0) + v.get("short_liq", 0)
+            innen = lo > kurs and lo <= kurs + 2 * R
+            nah = hi >= sl - 0.25 * R
+        else:
+            menge = v.get("long_stop", 0) + v.get("long_liq", 0)
+            innen = hi < kurs and hi >= kurs - 2 * R
+            nah = lo <= sl + 0.25 * R
+        if innen and nah and menge >= HAUFEN_MIN and (beste is None or menge > beste[2]):
+            beste = (lo, hi, menge)
+    if not beste:
+        return sl, "kein Haufen am Stop"
+    lo, hi, menge = beste
+    neu = hi * 1.001 if d < 0 else lo * 0.999
+    if (neu - sl) * -d <= 0:                                 # wuerde enger -> echten Stop behalten
+        return sl, "Haufen schon vor dem Stop"
+    if abs(neu - kurs) > 2 * R:
+        neu = kurs - d * 2 * R
+    return neu, "%s–%s $ (%.0f Mio $)" % (zahl(lo), zahl(hi), menge / 1e6)
+
+
+def haufen_anlegen(st, d, kurs, sl, tp, now, nachgetragen=False):
+    neu, txt = haufen_stop(st, d, kurs, sl, now)
+    st.setdefault("haufen_schatten", []).append({"t": now, "dir": d, "en": kurs, "tp": tp, "bis": now, "txt": txt,
+                                                 "nachgetragen": nachgetragen,
+                                                 "v": {"echt": {"sl": sl, "ende": None}, "haufen": {"sl": neu, "ende": None}}})
+    print("Haufen-Schatten: Stop echt %.0f, hinter Haufen %.0f (%s)" % (sl, neu, txt))
+
+
+def haufen_pruefen(st, m5, now):
+    """Gleiche Kerzen fuer echten Stop und Haufen-Stop, gleiches Ziel. Stop vor Ziel in derselben Kerze."""
+    rest = []
+    for s_ in st.get("haufen_schatten") or []:
+        d = s_["dir"]
+        for x in m5:
+            if x["t"] < s_["bis"] or x["t"] + 300 > now:
+                continue
+            s_["bis"] = x["t"] + 300
+            gegen = x["h"] if d < 0 else x["l"]
+            fuer = x["l"] if d < 0 else x["h"]
+            for v in s_["v"].values():
+                if v["ende"] is not None:
+                    continue
+                r_ = abs(s_["en"] - v["sl"])
+                if x["t"] > s_["t"] + STOP_FRIST:
+                    v["ende"] = ["Frist", round((x["o"] - s_["en"]) * d / r_, 2)]
+                elif (gegen - v["sl"]) * d <= 0:
+                    v["ende"] = ["Stop", -1.0]
+                elif (fuer - s_["tp"]) * d >= 0:
+                    v["ende"] = ["Ziel", round((s_["tp"] - s_["en"]) * d / r_, 2)]
+        if any(v["ende"] is None for v in s_["v"].values()):
+            rest.append(s_)
+            continue
+        e, h_ = s_["v"]["echt"], s_["v"]["haufen"]
+        anhaengen(HAUFEN_DATEI, ["einstieg", "richtung", "kurs", "tp", "sl_echt", "sl_haufen", "haufen", "verschoben",
+                                 "ergebnis_echt", "r_echt", "ergebnis_haufen", "r_haufen", "nachgetragen"],
+                  [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(s_["en"]), round(s_["tp"]), round(e["sl"]),
+                   round(h_["sl"]), s_["txt"], "ja" if abs(h_["sl"] - e["sl"]) >= 1 else "nein",
+                   e["ende"][0], e["ende"][1], h_["ende"][0], h_["ende"][1], "ja" if s_.get("nachgetragen") else ""])
+        print("Haufen-Schatten beendet: echt %s %+.2f R | hinter Haufen %s %+.2f R" % (
+            e["ende"][0], e["ende"][1], h_["ende"][0], h_["ende"][1]))
+    st["haufen_schatten"] = rest
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -1750,6 +1835,10 @@ def lauf(status=False):
         retest_pruefen(st, m5 or kerzen("5m", 1), now)
         stop_schatten_nachtragen(st, now)
         stop_schatten_pruefen(st, m5 or kerzen("5m", 1), now)     # Stop-Abstand-Schatten (seit 19.12.2026)
+        if tr and not tr.get("haufen"):                   # Haufen-Stop-Schatten (seit 21.12.2026): offenen Trade nachtragen
+            haufen_anlegen(st, tr["dir"], tr["en"], tr["sl"], tr["tp_orig"], tr["t"], nachgetragen=True)
+            tr["haufen"] = 1
+        haufen_pruefen(st, m5 or kerzen("5m", 1), now)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -1839,6 +1928,11 @@ def lauf(status=False):
             stop_schatten_anlegen(st, sig, kurs, a, now)
         except Exception as e:
             print("Stop-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
+        try:
+            haufen_anlegen(st, sig, kurs, sl, tp_orig, now)
+            st["trade"]["haufen"] = 1
+        except Exception as e:
+            print("Haufen-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt
