@@ -1,0 +1,75 @@
+{
+ "zeit_utc": "2026-12-21 19:46",
+ "kurs": 44828,
+ "score": -2,
+ "schwelle": 5,
+ "score_richtung": "neutral",
+ "signal": "keins",
+ "verworfen_weil": "",
+ "sperre": "",
+ "trend": {
+  "adx_1h": 36,
+  "choppiness": 49,
+  "oi_1h_pct": -2.11
+ },
+ "bausteine": {
+  "Trend": {
+   "punkte": -2,
+   "info": "84T ab / 4H ab"
+  },
+  "Funding/OI": {
+   "punkte": 0,
+   "info": "Funding 0.0001 %/h, Positionen schliessen (OI -2.1 %)"
+  },
+  "Orderbuch": {
+   "punkte": 0,
+   "info": "Kaeufer 54 % gewichtet (1 %: 53 / 2 %: 55 / 5 %: 56), vor 1 h -0 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+  },
+  "Liquidationen": {
+   "punkte": 0,
+   "info": "1h OKX: Longs 0.4 Mio / Shorts 0.0 Mio $"
+  },
+  "Stimmung": {
+   "punkte": 1,
+   "info": "Fear & Greed 14"
+  },
+  "Institutionen": {
+   "punkte": 0,
+   "info": "News 12h (21 Artikel): 1 Verkauf/Abfluss, 2 Kauf/Zufluss; Kurs 41 % unter Strategy-Einstand"
+  },
+  "Makro": {
+   "punkte": -1,
+   "info": "Makro-News: 1 straffer / 0 lockerer"
+  },
+  "Spot/Perp": {
+   "punkte": 0,
+   "info": "1h OKX: Spot -3 % / Perp -10 % netto, Kurs -0.1 % -> gemischt"
+  },
+  "Waende": {
+   "punkte": 0,
+   "info": "30 Min: gefressen-jung 1, jung-weg 3, mitgewandert 5; netto -1 Mio $; 3 von 5 Waenden stehen >= 30 Min; echte Kaufwand 44600 (2 Mio, Coinbase)"
+  },
+  "Liq-Cluster": {
+   "punkte": -1,
+   "info": "geschaetzt (OKX): Shorts darueber 15 Mio / Longs darunter 50 Mio $ (+-3 %); groesste Cluster 46900 (Short) / 44200 (Long)"
+  },
+  "Max Pain": {
+   "punkte": 1,
+   "info": "Max Pain 46000 (Verfall 22.12. 09:00, in 12 h, OI 1875 BTC), Kurs -2.5 % davon"
+  },
+  "ETF": {
+   "punkte": 0,
+   "info": "US-Spot-ETFs 21 Dec 2026: +0 Mio $ (3 Tage -77 Mio $)"
+  }
+ },
+ "coinbase_praemie_1h_pct": -0.041,
+ "absorption": "keine",
+ "bounce_gefahr_l14": "nein",
+ "offener_trade": {
+  "richtung": "SHORT",
+  "einstieg": 45192,
+  "stop": 45855,
+  "ziel": 44075
+ },
+ "hinweis": "Markt-Bot (feste Regeln, Trendfolge). Score <= -5 = VERKAUFEN, >= +5 = KAUFEN. Nur Orientierung."
+}
