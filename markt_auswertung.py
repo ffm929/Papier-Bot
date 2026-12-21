@@ -278,6 +278,15 @@ def nachricht(jetzt, ts, bilanz):
                 continue
             z.append("%s%s: %d %%, %s R" % (k.replace(".", ","), " (echt)" if k == "1.5/2.0" else "",
                                             round(100 * sum(1 for r in rs if r > 0) / len(rs)), zahl(sum(rs), 1, vz=True)))
+    tz = lies("markt_teil_schatten*.csv")                    # Teilverkauf-Schatten (seit 21.12.2026)
+    if tz:
+        z += ["", "✂️ Teilverkäufe (Schatten seit 21.12., ändert nichts): %d Trades" % len(tz)]
+        for k, n in (("halb", "½ bei 1R + ½ bei 2R (echt)"), ("drittel", "⅓ bei 0,7 / 1,4 / 2R"), ("ganz", "alles bei 2R")):
+            try:
+                rs = [float(x["r_" + k]) for x in tz]
+            except (KeyError, ValueError):
+                continue
+            z.append("%s: %s R, %d %% im Plus" % (n, zahl(sum(rs), 1, vz=True), round(100 * sum(1 for r in rs if r > 0) / len(rs))))
     hs, ws = [], []                                          # Haufen-/Wand-Stop-Schatten (seit 21.12.2026)
     for x in lies("markt_haufen_schatten*.csv"):
         try:

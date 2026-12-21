@@ -77,6 +77,8 @@ Haufen-Stop-Schatten (seit 21.12.2026, Wunsch Noman, nur beobachten): Liegt der 
 >= 3 Mio $) an oder hinter unserem Stop, Schatten-Stop 0,1 % hinter den Haufen (max. 2 R), gleiches Ziel und
 gleiches $-Risiko -> markt_haufen_schatten.csv, Vergleich mit dem echten Stop in der Wochen-Auswertung.
 Dazu Variante "Wand": Stop knapp hinter die erste echte Gegen-Wand (Short: Verkaufswand darueber) 0,3-2 R vom Einstieg.
+Teilverkauf-Schatten (seit 21.12.2026, Wunsch Noman): je Signal halb (1R/2R, echt) vs. drittel (0,7/1,4/2R) vs. ganz (2R),
+nach dem ersten Teilziel Stop auf Einstieg -> markt_teil_schatten.csv (alte Trades einmalig nachgetragen).
 Befehle: python markt_bot.py | python markt_bot.py status | python markt_bot.py selftest
 Nur Standardbibliothek.
 """
@@ -1563,6 +1565,87 @@ def haufen_pruefen(st, m5, now):
     st["haufen_schatten"] = rest
 
 
+TEIL_DATEI = os.path.join(DATEN, "markt_teil_schatten.csv")
+TEIL_PLAENE = {                # (Anteil, Ziel in R); nach dem ersten Teilziel Stop auf Einstieg
+    "halb": ([(0.5, 1.0), (0.5, 2.0)], True),            # = echter Hyperliquid-Plan
+    "drittel": ([(1 / 3, 0.7), (1 / 3, 1.4), (1 / 3, 2.0)], True),
+    "ganz": ([(1.0, 2.0)], False),                       # = Papier-Trade ohne Teilverkauf
+}
+
+
+def teil_anlegen(st, d, kurs, sl, now):
+    """NUR SCHATTEN (seit 21.12.2026, Wunsch Noman: drei Teilverkaeufe statt zwei). Gleicher Einstieg/Stop,
+    drei Ausstiegsplaene auf denselben 5-Min-Kerzen; Ergebnis in R (Stop zuerst, wenn beides in einer Kerze)."""
+    st.setdefault("teil_schatten", []).append({
+        "t": now, "dir": d, "en": kurs, "R": abs(kurs - sl), "bis": now,
+        "v": {k: {"sl": sl, "beine": [list(b) for b in beine], "be": be, "r": 0.0, "ende": None}
+              for k, (beine, be) in TEIL_PLAENE.items()}})
+
+
+def teil_pruefen(st, m5, now):
+    rest = []
+    for s_ in st.get("teil_schatten") or []:
+        d, en, R = s_["dir"], s_["en"], s_["R"]
+        for x in m5:
+            if x["t"] < s_["bis"] or x["t"] + 300 > now:
+                continue
+            s_["bis"] = x["t"] + 300
+            gegen = x["h"] if d < 0 else x["l"]
+            fuer = x["l"] if d < 0 else x["h"]
+            for v in s_["v"].values():
+                if v["ende"] is not None:
+                    continue
+                offen = sum(b[0] for b in v["beine"])
+                if x["t"] > s_["t"] + STOP_FRIST:
+                    v["r"] += offen * (x["o"] - en) * d / R; v["ende"] = "Frist"; continue
+                if (gegen - v["sl"]) * d <= 0:                    # Stop (oder Einstieg nach Teilziel) zuerst
+                    v["r"] += offen * (v["sl"] - en) * d / R
+                    v["ende"] = "Stop" if abs(v["sl"] - en) > 1 else "Einstieg"; continue
+                while v["beine"] and (fuer - (en + d * v["beine"][0][1] * R)) * d >= 0:
+                    anteil, ziel_r = v["beine"].pop(0)
+                    v["r"] += anteil * ziel_r
+                    if v["be"]:
+                        v["sl"] = en
+                if not v["beine"]:
+                    v["ende"] = "Ziel"
+        if any(v["ende"] is None for v in s_["v"].values()):
+            rest.append(s_)
+            continue
+        keys = list(TEIL_PLAENE)
+        anhaengen(TEIL_DATEI, ["einstieg", "richtung", "kurs"] + ["r_" + k for k in keys] + ["ende_" + k for k in keys],
+                  [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(en)]
+                  + [round(s_["v"][k]["r"], 2) for k in keys] + [s_["v"][k]["ende"] for k in keys])
+        print("Teil-Schatten beendet: " + " ".join("%s %+.2f R" % (k, s_["v"][k]["r"]) for k in keys))
+    st["teil_schatten"] = rest
+
+
+def teil_nachtragen(st, now):
+    """Einmalig (21.12.2026): bisherige Trades der letzten 15 Tage aus den Journalen + offener Trade."""
+    if st.get("teil_nachgetragen"):
+        return
+    import glob
+    gesehen = set()
+    for pfad in sorted(glob.glob(os.path.join(DATEN, "markt_journal*.csv"))):
+        with open(pfad, encoding="utf-8") as f:
+            for z in csv.DictReader(f):
+                try:
+                    t = datetime.strptime("2026 " + z["einstieg"], "%Y %d.%m. %H:%M").replace(tzinfo=BERLIN).timestamp()
+                    en, sl = float(z["kurs_ein"]), float(z["sl"])
+                except (KeyError, ValueError):
+                    continue
+                if t in gesehen or now - t > 15 * 86400:
+                    continue
+                gesehen.add(t)
+                teil_anlegen(st, 1 if z["richtung"] == "KAUF" else -1, en, sl, t)
+    tr = st.get("trade")
+    if tr and not tr.get("teil"):
+        teil_anlegen(st, tr["dir"], tr["en"], tr["sl"], tr["t"]); tr["teil"] = 1
+    st["teil_schatten"] = sorted(st.get("teil_schatten") or [], key=lambda x: x["t"])
+    teil_pruefen(st, kerzen("5m", 16), now)
+    st["teil_nachgetragen"] = 1
+    print("Teil-Schatten: %d alte Trades nachgetragen" % len(gesehen))
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -1869,6 +1952,8 @@ def lauf(status=False):
             haufen_anlegen(st, tr["dir"], tr["en"], tr["sl"], tr["tp_orig"], tr["t"], nachgetragen=True)
             tr["haufen"] = 1
         haufen_pruefen(st, m5 or kerzen("5m", 1), now)
+        teil_nachtragen(st, now)                          # Drei-Teilverkaeufe-Schatten (seit 21.12.2026)
+        teil_pruefen(st, m5 or kerzen("5m", 1), now)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -1963,6 +2048,11 @@ def lauf(status=False):
             st["trade"]["haufen"] = 1
         except Exception as e:
             print("Haufen-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
+        try:
+            teil_anlegen(st, sig, kurs, sl, now)
+            st["trade"]["teil"] = 1
+        except Exception as e:
+            print("Teil-Schatten anlegen: %s: %s" % (type(e).__name__, str(e)[:100]))
         zusatz = ""
         if hl_markt_aktiv():                     # seit 07.12.: automatisch in der getrennten Wallet handeln
             import hl_markt

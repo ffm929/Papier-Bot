@@ -340,6 +340,7 @@ def pruefen(st, telegram, auswertung_fn=None):
                      "Konto: %s\nSeit Start: %s\nNächster Trade riskiert: %s" % (
                 geld(pnl, 2, vz=True), "✅" if pnl > 0 else "❌", geld(d["kurs"], 2, vz=True), geld(-d["gebuehr"], 2),
                 geld(d["funding"], 2, vz=True), geld(konto, 2), geld(gesamt, 2, vz=True), geld(risiko_jetzt(st, konto)[0], 2)))
+                     + ("\n🎯 Ziele %d× an Orderbuch-Wände angepasst" % h["anpassungen"] if h.get("anpassungen") else "")
                      + ("\n\n" + extra if extra else ""))
             return "Hyperliquid: Position geschlossen, Ergebnis %+.2f $, Konto %.0f $" % (pnl, konto)
         richtung = 1 if pos > 0 else -1
@@ -413,7 +414,7 @@ def ziele_setzen(w, h, pos):
         w.trigger(richtung, abs(pos), h["tp"], "tp")
 
 
-WAND_WEG_BESTAETIGT = 1800     # Ziel erst zurueck auf Original, wenn die Wand 30 Min am Stueck weg ist
+WAND_WEG_BESTAETIGT = 7200     # Ziel erst zurueck auf Original, wenn die Wand 2 h am Stueck weg ist (seit 21.12.2026, vorher 30 Min)
 
 
 def ziele_pruefen(st, kurs, ziel_fn, telegram):
@@ -473,7 +474,10 @@ def ziele_pruefen(st, kurs, ziel_fn, telegram):
         ziele_setzen(w, h, pos)
         txt = "\n".join("%s: %s%s" % ("Teilgewinn" if f == "tp1" else "Ziel", usd(z), ("  (vor %s)" % g) if g else "  (Wand weg, wieder Original)")
                          for f, (z, g) in neu.items())
-        telegram("🎯 BTC: Ziel angepasst\n" + txt)
-        return "Hyperliquid: " + txt
+        # seit 21.12.2026 (Wunsch Noman: zu viele 'Ziel angepasst'-Meldungen): kein Telegram mehr, nur zaehlen;
+        # die Zahl steht in der Meldung 'Position geschlossen'
+        h["anpassungen"] = int(h.get("anpassungen") or 0) + 1
+        st["hl2"] = h
+        return "Hyperliquid: " + txt.replace("\n", " | ")
     except Exception as e:
         return "Hyperliquid Ziel-Anpassung Fehler: %s" % e
