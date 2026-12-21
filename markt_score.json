@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-21 21:01",
- "kurs": 44711,
- "score": -4,
+ "zeit_utc": "2026-12-21 21:06",
+ "kurs": 44832,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 38,
   "choppiness": 44,
-  "oi_1h_pct": -1.16
+  "oi_1h_pct": -0.79
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0004 %/h, Positionen schliessen (OI -1.2 %)"
+   "info": "Funding 0.0006 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 51 % gewichtet (1 %: 48 / 2 %: 52 / 5 %: 54), vor 1 h -4 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 52 % gewichtet (1 %: 51 / 2 %: 52 / 5 %: 54), vor 1 h -5 Punkte (Coinbase+HL+OKX); 20 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -16 % / Perp -14 % netto, Kurs -0.2 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -14 % / Perp -11 % netto, Kurs +0.1 % -> Spot und Perps verkaufen"
   },
   "Waende": {
-   "punkte": -1,
-   "info": "30 Min: gefressen 2, gefressen-jung 4, jung-weg 2, mitgewandert 6; netto -16 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Kaufwand 44000 (7 Mio, Coinbase)"
+   "punkte": 0,
+   "info": "30 Min: gefressen-jung 3, jung-weg 2, mitgewandert 6; netto +3 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Kaufwand 44000 (6 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 14 Mio / Longs darunter 44 Mio $ (+-3 %); groesste Cluster 46900 (Short) / 44200 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 15 Mio / Longs darunter 41 Mio $ (+-3 %); groesste Cluster 46900 (Short) / 44200 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 46000 (Verfall 22.12. 09:00, in 11 h, OI 1893 BTC), Kurs -2.8 % davon"
+   "info": "Max Pain 46000 (Verfall 22.12. 09:00, in 11 h, OI 1893 BTC), Kurs -2.5 % davon"
   },
   "ETF": {
    "punkte": 0,
