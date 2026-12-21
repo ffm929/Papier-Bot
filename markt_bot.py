@@ -1646,6 +1646,39 @@ def teil_nachtragen(st, now):
     print("Teil-Schatten: %d alte Trades nachgetragen" % len(gesehen))
 
 
+SCORE_DATEI = os.path.join(DATEN, "markt_score.json")
+
+
+def score_veroeffentlichen(st, now, kurs, score, sig, teile, verworfen, tf_text, tw, sperre, tr):
+    """Seit 21.12.2026 (Wunsch Noman: der Claude-Bot auf dem VPS soll den Score des Markt-Bots als Orientierung
+    sehen). Jeder Lauf schreibt markt_score.json auf den oeffentlichen Branch markt-daten, lesbar ohne Schluessel:
+    https://raw.githubusercontent.com/ffm929/Papier-Bot/markt-daten/markt_score.json
+    Nur Information - der Claude-Bot entscheidet selbst."""
+    sp, bo = st.get("spuren") or {}, st.get("bounce") or {}
+    richtung = "VERKAUFEN" if score <= -SCHWELLE else ("KAUFEN" if score >= SCHWELLE else "neutral")
+    daten = {
+        "zeit_utc": datetime.utcfromtimestamp(now).strftime("%Y-%m-%d %H:%M"),
+        "kurs": round(kurs),
+        "score": score,
+        "schwelle": SCHWELLE,
+        "score_richtung": richtung,
+        "signal": {1: "KAUFEN", -1: "VERKAUFEN"}.get(sig, "keins"),
+        "verworfen_weil": verworfen or (("Trendfilter: " + tf_text) if tf_text else ""),
+        "sperre": sperre or "",
+        "trend": {"adx_1h": round(tw.get("adx", 0)), "choppiness": round(tw.get("chop", 0)),
+                  "oi_1h_pct": None if tw.get("doi") is None else round(tw["doi"] * 100, 2)},
+        "bausteine": {k: {"punkte": v[0], "info": v[1]} for k, v in teile.items()},
+        "coinbase_praemie_1h_pct": None if "cb_pct" not in sp else round(sp["cb_pct"], 3),
+        "absorption": sp.get("abs"),
+        "bounce_gefahr_l14": ("gegen Shorts" if bo.get("dir") == 1 else "gegen Longs") if bo.get("aktiv") else "nein",
+        "offener_trade": None if not tr else {"richtung": "LONG" if tr["dir"] == 1 else "SHORT", "einstieg": round(tr["en"]),
+                                               "stop": round(tr["sl"]), "ziel": round(tr["tp"])},
+        "hinweis": "Markt-Bot (feste Regeln, Trendfolge). Score <= -5 = VERKAUFEN, >= +5 = KAUFEN. Nur Orientierung.",
+    }
+    with open(SCORE_DATEI, "w", encoding="utf-8") as f:
+        json.dump(daten, f, ensure_ascii=False, indent=1)
+
+
 def runde_zahl(kurs):
     """Naechste runde Zahl (500er) zum Wendepunkt und Abstand - nur fuers Journal."""
     z = int(round(kurs / 500.0)) * 500
@@ -2018,6 +2051,10 @@ def lauf(status=False):
             st["tf_schatten"] = {"t": now, "dir": sig, "en": kurs, "sl": kurs - sig * 1.5 * a, "tp": kurs + sig * 3.0 * a,
                                  "score": score, "code": tf_code, "adx": tw["adx"], "chop": tw["chop"], "doi": tw["doi"]}
         sig = 0
+    try:                                                  # Score fuer den Claude-Bot (seit 21.12.2026)
+        score_veroeffentlichen(st, now, kurs, score, sig, teile, verworfen, tf_text, tw, sperre, tr)
+    except Exception as e:
+        print("markt_score.json: %s: %s" % (type(e).__name__, str(e)[:100]))
     if datetime.utcfromtimestamp(now).minute < 5 or sig:   # Messung stuendlich protokollieren (und bei Signal)
       anhaengen(LOG, ["zeit_utc", "kurs", "score"] + list(teile.keys()),
               [datetime.utcfromtimestamp(now).strftime("%Y-%m-%d %H:%M"), round(kurs), score] + [v[0] for v in teile.values()])
