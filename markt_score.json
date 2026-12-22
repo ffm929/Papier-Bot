@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-22 02:06",
- "kurs": 45036,
- "score": -4,
+ "zeit_utc": "2026-12-22 02:11",
+ "kurs": 45057,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 36,
   "choppiness": 58,
-  "oi_1h_pct": 0.16
+  "oi_1h_pct": 0.07
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0008 %/h"
+   "info": "Funding 0.0009 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 58 % gewichtet (1 %: 59 / 2 %: 56 / 5 %: 57), vor 1 h +0 Punkte (Coinbase+HL+OKX); 18 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 52 % gewichtet (1 %: 46 / 2 %: 57 / 5 %: 57), vor 1 h -4 Punkte (Coinbase+HL+OKX); 23 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,15 +43,15 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +1 % / Perp +3 % netto, Kurs +0.1 % -> gemischt"
+   "info": "1h OKX: Spot +1 % / Perp +5 % netto, Kurs +0.1 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 2, jung-weg 4, mitgewandert 7, spoof 2; netto -37 Mio $; 2 von 5 Waenden stehen >= 30 Min; echte Kaufwand 44600 (46 Mio, HL)"
+   "info": "30 Min: gefressen-jung 2, jung-weg 4, mitgewandert 5, spoof 2; netto -37 Mio $; 2 von 6 Waenden stehen >= 30 Min; echte Kaufwand 44600 (58 Mio, HL)"
   },
   "Liq-Cluster": {
-   "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 19 Mio / Longs darunter 34 Mio $ (+-3 %); groesste Cluster 46900 (Short) / 44200 (Long)"
+   "punkte": 0,
+   "info": "geschaetzt (OKX): Shorts darueber 24 Mio / Longs darunter 32 Mio $ (+-3 %); groesste Cluster 46900 (Short) / 44200 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
@@ -59,7 +59,7 @@
   },
   "ETF": {
    "punkte": 0,
-   "info": "US-Spot-ETFs 21 Dec 2026: -91 Mio $ (3 Tage -168 Mio $)"
+   "info": "US-Spot-ETFs 21 Dec 2026: -115 Mio $ (3 Tage -191 Mio $)"
   }
  },
  "coinbase_praemie_1h_pct": -0.029,
