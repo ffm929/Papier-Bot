@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-22 18:11",
- "kurs": 45014,
- "score": -5,
+ "zeit_utc": "2026-12-22 18:16",
+ "kurs": 45026,
+ "score": -4,
  "schwelle": 5,
- "score_richtung": "VERKAUFEN",
+ "score_richtung": "neutral",
  "signal": "keins",
- "verworfen_weil": "Trendfilter: Seitwaerts (ADX 16 < 25, Choppiness 59 > 40)",
+ "verworfen_weil": "",
  "sperre": "",
  "trend": {
   "adx_1h": 16,
   "choppiness": 59,
-  "oi_1h_pct": 1.5
+  "oi_1h_pct": 1.57
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": -1,
-   "info": "Funding -0.0000 %/h, neue Shorts (OI +1.5 %)"
+   "info": "Funding -0.0001 %/h, neue Shorts (OI +1.6 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 54 % gewichtet (1 %: 54 / 2 %: 54 / 5 %: 56), vor 1 h +0 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 54 % gewichtet (1 %: 53 / 2 %: 54 / 5 %: 56), vor 1 h +1 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot -2 % / Perp +1 % netto, Kurs -0.7 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +5 % / Perp -1 % netto, Kurs -0.7 % -> Abverkauf durch Perps, Spot kauft auf"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 4, mitgewandert 8; netto +0 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 44000 (5 Mio, Coinbase)"
+   "info": "30 Min: jung-weg 4, mitgewandert 7; netto +0 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 44000 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 45500 (Verfall 23.12. 09:00, in 14 h, OI 1370 BTC), Kurs -1.1 % davon"
+   "info": "Max Pain 45500 (Verfall 23.12. 09:00, in 14 h, OI 1370 BTC), Kurs -1.0 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 22 Dec 2026: +0 Mio $ (3 Tage -204 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.03,
+ "coinbase_praemie_1h_pct": -0.033,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
