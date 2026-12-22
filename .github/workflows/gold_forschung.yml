@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pandas numpy
+      - run: pip install pandas numpy tabulate
       - name: Daten aktualisieren (fehlende Jahre + laufendes Jahr)
         run: |
           mkdir -p daten/duka tmp
@@ -45,6 +45,9 @@ jobs:
           ls -la daten/duka | tail -5
       - name: Forschung (ohne Telegram, Auswertung macht Claude)
         run: python gold_forschung.py
+      - name: Gold-Sniper Papier-Vorwaertstest auf Dukascopy (seit 22.12.2026, ohne Laptop)
+        if: always()
+        run: QUELLE=duka python3 forschung/sniper_forward.py || echo "Sniper-Vorwaertstest fehlgeschlagen"
       - name: Daten und Bericht speichern
         if: always()
         run: |
