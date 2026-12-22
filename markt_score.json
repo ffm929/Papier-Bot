@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-22 07:46",
- "kurs": 44860,
+ "zeit_utc": "2026-12-22 07:51",
+ "kurs": 44920,
  "score": -2,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 29,
   "choppiness": 49,
-  "oi_1h_pct": -0.1
+  "oi_1h_pct": -0.16
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 54 / 5 %: 57), vor 1 h -3 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 50 / 2 %: 51 / 5 %: 56), vor 1 h -4 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,7 +35,7 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 41 % unter Strategy-Einstand"
+   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 40 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -8 % / Perp -1 % netto, Kurs +0.2 % -> gemischt"
+   "info": "1h OKX: Spot -5 % / Perp +1 % netto, Kurs +0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 45500 (Verfall 22.12. 09:00, in 0 h, OI 2523 BTC), Kurs -1.4 % davon"
+   "info": "Max Pain 45500 (Verfall 22.12. 09:00, in 0 h, OI 2523 BTC), Kurs -1.3 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 21 Dec 2026: -217 Mio $ (3 Tage -293 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.026,
+ "coinbase_praemie_1h_pct": -0.03,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
