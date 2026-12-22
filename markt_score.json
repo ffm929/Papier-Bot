@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-22 14:36",
- "kurs": 45419,
- "score": -3,
+ "zeit_utc": "2026-12-22 14:41",
+ "kurs": 45391,
+ "score": -4,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0008 %/h"
+   "info": "Funding 0.0009 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 42 % gewichtet (1 %: 41 / 2 %: 41 / 5 %: 47), vor 1 h -7 Punkte (Coinbase+HL+OKX); 49 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 50 % gewichtet (1 %: 48 / 2 %: 50 / 5 %: 53), vor 1 h -8 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +0 % / Perp +1 % netto, Kurs +0.5 % -> gemischt"
+   "info": "1h OKX: Spot +0 % / Perp -0 % netto, Kurs +0.4 % -> gemischt"
   },
   "Waende": {
-   "punkte": 0,
-   "info": "30 Min: jung-weg 2, mitgewandert 5, weggezogen 1; netto -4 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "punkte": -1,
+   "info": "30 Min: gefressen-jung 1, jung-weg 3, mitgewandert 4, weggezogen 1; netto -25 Mio $; 0 von 1 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 33 Mio / Longs darunter 32 Mio $ (+-3 %); groesste Cluster 47500 (Short) / 44200 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 32 Mio / Longs darunter 32 Mio $ (+-3 %); groesste Cluster 47500 (Short) / 44200 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 17 h, OI 1168 BTC), Kurs +0.9 % davon"
+   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 17 h, OI 1152 BTC), Kurs +0.9 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 22 Dec 2026: +0 Mio $ (3 Tage -204 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.018,
+ "coinbase_praemie_1h_pct": -0.014,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
