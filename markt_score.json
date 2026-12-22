@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-22 14:56",
- "kurs": 45364,
+ "zeit_utc": "2026-12-22 15:01",
+ "kurs": 45454,
  "score": -4,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -8,9 +8,9 @@
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
-  "adx_1h": 20,
-  "choppiness": 59,
-  "oi_1h_pct": 0.96
+  "adx_1h": 19,
+  "choppiness": 60,
+  "oi_1h_pct": 1.69
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H ab"
   },
   "Funding/OI": {
-   "punkte": 0,
-   "info": "Funding 0.0010 %/h"
+   "punkte": 1,
+   "info": "Funding 0.0013 %/h, neue Longs (OI +1.7 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 49 / 2 %: 50 / 5 %: 53), vor 1 h +1 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 48 / 2 %: 50 / 5 %: 51), vor 1 h -3 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,27 +42,27 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot -6 % / Perp +5 % netto, Kurs +0.3 % -> gemischt"
+   "punkte": -1,
+   "info": "1h OKX: Spot -5 % / Perp +11 % netto, Kurs +0.7 % -> Anstieg nur durch Perps, Spot verkauft (hohl)"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 3, jung-weg 5, mitgewandert 4; netto -28 Mio $; 0 von 1 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 3, jung-weg 6, mitgewandert 3; netto -28 Mio $; 0 von 0 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 33 Mio / Longs darunter 32 Mio $ (+-3 %); groesste Cluster 47500 (Short) / 44200 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 40 Mio / Longs darunter 34 Mio $ (+-3 %); groesste Cluster 47500 (Short) / 44200 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 17 h, OI 1144 BTC), Kurs +0.8 % davon"
+   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 17 h, OI 1146 BTC), Kurs +1.0 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 22 Dec 2026: +0 Mio $ (3 Tage -204 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.015,
+ "coinbase_praemie_1h_pct": -0.017,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
