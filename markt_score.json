@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-22 23:46",
- "kurs": 48033,
+ "zeit_utc": "2026-12-22 23:51",
+ "kurs": 47997,
  "score": -6,
  "schwelle": 5,
  "score_richtung": "VERKAUFEN",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 23,
   "choppiness": 24,
-  "oi_1h_pct": -2.2
+  "oi_1h_pct": -2.17
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 54 % gewichtet (1 %: 52 / 2 %: 56 / 5 %: 54), vor 1 h +1 Punkte (Coinbase+HL+OKX); 14 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 54 % gewichtet (1 %: 52 / 2 %: 56 / 5 %: 55), vor 1 h +0 Punkte (Coinbase+HL+OKX); 7 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": -1,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -11 % / Perp -4 % netto, Kurs +0.0 % -> gemischt"
+   "info": "1h OKX: Spot -14 % / Perp -4 % netto, Kurs -0.1 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 2, mitgewandert 8; netto -1 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 2, mitgewandert 8; netto +3 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 8 h, OI 1643 BTC), Kurs +6.7 % davon"
+   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 8 h, OI 1644 BTC), Kurs +6.7 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 22 Dec 2026: +7 Mio $ (3 Tage -197 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.034,
+ "coinbase_praemie_1h_pct": -0.033,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
