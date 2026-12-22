@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-22 14:16",
- "kurs": 45421,
+ "zeit_utc": "2026-12-22 14:21",
+ "kurs": 45310,
  "score": -4,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 59,
-  "oi_1h_pct": -0.59
+  "oi_1h_pct": -0.53
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0003 %/h"
+   "info": "Funding 0.0004 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 48 % gewichtet (1 %: 48 / 2 %: 47 / 5 %: 51), vor 1 h -5 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 52 % gewichtet (1 %: 53 / 2 %: 50 / 5 %: 52), vor 1 h -0 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -8 % / Perp +1 % netto, Kurs +0.5 % -> gemischt"
+   "info": "1h OKX: Spot -10 % / Perp +2 % netto, Kurs +0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 1, jung-weg 5, mitgewandert 4, weggezogen 1; netto -23 Mio $; 0 von 1 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 1, jung-weg 3, mitgewandert 5, weggezogen 1; netto -23 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 45500 (Verfall 23.12. 09:00, in 18 h, OI 1107 BTC), Kurs -0.2 % davon"
+   "info": "Max Pain 45500 (Verfall 23.12. 09:00, in 18 h, OI 1127 BTC), Kurs -0.4 % davon"
   },
   "ETF": {
    "punkte": 0,
