@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-22 00:06",
- "kurs": 45004,
- "score": -3,
+ "zeit_utc": "2026-12-22 00:11",
+ "kurs": 44980,
+ "score": -2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 37,
   "choppiness": 59,
-  "oi_1h_pct": 1.64
+  "oi_1h_pct": 1.66
  },
  "bausteine": {
   "Trend": {
@@ -22,8 +22,8 @@
    "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
-   "punkte": -1,
-   "info": "Kaeufer 40 % gewichtet (1 %: 38 / 2 %: 40 / 5 %: 46), vor 1 h -16 Punkte (Coinbase+HL+OKX); 202 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": 0,
+   "info": "Kaeufer 57 % gewichtet (1 %: 57 / 2 %: 58 / 5 %: 57), vor 1 h +2 Punkte (Coinbase+HL+OKX); 196 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +23 % / Perp -1 % netto, Kurs -0.2 % -> gemischt"
+   "info": "1h OKX: Spot +23 % / Perp +2 % netto, Kurs -0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen 1, gefressen-jung 1, jung-weg 5, mitgewandert 10, spoof 2; netto -91 Mio $; 1 von 7 Waenden stehen >= 30 Min; echte Kaufwand 44000 (7 Mio, Coinbase)"
+   "info": "30 Min: gefressen 1, gefressen-jung 1, jung-weg 4, mitgewandert 9, spoof 2; netto -91 Mio $; 1 von 8 Waenden stehen >= 30 Min; echte Kaufwand 44000 (7 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
