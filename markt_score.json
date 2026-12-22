@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-22 19:36",
- "kurs": 45301,
+ "zeit_utc": "2026-12-22 19:41",
+ "kurs": 45339,
  "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 16,
   "choppiness": 64,
-  "oi_1h_pct": -0.03
+  "oi_1h_pct": -0.14
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0009 %/h"
+   "info": "Funding 0.0010 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 43 % gewichtet (1 %: 41 / 2 %: 44 / 5 %: 47), vor 1 h -7 Punkte (Coinbase+HL+OKX); 54 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 50 % gewichtet (1 %: 49 / 2 %: 50 / 5 %: 51), vor 1 h -0 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.0 Mio $"
+   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.1 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +12 % / Perp -14 % netto, Kurs +0.6 % -> gemischt"
+   "info": "1h OKX: Spot +19 % / Perp -10 % netto, Kurs +0.7 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 1, mitgewandert 4; netto +2 Mio $; 0 von 5 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 3, mitgewandert 5; netto +2 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 45500 (Verfall 23.12. 09:00, in 12 h, OI 1459 BTC), Kurs -0.4 % davon"
+   "info": "Max Pain 45500 (Verfall 23.12. 09:00, in 12 h, OI 1478 BTC), Kurs -0.4 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 22 Dec 2026: +0 Mio $ (3 Tage -204 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.028,
+ "coinbase_praemie_1h_pct": -0.026,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
