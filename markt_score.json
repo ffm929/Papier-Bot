@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-22 08:56",
- "kurs": 45583,
- "score": 1,
+ "zeit_utc": "2026-12-22 09:01",
+ "kurs": 45572,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
-  "adx_1h": 29,
-  "choppiness": 48,
-  "oi_1h_pct": 1.09
+  "adx_1h": 27,
+  "choppiness": 52,
+  "oi_1h_pct": 0.06
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H ab"
   },
   "Funding/OI": {
-   "punkte": 1,
-   "info": "Funding 0.0013 %/h, neue Longs (OI +1.1 %)"
+   "punkte": 0,
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 44 % gewichtet (1 %: 40 / 2 %: 46 / 5 %: 51), vor 1 h -9 Punkte (Coinbase+HL+OKX); 22 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 48 % gewichtet (1 %: 47 / 2 %: 49 / 5 %: 51), vor 1 h -5 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,7 +35,7 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 40 % unter Strategy-Einstand"
+   "info": "News 12h (7 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 40 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +4 % / Perp +8 % netto, Kurs +1.7 % -> gemischt"
+   "info": "1h OKX: Spot +2 % / Perp +7 % netto, Kurs +1.4 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 6, jung-weg 3, mitgewandert 9, weggezogen 1; netto +9 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 6, jung-weg 2, mitgewandert 8, weggezogen 1; netto -1 Mio $; 0 von 1 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 1,
