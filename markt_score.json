@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-23 03:16",
- "kurs": 47233,
+ "zeit_utc": "2026-12-23 03:21",
+ "kurs": 47106,
  "score": -5,
  "schwelle": 5,
  "score_richtung": "VERKAUFEN",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 30,
   "choppiness": 30,
-  "oi_1h_pct": -0.5
+  "oi_1h_pct": -0.54
  },
  "bausteine": {
   "Trend": {
@@ -23,11 +23,11 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 52 / 2 %: 53 / 5 %: 51), vor 1 h -2 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 56 % gewichtet (1 %: 58 / 2 %: 55 / 5 %: 53), vor 1 h +3 Punkte (Coinbase+HL+OKX); 24 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.6 Mio $"
+   "info": "1h OKX: Longs 0.1 Mio / Shorts 0.4 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -35,7 +35,7 @@
   },
   "Institutionen": {
    "punkte": -2,
-   "info": "News 12h (12 Artikel): 1 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 37 % unter Strategy-Einstand"
+   "info": "News 12h (11 Artikel): 1 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 38 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +19 % / Perp +4 % netto, Kurs +0.0 % -> gemischt"
+   "info": "1h OKX: Spot -3 % / Perp +2 % netto, Kurs -0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 3, jung-weg 4, mitgewandert 10; netto +6 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 3, jung-weg 5, mitgewandert 7; netto +6 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 3 Mio / Longs darunter 12 Mio $ (+-3 %); groesste Cluster 49200 (Short) / 46000 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 2 Mio / Longs darunter 12 Mio $ (+-3 %); groesste Cluster 49200 (Short) / 46000 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 5 h, OI 1690 BTC), Kurs +5.0 % davon"
+   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 5 h, OI 1690 BTC), Kurs +4.7 % davon"
   },
   "ETF": {
    "punkte": 0,
