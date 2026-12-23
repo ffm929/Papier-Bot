@@ -1,5 +1,5 @@
 """
-Schattenmodus News EURUSD (ohne Echtgeld) -> schatten_news_journal.csv + Telegram
+Schattenmodus News EURUSD (ohne Echtgeld) -> schatten_news_journal.csv (ohne Telegram seit 23.12.2026)
 
 Zwei Regeln aus dem News-Backtest vom 08.12.2026 (backtests/news_systeme.py), die als einzige
 im Training (2020-2023) UND blind (2024-2026) im Plus waren - bei ~120 getesteten Kombis evtl. Zufall,
@@ -11,7 +11,8 @@ deshalb nur Schattenmodus:
   Kosten 1,5 Pips je Trade. Kurse: Yahoo EURUSD=X (1 Minute). Termine: Forex-Factory-Wochenkalender.
 
 Laeuft per takt.py: Mo-Fr 13:35 und 14:35 UTC (Einstieg, je nach Sommerzeit trifft einer 09:35 NY)
-und 21:05 UTC (Ausstieg). Telegram nur bei Einstieg und Ausstieg.
+und 21:05 UTC (Ausstieg). Seit 23.12.2026 KEIN Telegram mehr (Wunsch Noman): der Workflow gibt
+keinen Token mit, Meldungen landen nur im Log; Ergebnisse stehen in schatten_news_journal.csv.
 """
 import os
 import json
