@@ -288,12 +288,17 @@ def ausfuehren(sig, sl, tp, st, telegram, ziel_fn=None):
         rest = menge_ist - halb
         g2 = rest * abs(tp - ein) - rest * (ein + tp) * satz
         vorgezogen = abs(tp - tp_orig) >= 10 or abs(tp1 - tp1_orig) >= 10
-        txt = ("Einstieg: %s\nStop: %s  (Verlust %s)\nTeilgewinn: %s  (Hälfte, %s)\nZiel Rest: %s  (%s)\n"
+        # seit 23.12.2026 (Wunsch Noman): beim Teilgewinn auch zeigen, was die offene Haelfte dann schon bringt
+        offen1 = rest * abs(tp1 - ein) - rest * ein * satz   # Buchgewinn der offenen Haelfte bei 1R (Einstiegsgebuehr anteilig)
+        txt = ("Einstieg: %s\nStop: %s  (Verlust %s)\n\nTeilgewinn bei %s:\n"
+               "  verkaufte Hälfte: %s (fest aufs Konto)\n  offene Hälfte: %s (läuft weiter)\n"
+               "  Stand gesamt: %s\nZiel Rest: %s  (offene Hälfte %s)\n"
                "Alles erreicht: %s%s\n\n"
                "Menge: %s BTC (Wert %s)\nEinsatz: %s bei %dx\nGebühr Einstieg: %s\nKonto: %s\n\n"
                "Beträge netto inkl. Gebühren, ohne Funding. Der Stop ist eine Market-Order – "
                "der Ausführungskurs kann um wenige $ abweichen. Ziele liegen als Limit-Orders im Orderbuch." % (
                    usd(ein, 1), usd(sl), geld(-verlust, 2), usd(tp1), geld(g1, 2, vz=True),
+                   geld(offen1, 2, vz=True), geld(g1 + offen1, 2, vz=True),
                    usd(tp), geld(g2, 2, vz=True), geld(g1 + g2, 2, vz=True),
                    "\n🎯 Ziel vor echte Wand vorgezogen" if vorgezogen else "",
                    zahl(menge_ist, 5), geld(menge_ist * ein, 2), geld(einsatz, 2), HEBEL, geld(geb_ein, 2),
@@ -365,9 +370,14 @@ def pruefen(st, telegram, auswertung_fn=None):
             h["sl"], h["be"] = h["ein"], True
             st["hl2"] = h
             d = w.details_seit(h["t"]) if h.get("t") else {"kurs": 0.0, "gebuehr": 0.0, "funding": 0.0, "netto": 0.0}
-            telegram("✅ BTC: Teilgewinn mitgenommen %s\n  Kurs: %s\n  Gebühren bisher: %s\n  Funding bisher: %s\n"
+            offen = abs(pos) * abs(h.get("tp1", h["ein"]) - h["ein"])   # Buchgewinn der offenen Haelfte (seit 23.12.)
+            telegram("✅ BTC: Teilgewinn mitgenommen %s (verkaufte Hälfte, fest aufs Konto)\n"
+                     "  offene Hälfte: ca. %s (läuft weiter bis %s)\n  Stand gesamt: ca. %s\n"
+                     "  Kurs: %s\n  Gebühren bisher: %s\n  Funding bisher: %s\n"
                      "Stop der Restposition auf Einstieg %s – ab hier höchstens die Ausstiegsgebühr als Verlust" % (
-                geld(d["netto"], 2, vz=True), geld(d["kurs"], 2, vz=True), geld(-d["gebuehr"], 2),
+                geld(d["netto"], 2, vz=True), geld(offen, 2, vz=True), usd(h.get("tp", 0)),
+                geld(d["netto"] + offen, 2, vz=True),
+                geld(d["kurs"], 2, vz=True), geld(-d["gebuehr"], 2),
                 geld(d["funding"], 2, vz=True), usd(h["ein"], 1)))
             info.append("Teilgewinn, Stop auf Einstieg")
         if not stops:
