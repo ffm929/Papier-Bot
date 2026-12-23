@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-23 21:16",
- "kurs": 46943,
- "score": -3,
+ "zeit_utc": "2026-12-23 21:21",
+ "kurs": 46951,
+ "score": -4,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 51,
-  "oi_1h_pct": -0.95
+  "oi_1h_pct": -1.09
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "info": "Funding 0.0013 %/h, Positionen schliessen (OI -1.1 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 52 / 2 %: 53 / 5 %: 51), vor 1 h +4 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 53 % gewichtet (1 %: 53 / 2 %: 53 / 5 %: 51), vor 1 h +6 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -20 % / Perp -7 % netto, Kurs -0.3 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -18 % / Perp -8 % netto, Kurs -0.3 % -> Spot und Perps verkaufen"
   },
   "Waende": {
-   "punkte": 1,
-   "info": "30 Min: gefressen 2, gefressen-jung 3, jung-weg 4, mitgewandert 7, spoof 1; netto +19 Mio $; 0 von 1 Waenden stehen >= 30 Min"
+   "punkte": 0,
+   "info": "30 Min: gefressen-jung 2, jung-weg 4, mitgewandert 5, spoof 1; netto +7 Mio $; 0 von 1 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 23 Dec 2026: +0 Mio $ (3 Tage -294 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.033,
+ "coinbase_praemie_1h_pct": -0.032,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
