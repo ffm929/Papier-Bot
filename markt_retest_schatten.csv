@@ -2,3 +2,4 @@ einstieg,ende,richtung,kurs_signal,retest_preis,sl,tp,gefuellt,ergebnis,r_retest
 18.12. 04:26,18.12. 15:51,VERKAUF,44492,44814,45457,42563,ja,Stop,-1.0,0.35,ja,1,
 19.12. 03:41,21.12. 12:11,VERKAUF,46914,47236,47878,44985,ja,Ziel,3.5,0.47,nein,0,0.49
 21.12. 11:21,22.12. 04:56,VERKAUF,45192,45413,45855,43866,ja,Stop,-1.0,0.35,ja,0,1.32
+23.12. 01:31,23.12. 13:41,VERKAUF,47581,47920,48599,45546,nein,kein Retest in 12 h,0.0,0.09,nein,0,0.39
