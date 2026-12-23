@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-23 16:01",
- "kurs": 46726,
- "score": -1,
+ "zeit_utc": "2026-12-23 16:06",
+ "kurs": 46740,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 26,
   "choppiness": 56,
-  "oi_1h_pct": -1.09
+  "oi_1h_pct": -1.04
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0013 %/h, Positionen schliessen (OI -1.1 %)"
+   "info": "Funding 0.0013 %/h, Positionen schliessen (OI -1.0 %)"
   },
   "Orderbuch": {
-   "punkte": -1,
-   "info": "Kaeufer 46 % gewichtet (1 %: 46 / 2 %: 47 / 5 %: 46), vor 1 h -11 Punkte (Coinbase+HL+OKX); 2 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": 0,
+   "info": "Kaeufer 48 % gewichtet (1 %: 49 / 2 %: 49 / 5 %: 47), vor 1 h -9 Punkte (Coinbase+HL+OKX); 23 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.2 Mio / Shorts 0.3 Mio $"
+   "info": "1h OKX: Longs 0.1 Mio / Shorts 0.3 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -23 % / Perp +3 % netto, Kurs +0.3 % -> gemischt"
+   "info": "1h OKX: Spot -23 % / Perp +2 % netto, Kurs +0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 9, mitgewandert 8; netto +10 Mio $; 0 von 1 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 6, mitgewandert 8; netto +10 Mio $; 0 von 4 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 13 Mio / Longs darunter 15 Mio $ (+-3 %); groesste Cluster 48100 (Short) / 46000 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 15 Mio $ (+-3 %); groesste Cluster 48100 (Short) / 46000 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 16 h, OI 2014 BTC), Kurs +1.6 % davon"
+   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 16 h, OI 2029 BTC), Kurs +1.6 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 23 Dec 2026: +0 Mio $ (3 Tage -294 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.029,
+ "coinbase_praemie_1h_pct": -0.03,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
