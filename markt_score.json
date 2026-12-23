@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-23 22:16",
- "kurs": 47250,
- "score": -2,
+ "zeit_utc": "2026-12-23 22:21",
+ "kurs": 47159,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 19,
   "choppiness": 53,
-  "oi_1h_pct": -0.97
+  "oi_1h_pct": -0.31
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 48 / 2 %: 46 / 5 %: 47), vor 1 h -6 Punkte (Coinbase+HL+OKX); 28 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 53 / 2 %: 48 / 5 %: 50), vor 1 h -2 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +0 % / Perp +16 % netto, Kurs +0.1 % -> gemischt"
+   "info": "1h OKX: Spot -4 % / Perp +18 % netto, Kurs -0.1 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 3, mitgewandert 7; netto +0 Mio $; 0 von 4 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 6, mitgewandert 6; netto +0 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
-   "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 22 Mio / Longs darunter 14 Mio $ (+-3 %); groesste Cluster 49600 (Short) / 46000 (Long)"
+   "punkte": 0,
+   "info": "geschaetzt (OKX): Shorts darueber 20 Mio / Longs darunter 16 Mio $ (+-3 %); groesste Cluster 49100 (Short) / 46000 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 10 h, OI 2531 BTC), Kurs +2.7 % davon"
+   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 10 h, OI 2533 BTC), Kurs +2.5 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 23 Dec 2026: +0 Mio $ (3 Tage -294 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.026,
+ "coinbase_praemie_1h_pct": -0.028,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
