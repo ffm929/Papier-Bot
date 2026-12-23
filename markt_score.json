@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-23 05:11",
- "kurs": 47126,
- "score": -5,
+ "zeit_utc": "2026-12-23 05:16",
+ "kurs": 47167,
+ "score": -3,
  "schwelle": 5,
- "score_richtung": "VERKAUFEN",
- "signal": "VERKAUFEN",
+ "score_richtung": "neutral",
+ "signal": "keins",
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
   "adx_1h": 30,
   "choppiness": 31,
-  "oi_1h_pct": -0.06
+  "oi_1h_pct": -0.13
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 54 % gewichtet (1 %: 55 / 2 %: 53 / 5 %: 52), vor 1 h +3 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 51 / 2 %: 51 / 5 %: 51), vor 1 h +2 Punkte (Coinbase+HL+OKX); 12 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -34,8 +34,8 @@
    "info": "Fear & Greed 10"
   },
   "Institutionen": {
-   "punkte": -2,
-   "info": "News 12h (10 Artikel): 1 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 38 % unter Strategy-Einstand"
+   "punkte": 0,
+   "info": "News 12h (9 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 37 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -7 % / Perp +2 % netto, Kurs +0.2 % -> gemischt"
+   "info": "1h OKX: Spot -4 % / Perp +2 % netto, Kurs +0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 4, mitgewandert 11; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 3, mitgewandert 9; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 3 h, OI 2124 BTC), Kurs +4.7 % davon"
+   "info": "Max Pain 45000 (Verfall 23.12. 09:00, in 3 h, OI 2137 BTC), Kurs +4.8 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 22 Dec 2026: -77 Mio $ (3 Tage -281 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.031,
+ "coinbase_praemie_1h_pct": -0.028,
  "absorption": "keine",
  "bounce_gefahr_l14": "gegen Shorts",
  "offener_trade": {
