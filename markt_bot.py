@@ -1646,6 +1646,70 @@ def teil_nachtragen(st, now):
     print("Teil-Schatten: %d alte Trades nachgetragen" % len(gesehen))
 
 
+NACH_DATEI = os.path.join(DATEN, "markt_nachlegen_schatten.csv")
+NACH_PLAENE = {"0.5/0.5": 0.5, "0.5/1": 1.0, "0.5/rest": None}   # Stop 0,5 R; Ziel in R des Haupttrades (None = dessen Restziel)
+NACH_KOSTEN = 0.001            # 0,1 % vom Kurs je Nachkauf (Gebuehren + Slippage)
+
+
+def nachlegen_signal(st, tr, sig, sperre, kurs, score, now):
+    """NUR SCHATTEN (seit 23.12.2026, Wunsch Noman: nach dem Teilgewinn nochmal nachlegen, aber nur unter
+    strengeren Bedingungen). Ausloeser: Der Haupttrade hat 1R erreicht (Teilgewinn) UND ein neues Signal in
+    Trade-Richtung besteht alle Filter (Score >= +-5, Veto, Trendfilter = voller Trend), keine Fed-Sperre.
+    Hoechstens ein Nachkauf je Haupttrade. Stop 0,5 R (R = Stop-Abstand des Haupttrades), Ziele 0,5 R / 1 R /
+    Restziel des Haupttrades. Ergebnis in R des Nachkaufs (1 = sein Stop-Abstand), nach Kosten. Aendert nichts."""
+    if not tr or tr.get("nachgelegt") or sig != tr["dir"] or sperre:
+        return
+    R = abs(tr["en"] - tr["sl"])
+    if (tr.get("best", tr["en"]) - tr["en"]) * tr["dir"] < R:      # Teilgewinn (1R) noch nicht erreicht
+        return
+    d, risk = sig, 0.5 * R
+    v = {}
+    for k, zr in NACH_PLAENE.items():
+        tp = tr["tp_orig"] if zr is None else kurs + d * zr * R
+        if (tp - kurs) * d > 0:                                     # Restziel liegt noch vor dem Kurs
+            v[k] = {"tp": tp, "r": None, "ende": None}
+    tr["nachgelegt"] = 1
+    if not v:
+        return
+    st.setdefault("nachlegen_schatten", []).append({"t": now, "dir": d, "en": kurs, "sl": kurs - d * risk,
+                                                     "risk": risk, "score": score, "t_haupt": tr["t"], "bis": now, "v": v})
+    print("Nachlegen-Schatten: %s bei %.0f, Stop %.0f, Ziele %s" % (
+        "KAUF" if d == 1 else "VERKAUF", kurs, kurs - d * risk, " / ".join("%.0f" % x["tp"] for x in v.values())))
+
+
+def nachlegen_pruefen(st, m5, now):
+    rest = []
+    for s_ in st.get("nachlegen_schatten") or []:
+        d, en, risk = s_["dir"], s_["en"], s_["risk"]
+        kosten = en * NACH_KOSTEN / risk
+        for x in m5:
+            if x["t"] < s_["bis"] or x["t"] + 300 > now:
+                continue
+            s_["bis"] = x["t"] + 300
+            gegen = x["h"] if d < 0 else x["l"]
+            fuer = x["l"] if d < 0 else x["h"]
+            for v in s_["v"].values():
+                if v["ende"] is not None:
+                    continue
+                if x["t"] > s_["t"] + STOP_FRIST:
+                    v["r"], v["ende"] = (x["o"] - en) * d / risk - kosten, "Frist"
+                elif (gegen - s_["sl"]) * d <= 0:                   # Stop zuerst, wenn beides in einer Kerze
+                    v["r"], v["ende"] = -1.0 - kosten, "Stop"
+                elif (fuer - v["tp"]) * d >= 0:
+                    v["r"], v["ende"] = (v["tp"] - en) * d / risk - kosten, "Ziel"
+        if any(v["ende"] is None for v in s_["v"].values()):
+            rest.append(s_)
+            continue
+        keys = list(NACH_PLAENE)
+        anhaengen(NACH_DATEI, ["einstieg", "richtung", "kurs", "score", "haupt_einstieg", "risiko_usd"]
+                  + ["r_" + k for k in keys] + ["ende_" + k for k in keys],
+                  [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(en), s_["score"], zeit(s_["t_haupt"]), round(risk)]
+                  + [round(s_["v"][k]["r"], 2) if k in s_["v"] else "" for k in keys]
+                  + [s_["v"][k]["ende"] if k in s_["v"] else "" for k in keys])
+        print("Nachlegen-Schatten beendet: " + " ".join("%s %+.2f R" % (k, v["r"]) for k, v in s_["v"].items()))
+    st["nachlegen_schatten"] = rest
+
+
 SCORE_DATEI = os.path.join(DATEN, "markt_score.json")
 
 
@@ -1987,6 +2051,7 @@ def lauf(status=False):
         haufen_pruefen(st, m5 or kerzen("5m", 1), now)
         teil_nachtragen(st, now)                          # Drei-Teilverkaeufe-Schatten (seit 21.12.2026)
         teil_pruefen(st, m5 or kerzen("5m", 1), now)
+        nachlegen_pruefen(st, m5 or kerzen("5m", 1), now)      # Nachlegen-Schatten (seit 23.12.2026)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -2051,6 +2116,10 @@ def lauf(status=False):
             st["tf_schatten"] = {"t": now, "dir": sig, "en": kurs, "sl": kurs - sig * 1.5 * a, "tp": kurs + sig * 3.0 * a,
                                  "score": score, "code": tf_code, "adx": tw["adx"], "chop": tw["chop"], "doi": tw["doi"]}
         sig = 0
+    try:                                                  # Nachlegen-Schatten (seit 23.12.2026, nur beobachten)
+        nachlegen_signal(st, tr, sig, sperre, kurs, score, now)
+    except Exception as e:
+        print("Nachlegen-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     try:                                                  # Score fuer den Claude-Bot (seit 21.12.2026)
         score_veroeffentlichen(st, now, kurs, score, sig, teile, verworfen, tf_text, tw, sperre, tr)
     except Exception as e:
