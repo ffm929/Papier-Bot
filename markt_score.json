@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-23 18:16",
- "kurs": 46919,
+ "zeit_utc": "2026-12-23 18:21",
+ "kurs": 46914,
  "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 23,
   "choppiness": 53,
-  "oi_1h_pct": 0.71
+  "oi_1h_pct": 0.77
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 48 % gewichtet (1 %: 48 / 2 %: 49 / 5 %: 47), vor 1 h -2 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 52 / 2 %: 51 / 5 %: 49), vor 1 h +3 Punkte (Coinbase+HL+OKX); 22 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -9 % / Perp -4 % netto, Kurs +0.4 % -> gemischt"
+   "info": "1h OKX: Spot -10 % / Perp -5 % netto, Kurs +0.4 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 4, jung-weg 6, mitgewandert 13; netto +1 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 4, jung-weg 6, mitgewandert 11; netto +1 Mio $; 0 von 4 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
