@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-23 19:16",
- "kurs": 47002,
+ "zeit_utc": "2026-12-23 19:21",
+ "kurs": 46999,
  "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 21,
   "choppiness": 51,
-  "oi_1h_pct": 0.38
+  "oi_1h_pct": 0.46
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 49 % gewichtet (1 %: 49 / 2 %: 49 / 5 %: 47), vor 1 h -2 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 48 % gewichtet (1 %: 48 / 2 %: 48 / 5 %: 48), vor 1 h -1 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -1 % / Perp +10 % netto, Kurs +0.1 % -> gemischt"
+   "info": "1h OKX: Spot -2 % / Perp +7 % netto, Kurs +0.1 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 13 h, OI 2348 BTC), Kurs +2.2 % davon"
+   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 13 h, OI 2446 BTC), Kurs +2.2 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 23 Dec 2026: +0 Mio $ (3 Tage -294 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.033,
+ "coinbase_praemie_1h_pct": -0.034,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
