@@ -1653,28 +1653,52 @@ NACH_KOSTEN = 0.001            # 0,1 % vom Kurs je Nachkauf (Gebuehren + Slippag
 
 def nachlegen_signal(st, tr, sig, sperre, kurs, score, now):
     """NUR SCHATTEN (seit 23.12.2026, Wunsch Noman: nach dem Teilgewinn nochmal nachlegen, aber nur unter
-    strengeren Bedingungen). Ausloeser: Der Haupttrade hat 1R erreicht (Teilgewinn) UND ein neues Signal in
-    Trade-Richtung besteht alle Filter (Score >= +-5, Veto, Trendfilter = voller Trend), keine Fed-Sperre.
-    Hoechstens ein Nachkauf je Haupttrade. Stop 0,5 R (R = Stop-Abstand des Haupttrades), Ziele 0,5 R / 1 R /
-    Restziel des Haupttrades. Ergebnis in R des Nachkaufs (1 = sein Stop-Abstand), nach Kosten. Aendert nichts."""
+    strengeren Bedingungen). Variante "signal": Der Haupttrade hat 1R erreicht (Teilgewinn) UND ein neues Signal
+    in Trade-Richtung besteht alle Filter (Score >= +-5, Veto, Trendfilter = voller Trend), keine Fed-Sperre.
+    Hoechstens ein Nachkauf je Haupttrade und Variante. Stop 0,5 R (R = Stop-Abstand des Haupttrades), Ziele
+    0,5 R / 1 R / Restziel des Haupttrades. Ergebnis in R des Nachkaufs (1 = sein Stop-Abstand), nach Kosten."""
     if not tr or tr.get("nachgelegt") or sig != tr["dir"] or sperre:
         return
-    R = abs(tr["en"] - tr["sl"])
-    if (tr.get("best", tr["en"]) - tr["en"]) * tr["dir"] < R:      # Teilgewinn (1R) noch nicht erreicht
+    if _nach_teilgewinn(tr):
+        tr["nachgelegt"] = 1
+        _nachlegen_anlegen(st, tr, kurs, score, now, "signal")
+
+
+def nachlegen_fluss(st, tr, teile, sperre, kurs, score, now):
+    """NUR SCHATTEN, Variante "spot_perp" (seit 23.12.2026, Wunsch Noman): nach dem Teilgewinn nachlegen, wenn
+    Spot UND Perps in der letzten Stunde beide deutlich in Trade-Richtung handeln (je > 5 % netto), auch wenn der
+    4H-Trend dagegen zeigt. Der Gesamttrend darf nicht gegen den Trade stehen (84T in Richtung), Veto muss passen."""
+    if not tr or tr.get("nachgelegt_fluss") or sperre:
         return
-    d, risk = sig, 0.5 * R
+    d = tr["dir"]
+    if "Spot und Perps %s" % ("kaufen" if d == 1 else "verkaufen") not in teile.get("Spot/Perp", (0, ""))[1]:
+        return
+    if teile.get("Trend", (0,))[0] * d < 0 or not _nach_teilgewinn(tr):
+        return
+    if veto(d, teile, kurs, abs(tr["en"] - tr["sl"])):
+        return
+    tr["nachgelegt_fluss"] = 1
+    _nachlegen_anlegen(st, tr, kurs, score, now, "spot_perp")
+
+
+def _nach_teilgewinn(tr):
+    return (tr.get("best", tr["en"]) - tr["en"]) * tr["dir"] >= abs(tr["en"] - tr["sl"])   # 1R erreicht
+
+
+def _nachlegen_anlegen(st, tr, kurs, score, now, art):
+    d, R = tr["dir"], abs(tr["en"] - tr["sl"])
+    risk = 0.5 * R
     v = {}
     for k, zr in NACH_PLAENE.items():
         tp = tr["tp_orig"] if zr is None else kurs + d * zr * R
         if (tp - kurs) * d > 0:                                     # Restziel liegt noch vor dem Kurs
             v[k] = {"tp": tp, "r": None, "ende": None}
-    tr["nachgelegt"] = 1
     if not v:
         return
-    st.setdefault("nachlegen_schatten", []).append({"t": now, "dir": d, "en": kurs, "sl": kurs - d * risk,
+    st.setdefault("nachlegen_schatten", []).append({"t": now, "dir": d, "en": kurs, "sl": kurs - d * risk, "art": art,
                                                      "risk": risk, "score": score, "t_haupt": tr["t"], "bis": now, "v": v})
-    print("Nachlegen-Schatten: %s bei %.0f, Stop %.0f, Ziele %s" % (
-        "KAUF" if d == 1 else "VERKAUF", kurs, kurs - d * risk, " / ".join("%.0f" % x["tp"] for x in v.values())))
+    print("Nachlegen-Schatten (%s): %s bei %.0f, Stop %.0f, Ziele %s" % (
+        art, "KAUF" if d == 1 else "VERKAUF", kurs, kurs - d * risk, " / ".join("%.0f" % x["tp"] for x in v.values())))
 
 
 def nachlegen_pruefen(st, m5, now):
@@ -1701,9 +1725,10 @@ def nachlegen_pruefen(st, m5, now):
             rest.append(s_)
             continue
         keys = list(NACH_PLAENE)
-        anhaengen(NACH_DATEI, ["einstieg", "richtung", "kurs", "score", "haupt_einstieg", "risiko_usd"]
+        anhaengen(NACH_DATEI, ["einstieg", "art", "richtung", "kurs", "score", "haupt_einstieg", "risiko_usd"]
                   + ["r_" + k for k in keys] + ["ende_" + k for k in keys],
-                  [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(en), s_["score"], zeit(s_["t_haupt"]), round(risk)]
+                  [zeit(s_["t"]), s_.get("art", "signal"), "KAUF" if d == 1 else "VERKAUF", round(en), s_["score"],
+                   zeit(s_["t_haupt"]), round(risk)]
                   + [round(s_["v"][k]["r"], 2) if k in s_["v"] else "" for k in keys]
                   + [s_["v"][k]["ende"] if k in s_["v"] else "" for k in keys])
         print("Nachlegen-Schatten beendet: " + " ".join("%s %+.2f R" % (k, v["r"]) for k, v in s_["v"].items()))
@@ -2118,6 +2143,7 @@ def lauf(status=False):
         sig = 0
     try:                                                  # Nachlegen-Schatten (seit 23.12.2026, nur beobachten)
         nachlegen_signal(st, tr, sig, sperre, kurs, score, now)
+        nachlegen_fluss(st, tr, teile, sperre, kurs, score, now)   # Variante Spot+Perp (auch gegen 4H-Trend)
     except Exception as e:
         print("Nachlegen-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     try:                                                  # Score fuer den Claude-Bot (seit 21.12.2026)

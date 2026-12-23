@@ -291,10 +291,16 @@ def nachricht(jetzt, ts, bilanz):
     if nz:
         z += ["", "➕ Nachlegen nach Teilgewinn (Schatten seit 23.12., ändert nichts): %d Nachkäufe" % len(nz),
               "Stop 0,5 R, Ergebnis in R des Nachkaufs nach Kosten"]
-        for k, n in (("0.5/0.5", "Ziel 0,5 R (CRV 1:1)"), ("0.5/1", "Ziel 1 R (CRV 1:2)"), ("0.5/rest", "bis Restziel")):
-            rs = [float(x["r_" + k]) for x in nz if x.get("r_" + k) not in (None, "")]
-            if rs:
-                z.append("%s: %s R, %d %% im Plus" % (n, zahl(sum(rs), 1, vz=True), round(100 * sum(1 for r in rs if r > 0) / len(rs))))
+        for art, titel in (("signal", "neues Signal mit vollem Trend"), ("spot_perp", "Spot + Perps einig (auch gegen 4H)")):
+            na = [x for x in nz if x.get("art", "signal") == art]
+            if not na:
+                continue
+            z.append("%s: %d" % (titel, len(na)))
+            for k, n in (("0.5/0.5", "Ziel 0,5 R (CRV 1:1)"), ("0.5/1", "Ziel 1 R (CRV 1:2)"), ("0.5/rest", "bis Restziel")):
+                rs = [float(x["r_" + k]) for x in na if x.get("r_" + k) not in (None, "")]
+                if rs:
+                    z.append("  %s: %s R, %d %% im Plus" % (n, zahl(sum(rs), 1, vz=True),
+                                                            round(100 * sum(1 for r in rs if r > 0) / len(rs))))
     hs, ws = [], []                                          # Haufen-/Wand-Stop-Schatten (seit 21.12.2026)
     for x in lies("markt_haufen_schatten*.csv"):
         try:
