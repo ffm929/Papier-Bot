@@ -3,3 +3,4 @@ einstieg,richtung,score,kurs_ein,sl,tp,ausstieg,kurs_aus,grund,r,blockiert_weil,
 18.12. 20:36,VERKAUF,-5,45713,46472,44196,19.12. 02:31,46472,Stop,-1.0,seitwaerts+oi_faellt,24,45,-1.09
 22.12. 15:01,VERKAUF,-5,45204,45852,43907,22.12. 21:26,45852,Stop,-1.0,seitwaerts+oi_faellt,20,59,-1.81
 23.12. 00:31,VERKAUF,-6,48155,49132,46202,23.12. 16:21,46202,Ziel,2.0,oi_faellt,23,24,-1.84
+24.12. 16:11,KAUF,5,49660,49039,50903,24.12. 19:21,49039,Stop,-1.0,trend_halb,33,33,0.7
