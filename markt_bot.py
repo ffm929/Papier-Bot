@@ -1799,6 +1799,39 @@ def frueh2_anlegen(st, tr, teile, score, kurs, h1, a, sperre, now):
         "KAUF" if d == 1 else "VERKAUF", kurs, score, vorher / R, kurs - d * R))
 
 
+WENDE_DATEI = os.path.join(DATEN, "markt_wende_schatten.csv")
+
+
+def wende_anlegen(st, teile, score, kurs, d1, h4, a, sperre, now):
+    """NUR SCHATTEN (seit 24.12.2026, Wunsch Noman: die Wende erkennen, bevor der 84-Tage-Trend dreht; der dreht
+    erst Wochen nach dem Boden). Ausloeser: Score >= +5 (bzw. <= -5), 84T-Trend DAGEGEN, aber 4H (EMA20 > EMA50)
+    UND Tag (letzter Tagesschluss ueber EMA20 der Tageskerzen) in Signalrichtung; Veto (Fluss, Wand im Weg) muss
+    passen; keine Fed-Sperre. Hoechstens ein offener Wende-Schatten, gleiche Richtung fruehestens nach 6 h.
+    Stop 1,5 ATR wie echter Bot, Ziele 1 / 1,5 / 2 R, Ergebnis in R nach Kosten. Aendert nichts."""
+    if st.get("wende_schatten") or sperre or abs(score) < SCHWELLE or not a or len(d1) < 90 or len(h4) < 60:
+        return
+    d = 1 if score > 0 else -1
+    if now - (st.get("wende_letzt") or {}).get(str(d), 0) < FRUEH_PAUSE:
+        return
+    t84 = 1 if d1[-2]["c"] > d1[-85]["c"] else -1
+    if t84 * d >= 0:                                        # 84T in Richtung = normaler Bot-Fall
+        return
+    hc = [x["c"] for x in h4[:-1]]
+    dc = [x["c"] for x in d1[:-1]]
+    e20d = ema(dc, 20)
+    if (1 if ema(hc, 20) > ema(hc, 50) else -1) != d or (1 if dc[-1] > e20d else -1) != d:
+        return
+    if veto(d, teile, kurs, 1.5 * a):
+        return
+    R = 1.5 * a
+    st["wende_schatten"] = {"t": now, "dir": d, "en": kurs, "sl": kurs - d * R, "risk": R, "score": score, "bis": now,
+                            "extra": {"tag_schluss": round(dc[-1]), "tag_ema20": round(e20d), "trend": teile.get("Trend", (0, ""))[1]},
+                            "v": {"%.1f" % z: {"tp": kurs + d * z * R, "r": None, "ende": None} for z in FRUEH_ZIELE}}
+    st.setdefault("wende_letzt", {})[str(d)] = now
+    print("Wende-Schatten: %s bei %.0f (Score %+d, 84T dagegen, 4H + Tag dafuer), Stop %.0f" % (
+        "KAUF" if d == 1 else "VERKAUF", kurs, score, kurs - d * R))
+
+
 def frueh_pruefen(st, m5, now, key="frueh_schatten", datei=None):
     datei = datei or FRUEH_DATEI
     s_ = st.get(key)
@@ -2177,6 +2210,7 @@ def lauf(status=False):
         nachlegen_pruefen(st, m5 or kerzen("5m", 1), now)      # Nachlegen-Schatten (seit 23.12.2026)
         frueh_pruefen(st, m5 or kerzen("5m", 1), now)          # Frueh-Schatten (seit 24.12.2026)
         frueh_pruefen(st, m5 or kerzen("5m", 1), now, "frueh2_schatten", FRUEH2_DATEI)
+        frueh_pruefen(st, m5 or kerzen("5m", 1), now, "wende_schatten", WENDE_DATEI)   # Wende-Schatten (seit 24.12.2026)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -2246,6 +2280,7 @@ def lauf(status=False):
         nachlegen_fluss(st, tr, teile, sperre, kurs, score, now)   # Variante Spot+Perp (auch gegen 4H-Trend)
         frueh_anlegen(st, teile, score, kurs, atr(h1), sperre, now)  # Frueh-Schatten ab Score 3 (seit 24.12.2026)
         frueh2_anlegen(st, tr, teile, score, kurs, h1, atr(h1), sperre, now)  # Variante 2: nur wenn noch nicht gelaufen
+        wende_anlegen(st, teile, score, kurs, d1, h4, atr(h1), sperre, now)    # Wende: 4H + Tag dafuer, 84T dagegen
     except Exception as e:
         print("Nachlegen-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     try:                                                  # Score fuer den Claude-Bot (seit 21.12.2026)
