@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-24 05:56",
- "kurs": 47768,
- "score": 2,
+ "zeit_utc": "2026-12-24 06:01",
+ "kurs": 47670,
+ "score": 1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
-  "adx_1h": 15,
-  "choppiness": 47,
-  "oi_1h_pct": 0.45
+  "adx_1h": 16,
+  "choppiness": 46,
+  "oi_1h_pct": 0.49
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 41 % gewichtet (1 %: 42 / 2 %: 39 / 5 %: 41), vor 1 h -5 Punkte (Coinbase+HL+OKX); 43 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 45 % gewichtet (1 %: 46 / 2 %: 44 / 5 %: 46), vor 1 h -1 Punkte (Coinbase+HL+OKX); 4 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +15 % / Perp +10 % netto, Kurs +1.3 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +17 % / Perp +10 % netto, Kurs +1.0 % -> Spot und Perps kaufen"
   },
   "Waende": {
-   "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 5, mitgewandert 9; netto +1 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "punkte": -1,
+   "info": "30 Min: gefressen-jung 2, jung-weg 6, mitgewandert 6; netto -15 Mio $; 0 von 1 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 34 Mio / Longs darunter 4 Mio $ (+-3 %); groesste Cluster 49600 (Short) / 46000 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 31 Mio / Longs darunter 4 Mio $ (+-3 %); groesste Cluster 49600 (Short) / 46000 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 2 h, OI 2662 BTC), Kurs +3.8 % davon"
+   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 2 h, OI 2662 BTC), Kurs +3.6 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 23 Dec 2026: +20 Mio $ (3 Tage -274 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.031,
+ "coinbase_praemie_1h_pct": -0.032,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
