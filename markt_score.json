@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-24 01:26",
- "kurs": 47123,
+ "zeit_utc": "2026-12-24 01:31",
+ "kurs": 47044,
  "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 17,
   "choppiness": 54,
-  "oi_1h_pct": -0.05
+  "oi_1h_pct": -0.13
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 53 / 2 %: 48 / 5 %: 48), vor 1 h -1 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 50 / 2 %: 48 / 5 %: 48), vor 1 h -1 Punkte (Coinbase+HL+OKX); 12 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +12 % / Perp -1 % netto, Kurs +0.2 % -> gemischt"
+   "info": "1h OKX: Spot +9 % / Perp -4 % netto, Kurs -0.0 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 1, mitgewandert 6; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 1, mitgewandert 8; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 24 Mio / Longs darunter 20 Mio $ (+-3 %); groesste Cluster 49100 (Short) / 45100 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 21 Mio / Longs darunter 21 Mio $ (+-3 %); groesste Cluster 48900 (Short) / 45100 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 7 h, OI 2679 BTC), Kurs +2.4 % davon"
+   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 6 h, OI 2679 BTC), Kurs +2.3 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 23 Dec 2026: -44 Mio $ (3 Tage -338 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.032,
+ "coinbase_praemie_1h_pct": -0.034,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
