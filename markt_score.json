@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-24 20:21",
- "kurs": 48339,
- "score": 1,
+ "zeit_utc": "2026-12-24 20:26",
+ "kurs": 48346,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 38,
   "choppiness": 42,
-  "oi_1h_pct": -1.04
+  "oi_1h_pct": -0.98
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0013 %/h, Positionen schliessen (OI -1.0 %)"
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 49 % gewichtet (1 %: 50 / 2 %: 47 / 5 %: 50), vor 1 h -5 Punkte (Coinbase+HL+OKX); 53 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 46 % gewichtet (1 %: 46 / 2 %: 46 / 5 %: 48), vor 1 h -7 Punkte (Coinbase+HL+OKX); 62 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +1 % / Perp -10 % netto, Kurs -0.7 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +3 % / Perp -5 % netto, Kurs -0.7 % -> Abverkauf durch Perps, Spot kauft auf"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 8, mitgewandert 8; netto -1 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 47000 (8 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 1, jung-weg 6, mitgewandert 10; netto -1 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Kaufwand 47000 (8 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 12 h, OI 194966 BTC), Kurs -19.4 % davon"
+   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 12 h, OI 194967 BTC), Kurs -19.4 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 24 Dec 2026: +0 Mio $ (3 Tage -58 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.017,
+ "coinbase_praemie_1h_pct": -0.016,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
