@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-24 09:41",
- "kurs": 48238,
- "score": 4,
+ "zeit_utc": "2026-12-24 09:46",
+ "kurs": 48244,
+ "score": 5,
  "schwelle": 5,
- "score_richtung": "neutral",
+ "score_richtung": "KAUFEN",
  "signal": "keins",
- "verworfen_weil": "",
+ "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide auf zeigen); Seitwaerts (ADX 21 < 25, Choppiness 43 > 40)",
  "sperre": "",
  "trend": {
   "adx_1h": 21,
   "choppiness": 43,
-  "oi_1h_pct": 0.04
+  "oi_1h_pct": -0.1
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 45 % gewichtet (1 %: 45 / 2 %: 45 / 5 %: 44), vor 1 h -3 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 45 % gewichtet (1 %: 45 / 2 %: 44 / 5 %: 44), vor 1 h -3 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +18 % / Perp +3 % netto, Kurs +0.9 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +13 % / Perp +6 % netto, Kurs +0.9 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 1,
-   "info": "30 Min: gefressen-jung 1, jung-weg 5, mitgewandert 5, spoof 1; netto +37 Mio $; 0 von 0 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 1, jung-weg 5, mitgewandert 2, spoof 1; netto +37 Mio $; 0 von 0 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 1,
