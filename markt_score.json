@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-24 04:36",
- "kurs": 47173,
+ "zeit_utc": "2026-12-24 04:41",
+ "kurs": 47200,
  "score": -2,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 15,
   "choppiness": 53,
-  "oi_1h_pct": 0.06
+  "oi_1h_pct": 0.05
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 47 / 2 %: 47 / 5 %: 48), vor 1 h -2 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 45 % gewichtet (1 %: 45 / 2 %: 45 / 5 %: 46), vor 1 h -4 Punkte (Coinbase+HL+OKX); 7 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +18 % / Perp +5 % netto, Kurs +0.0 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +18 % / Perp +6 % netto, Kurs +0.1 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 1, mitgewandert 3; netto +6 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 1, mitgewandert 3; netto +6 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 27 Mio / Longs darunter 23 Mio $ (+-3 %); groesste Cluster 48900 (Short) / 45100 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 30 Mio / Longs darunter 24 Mio $ (+-3 %); groesste Cluster 48100 (Short) / 45100 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 3 h, OI 2649 BTC), Kurs +2.5 % davon"
+   "info": "Max Pain 46000 (Verfall 24.12. 09:00, in 3 h, OI 2649 BTC), Kurs +2.6 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 23 Dec 2026: -39 Mio $ (3 Tage -333 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.016,
+ "coinbase_praemie_1h_pct": -0.014,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": {
