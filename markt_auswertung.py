@@ -295,6 +295,14 @@ def nachricht(jetzt, ts, bilanz):
             rs = [float(x["r_" + k]) for x in fz if x.get("r_" + k) not in (None, "")]
             if rs:
                 z.append("  %s: %s R, %d %% im Plus" % (n, zahl(sum(rs), 1, vz=True), round(100 * sum(1 for r in rs if r > 0) / len(rs))))
+    f2 = lies("markt_frueh2_schatten*.csv")                  # Frueh-Schatten Variante 2 (seit 24.12.2026)
+    if f2:
+        z += ["", "⏩ Früh-Einstieg ab Score 3, nur wenn der Kurs in 6 h noch < 1 R gelaufen ist (Schatten seit 24.12.): %d" % len(f2),
+              "Stop 1,5 ATR, Ergebnis in R nach Kosten"]
+        for k, n in (("1.0", "Ziel 1 R"), ("1.5", "Ziel 1,5 R"), ("2.0", "Ziel 2 R")):
+            rs = [float(x["r_" + k]) for x in f2 if x.get("r_" + k) not in (None, "")]
+            if rs:
+                z.append("  %s: %s R, %d %% im Plus" % (n, zahl(sum(rs), 1, vz=True), round(100 * sum(1 for r in rs if r > 0) / len(rs))))
     nz = lies("markt_nachlegen_schatten*.csv")               # Nachlegen-Schatten (seit 23.12.2026)
     if nz:
         z += ["", "➕ Nachlegen nach Teilgewinn (Schatten seit 23.12., ändert nichts): %d Nachkäufe" % len(nz),

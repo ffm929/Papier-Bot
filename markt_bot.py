@@ -1768,8 +1768,40 @@ def frueh_anlegen(st, teile, score, kurs, a, sperre, now):
         "KAUF" if d == 1 else "VERKAUF", kurs, score, perp, vor, gegen, kurs - d * R))
 
 
-def frueh_pruefen(st, m5, now):
-    s_ = st.get("frueh_schatten")
+FRUEH2_DATEI = os.path.join(DATEN, "markt_frueh2_schatten.csv")
+
+
+def frueh2_anlegen(st, tr, teile, score, kurs, h1, a, sperre, now):
+    """NUR SCHATTEN, Variante 2 (seit 24.12.2026, Wunsch Noman nach Auswertung der 13 Shorts): Einstieg schon bei
+    Score >= +3 / <= -3, aber NUR wenn der Kurs in den 6 Stunden davor noch nicht stark in Trade-Richtung gelaufen ist
+    (weniger als 1 R = 1,5 ATR). Grund: Kam -3 erst nach einem grossen Abverkauf, folgte meist zuerst der Bounce.
+    Kein offener echter Trade, Trend nicht dagegen, keine Fed-Sperre, gleiche Richtung fruehestens nach 6 h.
+    Stop 1,5 ATR, Ziele 1 / 1,5 / 2 R, Ergebnis in R nach Kosten. Aendert nichts."""
+    if tr or st.get("frueh2_schatten") or sperre or abs(score) < FRUEH_SCORE or not a:
+        return
+    d = 1 if score > 0 else -1
+    if teile.get("Trend", (0,))[0] * d < 0:
+        return
+    if now - (st.get("frueh2_letzt") or {}).get(str(d), 0) < FRUEH_PAUSE:
+        return
+    fertig = [x for x in h1 if x["t"] + 3600 <= now]
+    if len(fertig) < 7:
+        return
+    R = 1.5 * a
+    vorher = (kurs - fertig[-7]["c"]) * d                  # in den 6 h davor schon gelaufen (in Trade-Richtung)
+    if vorher >= R:
+        return
+    st["frueh2_schatten"] = {"t": now, "dir": d, "en": kurs, "sl": kurs - d * R, "risk": R, "score": score, "bis": now,
+                             "extra": {"vorher_6h_r": round(vorher / R, 2), "trend": teile.get("Trend", (0, ""))[1]},
+                             "v": {"%.1f" % z: {"tp": kurs + d * z * R, "r": None, "ende": None} for z in FRUEH_ZIELE}}
+    st.setdefault("frueh2_letzt", {})[str(d)] = now
+    print("Frueh2-Schatten: %s bei %.0f (Score %+d, 6 h vorher %+.2f R), Stop %.0f" % (
+        "KAUF" if d == 1 else "VERKAUF", kurs, score, vorher / R, kurs - d * R))
+
+
+def frueh_pruefen(st, m5, now, key="frueh_schatten", datei=None):
+    datei = datei or FRUEH_DATEI
+    s_ = st.get(key)
     if not s_:
         return
     d, en, risk = s_["dir"], s_["en"], s_["risk"]
@@ -1792,12 +1824,13 @@ def frueh_pruefen(st, m5, now):
     if any(v["ende"] is None for v in s_["v"].values()):
         return
     keys = ["%.1f" % z for z in FRUEH_ZIELE]
-    anhaengen(FRUEH_DATEI, ["einstieg", "richtung", "kurs", "score", "perp_pct", "liq_vor_mio", "liq_gegen_mio", "trend"]
-              + ["r_" + k for k in keys] + ["ende_" + k for k in keys],
-              [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(en), s_["score"], s_["perp"], s_["vor"], s_["gegen"], s_["trend"]]
+    extra = s_.get("extra") or {"perp_pct": s_.get("perp"), "liq_vor_mio": s_.get("vor"), "liq_gegen_mio": s_.get("gegen"),
+                                "trend": s_.get("trend")}
+    anhaengen(datei, ["einstieg", "richtung", "kurs", "score"] + list(extra) + ["r_" + k for k in keys] + ["ende_" + k for k in keys],
+              [zeit(s_["t"]), "KAUF" if d == 1 else "VERKAUF", round(en), s_["score"]] + list(extra.values())
               + [round(s_["v"][k]["r"], 2) for k in keys] + [s_["v"][k]["ende"] for k in keys])
-    print("Frueh-Schatten beendet: " + " ".join("%sR %+.2f" % (k, s_["v"][k]["r"]) for k in keys))
-    st["frueh_schatten"] = None
+    print("%s beendet: " % key + " ".join("%sR %+.2f" % (k, s_["v"][k]["r"]) for k in keys))
+    st[key] = None
 
 
 SCORE_DATEI = os.path.join(DATEN, "markt_score.json")
@@ -2143,6 +2176,7 @@ def lauf(status=False):
         teil_pruefen(st, m5 or kerzen("5m", 1), now)
         nachlegen_pruefen(st, m5 or kerzen("5m", 1), now)      # Nachlegen-Schatten (seit 23.12.2026)
         frueh_pruefen(st, m5 or kerzen("5m", 1), now)          # Frueh-Schatten (seit 24.12.2026)
+        frueh_pruefen(st, m5 or kerzen("5m", 1), now, "frueh2_schatten", FRUEH2_DATEI)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -2211,6 +2245,7 @@ def lauf(status=False):
         nachlegen_signal(st, tr, sig, sperre, kurs, score, now)
         nachlegen_fluss(st, tr, teile, sperre, kurs, score, now)   # Variante Spot+Perp (auch gegen 4H-Trend)
         frueh_anlegen(st, teile, score, kurs, atr(h1), sperre, now)  # Frueh-Schatten ab Score 3 (seit 24.12.2026)
+        frueh2_anlegen(st, tr, teile, score, kurs, h1, atr(h1), sperre, now)  # Variante 2: nur wenn noch nicht gelaufen
     except Exception as e:
         print("Nachlegen-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     try:                                                  # Score fuer den Claude-Bot (seit 21.12.2026)
