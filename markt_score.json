@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-24 20:31",
- "kurs": 48373,
- "score": 1,
+ "zeit_utc": "2026-12-24 20:36",
+ "kurs": 48355,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 38,
   "choppiness": 42,
-  "oi_1h_pct": -0.65
+  "oi_1h_pct": -0.47
  },
  "bausteine": {
   "Trend": {
@@ -42,8 +42,8 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +3 % / Perp -5 % netto, Kurs -0.6 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +5 % / Perp -4 % netto, Kurs -0.6 % -> Abverkauf durch Perps, Spot kauft auf"
   },
   "Waende": {
    "punkte": 0,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 11 h, OI 194969 BTC), Kurs -19.4 % davon"
+   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 11 h, OI 194894 BTC), Kurs -19.4 % davon"
   },
   "ETF": {
    "punkte": 0,
