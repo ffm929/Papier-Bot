@@ -303,6 +303,15 @@ def nachricht(jetzt, ts, bilanz):
             rs = [float(x["r_" + k]) for x in f2 if x.get("r_" + k) not in (None, "")]
             if rs:
                 z.append("  %s: %s R, %d %% im Plus" % (n, zahl(sum(rs), 1, vz=True), round(100 * sum(1 for r in rs if r > 0) / len(rs))))
+    zz = lies("markt_zwischen_schatten*.csv")                # Zwischenzone-Schatten (seit 24.12.2026)
+    if zz:
+        z += ["", "〰️ Seitwärts-Zwischenzone (Chop 40–55, sonst voller Trend) mit halbem Risiko (Schatten seit 24.12.): %d" % len(zz),
+              "Stop 1,5 ATR; Konto-Wirkung = halbes R nach Kosten"]
+        for k, n in (("1.0", "Ziel 1 R"), ("1.5", "Ziel 1,5 R"), ("2.0", "Ziel 2 R")):
+            rs = [float(x["r_" + k]) for x in zz if x.get("r_" + k) not in (None, "")]
+            if rs:
+                z.append("  %s: %s R voll / %s R bei halbem Risiko, %d %% im Plus" % (
+                    n, zahl(sum(rs), 1, vz=True), zahl(sum(rs) / 2, 1, vz=True), round(100 * sum(1 for r in rs if r > 0) / len(rs))))
     wz = lies("markt_wende_schatten*.csv")                   # Wende-Schatten (seit 24.12.2026)
     if wz:
         z += ["", "🔄 Wende-Signal: Score ±5, 4H + Tagestrend dafür, 84-Tage-Trend noch dagegen (Schatten seit 24.12.): %d" % len(wz),

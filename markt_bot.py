@@ -1799,6 +1799,28 @@ def frueh2_anlegen(st, tr, teile, score, kurs, h1, a, sperre, now):
         "KAUF" if d == 1 else "VERKAUF", kurs, score, vorher / R, kurs - d * R))
 
 
+ZWISCHEN_DATEI = os.path.join(DATEN, "markt_zwischen_schatten.csv")
+ZWISCHEN_CHOP = 55             # Zwischenzone: Choppiness ueber 40 (sonst kein Block), aber hoechstens 55
+
+
+def zwischen_anlegen(st, tr, sig, tf_code, tw, kurs, a, sperre, score, now):
+    """NUR SCHATTEN (seit 24.12.2026, Wunsch Noman: Seitwaertsphasen nicht ganz aussetzen, sondern mit kleinerem
+    Einsatz handeln). Ausloeser: ein Signal wird vom Trendfilter NUR wegen "seitwaerts" gesperrt (voller Trend, OI ok),
+    und die Choppiness liegt in der Zwischenzone (40 < Chop <= 55, ADX < 25). Kein offener echter Trade, keine
+    Fed-Sperre, hoechstens ein offener Zwischen-Schatten. Stop 1,5 ATR, Ziele 1 / 1,5 / 2 R, Ergebnis in R nach Kosten;
+    die Auswertung rechnet es mit HALBEM Risiko (0,5 x R) aufs Konto um. Aendert nichts."""
+    if tr or sperre or tf_code != "seitwaerts" or st.get("zwischen_schatten") or not a or tw.get("chop") is None:
+        return
+    if tw["chop"] > ZWISCHEN_CHOP:
+        return
+    d, R = sig, 1.5 * a
+    st["zwischen_schatten"] = {"t": now, "dir": d, "en": kurs, "sl": kurs - d * R, "risk": R, "score": score, "bis": now,
+                               "extra": {"adx": round(tw["adx"]), "chop": round(tw["chop"])},
+                               "v": {"%.1f" % z: {"tp": kurs + d * z * R, "r": None, "ende": None} for z in FRUEH_ZIELE}}
+    print("Zwischen-Schatten: %s bei %.0f (ADX %.0f, Chop %.0f), Stop %.0f, halbes Risiko" % (
+        "KAUF" if d == 1 else "VERKAUF", kurs, tw["adx"], tw["chop"], kurs - d * R))
+
+
 WENDE_DATEI = os.path.join(DATEN, "markt_wende_schatten.csv")
 
 
@@ -2211,6 +2233,7 @@ def lauf(status=False):
         frueh_pruefen(st, m5 or kerzen("5m", 1), now)          # Frueh-Schatten (seit 24.12.2026)
         frueh_pruefen(st, m5 or kerzen("5m", 1), now, "frueh2_schatten", FRUEH2_DATEI)
         frueh_pruefen(st, m5 or kerzen("5m", 1), now, "wende_schatten", WENDE_DATEI)   # Wende-Schatten (seit 24.12.2026)
+        frueh_pruefen(st, m5 or kerzen("5m", 1), now, "zwischen_schatten", ZWISCHEN_DATEI)  # Zwischenzone (seit 24.12.2026)
     except Exception as e:
         print("Retest-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
     # offener Trade: Ziel vor echte Wand ziehen (Papier + Hyperliquid), Waende kurz vor dem Ziel fuers Journal merken
@@ -2274,6 +2297,10 @@ def lauf(status=False):
             a = atr(h1)
             st["tf_schatten"] = {"t": now, "dir": sig, "en": kurs, "sl": kurs - sig * 1.5 * a, "tp": kurs + sig * 3.0 * a,
                                  "score": score, "code": tf_code, "adx": tw["adx"], "chop": tw["chop"], "doi": tw["doi"]}
+        try:                                              # Zwischenzone-Schatten (seit 24.12.2026)
+            zwischen_anlegen(st, tr, sig, tf_code, tw, kurs, atr(h1), sperre, score, now)
+        except Exception as e:
+            print("Zwischen-Schatten: %s: %s" % (type(e).__name__, str(e)[:100]))
         sig = 0
     try:                                                  # Nachlegen-Schatten (seit 23.12.2026, nur beobachten)
         nachlegen_signal(st, tr, sig, sperre, kurs, score, now)
