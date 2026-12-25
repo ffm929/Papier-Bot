@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-25 07:51",
- "kurs": 50163,
- "score": 4,
+ "zeit_utc": "2026-12-25 07:56",
+ "kurs": 49993,
+ "score": 5,
  "schwelle": 5,
- "score_richtung": "neutral",
+ "score_richtung": "KAUFEN",
  "signal": "keins",
- "verworfen_weil": "",
+ "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide auf zeigen)",
  "sperre": "",
  "trend": {
   "adx_1h": 36,
   "choppiness": 48,
-  "oi_1h_pct": 1.2
+  "oi_1h_pct": 0.86
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 1,
-   "info": "Funding 0.0012 %/h, neue Longs (OI +1.2 %)"
+   "punkte": 0,
+   "info": "Funding 0.0011 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 49 % gewichtet (1 %: 54 / 2 %: 44 / 5 %: 42), vor 1 h +9 Punkte (Coinbase+HL+OKX); 146 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 45 % gewichtet (1 %: 51 / 2 %: 39 / 5 %: 39), vor 1 h +6 Punkte (Coinbase+HL+OKX); 53 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,34 +35,34 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (2 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 33 % unter Strategy-Einstand"
+   "info": "News 12h (2 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 34 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +38 % / Perp +3 % netto, Kurs +1.0 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +35 % / Perp +16 % netto, Kurs +0.6 % -> Spot und Perps kaufen"
   },
   "Waende": {
-   "punkte": 0,
-   "info": "30 Min: gefressen 1, gefressen-jung 3, jung-weg 4, mitgewandert 10; netto +9 Mio $; 1 von 8 Waenden stehen >= 30 Min; echte Verkaufswand 50900 (57 Mio, HL)"
+   "punkte": 1,
+   "info": "30 Min: gefressen 1, gefressen-jung 6, jung-weg 6, mitgewandert 12; netto +20 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Verkaufswand 50900 (56 Mio, HL)"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 76 Mio / Longs darunter 7 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47700 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 63 Mio / Longs darunter 14 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47500 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 0 h, OI 194946 BTC), Kurs -16.4 % davon"
+   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 0 h, OI 194946 BTC), Kurs -16.7 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.0,
+ "coinbase_praemie_1h_pct": 0.0,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
