@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-25 22:51",
- "kurs": 49793,
- "score": 0,
+ "zeit_utc": "2026-12-25 22:56",
+ "kurs": 49879,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 26,
   "choppiness": 49,
-  "oi_1h_pct": -0.46
+  "oi_1h_pct": 1.69
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "punkte": 1,
+   "info": "Funding 0.0013 %/h, neue Longs (OI +1.7 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 59 % gewichtet (1 %: 61 / 2 %: 58 / 5 %: 56), vor 1 h +5 Punkte (Coinbase+HL+OKX); 44 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 47 % gewichtet (1 %: 45 / 2 %: 47 / 5 %: 50), vor 1 h -7 Punkte (Coinbase+HL+OKX); 120 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,20 +42,20 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot -6 % / Perp -1 % netto, Kurs +0.8 % -> gemischt"
+   "punkte": -1,
+   "info": "1h OKX: Spot -5 % / Perp +0 % netto, Kurs +1.0 % -> Anstieg nur durch Perps, Spot verkauft (hohl)"
   },
   "Waende": {
-   "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 1, mitgewandert 6; netto +6 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Verkaufswand 51000 (2 Mio, Coinbase)"
+   "punkte": 1,
+   "info": "30 Min: gefressen-jung 2, jung-weg 1, mitgewandert 6; netto +22 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Verkaufswand 51000 (2 Mio, Coinbase)"
   },
   "Liq-Cluster": {
-   "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 24 Mio / Longs darunter 23 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
+   "punkte": 1,
+   "info": "geschaetzt (OKX): Shorts darueber 33 Mio / Longs darunter 10 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 26.12. 09:00, in 9 h, OI 2444 BTC), Kurs +3.7 % davon"
+   "info": "Max Pain 48000 (Verfall 26.12. 09:00, in 9 h, OI 2444 BTC), Kurs +3.9 % davon"
   },
   "ETF": {
    "punkte": 0,
