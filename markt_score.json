@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-25 00:26",
- "kurs": 49211,
+ "zeit_utc": "2026-12-25 00:31",
+ "kurs": 49161,
  "score": 4,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 35,
   "choppiness": 53,
-  "oi_1h_pct": -0.84
+  "oi_1h_pct": -0.76
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 48 % gewichtet (1 %: 48 / 2 %: 49 / 5 %: 48), vor 1 h +1 Punkte (Coinbase+HL+OKX); 27 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 50 / 2 %: 49 / 5 %: 47), vor 1 h +1 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +13 % / Perp +2 % netto, Kurs +0.4 % -> gemischt"
+   "info": "1h OKX: Spot +16 % / Perp +1 % netto, Kurs +0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 1,
-   "info": "30 Min: jung-weg 3, mitgewandert 8, spoof 1, weggezogen 1; netto +11 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (5 Mio, Coinbase)"
+   "info": "30 Min: jung-weg 5, mitgewandert 6, spoof 1, weggezogen 1; netto +11 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 56 Mio / Longs darunter 10 Mio $ (+-3 %); groesste Cluster 50100 (Short) / 47500 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 57 Mio / Longs darunter 18 Mio $ (+-3 %); groesste Cluster 50100 (Short) / 47500 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 8 h, OI 194783 BTC), Kurs -18.0 % davon"
+   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 7 h, OI 194776 BTC), Kurs -18.1 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 24 Dec 2026: +5 Mio $ (3 Tage -52 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.019,
+ "coinbase_praemie_1h_pct": -0.021,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
