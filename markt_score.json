@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-25 04:01",
- "kurs": 49368,
- "score": 2,
+ "zeit_utc": "2026-12-25 04:06",
+ "kurs": 49373,
+ "score": 3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 35,
   "choppiness": 55,
-  "oi_1h_pct": -0.37
+  "oi_1h_pct": -0.71
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 50 / 2 %: 46 / 5 %: 39), vor 1 h -2 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 47 % gewichtet (1 %: 51 / 2 %: 46 / 5 %: 39), vor 1 h +2 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": -1,
-   "info": "1h OKX: Spot -11 % / Perp -9 % netto, Kurs +0.0 % -> Spot und Perps verkaufen"
+   "punkte": 0,
+   "info": "1h OKX: Spot -2 % / Perp +1 % netto, Kurs +0.0 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 2, mitgewandert 6; netto +0 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (5 Mio, Coinbase)"
+   "info": "30 Min: jung-weg 2, mitgewandert 5; netto +0 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 1,
