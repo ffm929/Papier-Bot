@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-25 01:16",
- "kurs": 49487,
- "score": 5,
+ "zeit_utc": "2026-12-25 01:21",
+ "kurs": 49425,
+ "score": 4,
  "schwelle": 5,
- "score_richtung": "KAUFEN",
+ "score_richtung": "neutral",
  "signal": "keins",
- "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide auf zeigen)",
+ "verworfen_weil": "",
  "sperre": "",
  "trend": {
   "adx_1h": 35,
   "choppiness": 54,
-  "oi_1h_pct": 0.05
+  "oi_1h_pct": 0.26
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 51 / 2 %: 49 / 5 %: 47), vor 1 h +4 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 50 / 2 %: 48 / 5 %: 48), vor 1 h +1 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +15 % / Perp +13 % netto, Kurs +0.6 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +13 % / Perp +11 % netto, Kurs +0.5 % -> Spot und Perps kaufen"
   },
   "Waende": {
-   "punkte": 1,
-   "info": "30 Min: gefressen 1, jung-weg 3, mitgewandert 11; netto +12 Mio $; 2 von 4 Waenden stehen >= 30 Min; echte Verkaufswand 49950 (5 Mio, Coinbase)"
+   "punkte": 0,
+   "info": "30 Min: jung-weg 3, mitgewandert 11; netto +0 Mio $; 2 von 4 Waenden stehen >= 30 Min; echte Verkaufswand 49950 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 64 Mio / Longs darunter 5 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47500 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 64 Mio / Longs darunter 11 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47500 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 7 h, OI 195015 BTC), Kurs -17.5 % davon"
+   "info": "Max Pain 60000 (Verfall 25.12. 09:00, in 7 h, OI 195018 BTC), Kurs -17.6 % davon"
   },
   "ETF": {
    "punkte": 0,
