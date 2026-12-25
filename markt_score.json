@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-25 09:11",
- "kurs": 49984,
- "score": 2,
+ "zeit_utc": "2026-12-25 09:16",
+ "kurs": 50038,
+ "score": 1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 38,
   "choppiness": 40,
-  "oi_1h_pct": 0.55
+  "oi_1h_pct": 0.46
  },
  "bausteine": {
   "Trend": {
@@ -22,8 +22,8 @@
    "info": "Funding 0.0006 %/h"
   },
   "Orderbuch": {
-   "punkte": 0,
-   "info": "Kaeufer 41 % gewichtet (1 %: 46 / 2 %: 37 / 5 %: 38), vor 1 h -7 Punkte (Coinbase+HL+OKX); 12 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": -1,
+   "info": "Kaeufer 39 % gewichtet (1 %: 40 / 2 %: 36 / 5 %: 37), vor 1 h -9 Punkte (Coinbase+HL+OKX); 14 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 1,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +9 % / Perp +1 % netto, Kurs +0.3 % -> gemischt"
+   "info": "1h OKX: Spot +4 % / Perp +4 % netto, Kurs +0.4 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 4, mitgewandert 9, spoof 1; netto +6 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Verkaufswand 50900 (57 Mio, HL)"
+   "info": "30 Min: gefressen-jung 1, jung-weg 4, mitgewandert 9, spoof 1; netto +6 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Verkaufswand 50900 (58 Mio, HL)"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 63 Mio / Longs darunter 14 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47500 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 69 Mio / Longs darunter 11 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47700 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 26.12. 09:00, in 23 h, OI 1792 BTC), Kurs +4.1 % davon"
+   "info": "Max Pain 48000 (Verfall 26.12. 09:00, in 23 h, OI 1792 BTC), Kurs +4.2 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.021,
+ "coinbase_praemie_1h_pct": -0.025,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
