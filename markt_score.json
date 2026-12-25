@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-25 20:56",
- "kurs": 49352,
+ "zeit_utc": "2026-12-25 21:01",
+ "kurs": 49427,
  "score": -2,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -8,9 +8,9 @@
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
-  "adx_1h": 29,
+  "adx_1h": 27,
   "choppiness": 50,
-  "oi_1h_pct": -0.55
+  "oi_1h_pct": -0.4
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0011 %/h"
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 54 / 5 %: 55), vor 1 h -0 Punkte (Coinbase+HL+OKX); 89 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 58 % gewichtet (1 %: 57 / 2 %: 60 / 5 %: 60), vor 1 h +6 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,7 +35,7 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 35 % unter Strategy-Einstand"
+   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 34 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -18 % / Perp -5 % netto, Kurs -0.3 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -18 % / Perp -5 % netto, Kurs -0.0 % -> Spot und Perps verkaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 2, mitgewandert 11; netto +1 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 1, jung-weg 2, mitgewandert 10; netto +1 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 26.12. 09:00, in 11 h, OI 2371 BTC), Kurs +2.8 % davon"
+   "info": "Max Pain 48000 (Verfall 26.12. 09:00, in 11 h, OI 2371 BTC), Kurs +3.0 % davon"
   },
   "ETF": {
    "punkte": 0,
