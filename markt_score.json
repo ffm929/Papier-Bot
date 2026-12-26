@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-26 11:06",
- "kurs": 49406,
- "score": 1,
+ "zeit_utc": "2026-12-26 11:11",
+ "kurs": 49424,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 50,
-  "oi_1h_pct": 1.0
+  "oi_1h_pct": 1.57
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "punkte": 1,
+   "info": "Funding 0.0013 %/h, neue Longs (OI +1.6 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 51 % gewichtet (1 %: 50 / 2 %: 51 / 5 %: 51), vor 1 h -2 Punkte (Coinbase+HL+OKX); 41 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 45 % gewichtet (1 %: 44 / 2 %: 45 / 5 %: 47), vor 1 h -6 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,15 +43,15 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -0 % / Perp +14 % netto, Kurs +1.2 % -> gemischt"
+   "info": "1h OKX: Spot +3 % / Perp +22 % netto, Kurs +1.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 1,
-   "info": "30 Min: gefressen-jung 2, jung-weg 1, mitgewandert 8, spoof 1; netto +19 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 1, mitgewandert 8, spoof 2; netto +45 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 23 Mio / Longs darunter 33 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 27 Mio / Longs darunter 35 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.014,
+ "coinbase_praemie_1h_pct": -0.015,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
