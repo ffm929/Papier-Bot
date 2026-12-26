@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-26 01:16",
- "kurs": 49898,
- "score": 0,
+ "zeit_utc": "2026-12-26 01:21",
+ "kurs": 49937,
+ "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 26,
   "choppiness": 54,
-  "oi_1h_pct": -0.6
+  "oi_1h_pct": -0.57
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0006 %/h"
+   "info": "Funding 0.0004 %/h"
   },
   "Orderbuch": {
-   "punkte": 0,
-   "info": "Kaeufer 49 % gewichtet (1 %: 52 / 2 %: 47 / 5 %: 46), vor 1 h -6 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": -1,
+   "info": "Kaeufer 45 % gewichtet (1 %: 44 / 2 %: 46 / 5 %: 46), vor 1 h -11 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,15 +43,15 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +48 % / Perp -7 % netto, Kurs +0.0 % -> gemischt"
+   "info": "1h OKX: Spot +52 % / Perp -3 % netto, Kurs +0.1 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: jung-weg 2, mitgewandert 14, weggezogen 1; netto -47 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Verkaufswand 51000 (2 Mio, Coinbase)"
+   "info": "30 Min: jung-weg 3, mitgewandert 16, weggezogen 1; netto -47 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Verkaufswand 51000 (2 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 36 Mio / Longs darunter 13 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 43 Mio / Longs darunter 13 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.016,
+ "coinbase_praemie_1h_pct": -0.017,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
