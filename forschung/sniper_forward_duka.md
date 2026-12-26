@@ -1,5 +1,5 @@
 # Sniper Papier-Vorwärtstest (Dukascopy, Signale ab 28.11.2026)
-Datenstand Dukascopy bis 20.12.2026 23:00 UTC. Kosten 0,20 $, Füllung auf H1 angenähert.
+Datenstand Dukascopy bis 24.12.2026 18:00 UTC. Kosten 0,20 $, Füllung auf H1 angenähert.
 
 Erwartung laut Backtest: Sniper ~50 Trades/J, 35–40 % Treffer, Ø +0,15…+0,28 R; v1.06 ~64/J, 43 %, Ø +0,13 R.
 
