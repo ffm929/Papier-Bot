@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-26 07:06",
- "kurs": 48913,
+ "zeit_utc": "2026-12-26 07:11",
+ "kurs": 48926,
  "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 53 / 5 %: 57), vor 1 h -0 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 52 % gewichtet (1 %: 51 / 2 %: 52 / 5 %: 57), vor 1 h -1 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +5 % / Perp -9 % netto, Kurs -0.1 % -> gemischt"
+   "info": "1h OKX: Spot +10 % / Perp -2 % netto, Kurs -0.1 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.023,
+ "coinbase_praemie_1h_pct": -0.02,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
