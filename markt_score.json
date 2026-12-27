@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-27 22:21",
- "kurs": 49894,
- "score": 2,
+ "zeit_utc": "2026-12-27 22:26",
+ "kurs": 49650,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 60,
-  "oi_1h_pct": 1.38
+  "oi_1h_pct": 1.23
  },
  "bausteine": {
   "Trend": {
@@ -18,16 +18,16 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 1,
-   "info": "Funding 0.0013 %/h, neue Longs (OI +1.4 %)"
+   "punkte": 0,
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 50 / 2 %: 51 / 5 %: 48), vor 1 h -2 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 50 % gewichtet (1 %: 50 / 2 %: 51 / 5 %: 49), vor 1 h -1 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.4 Mio / Shorts 0.0 Mio $"
+   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.0 Mio $"
   },
   "Stimmung": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -12 % / Perp +14 % netto, Kurs +0.3 % -> gemischt"
+   "info": "1h OKX: Spot -14 % / Perp +6 % netto, Kurs -0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 1, mitgewandert 7; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: mitgewandert 9; netto +0 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
-   "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 60 Mio / Longs darunter 34 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
+   "punkte": 0,
+   "info": "geschaetzt (OKX): Shorts darueber 41 Mio / Longs darunter 56 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49500 (Verfall 28.12. 09:00, in 10 h, OI 2932 BTC), Kurs +0.8 % davon"
+   "info": "Max Pain 49500 (Verfall 28.12. 09:00, in 10 h, OI 2933 BTC), Kurs +0.3 % davon"
   },
   "ETF": {
    "punkte": 0,
