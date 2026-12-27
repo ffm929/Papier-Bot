@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-27 00:21",
- "kurs": 49436,
- "score": 0,
+ "zeit_utc": "2026-12-27 00:26",
+ "kurs": 49394,
+ "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 11,
   "choppiness": 48,
-  "oi_1h_pct": 0.5
+  "oi_1h_pct": 0.49
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 46 / 2 %: 48 / 5 %: 49), vor 1 h -4 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 48 / 2 %: 49 / 5 %: 50), vor 1 h -0 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,27 +35,27 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (3 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 34 % unter Strategy-Einstand"
+   "info": "News 12h (3 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 35 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 1,
-   "info": "1h OKX: Spot +10 % / Perp +15 % netto, Kurs +0.4 % -> Spot und Perps kaufen"
+   "punkte": 0,
+   "info": "1h OKX: Spot -13 % / Perp +15 % netto, Kurs +0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 3, mitgewandert 5; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 4, mitgewandert 5; netto +0 Mio $; 0 von 0 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 30 Mio / Longs darunter 40 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 28 Mio / Longs darunter 40 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48500 (Verfall 27.12. 09:00, in 8 h, OI 2235 BTC), Kurs +1.9 % davon"
+   "info": "Max Pain 48500 (Verfall 27.12. 09:00, in 8 h, OI 2235 BTC), Kurs +1.8 % davon"
   },
   "ETF": {
    "punkte": 0,
