@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-28 00:21",
- "kurs": 49255,
+ "zeit_utc": "2026-12-28 00:26",
+ "kurs": 49237,
  "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 53,
-  "oi_1h_pct": -0.35
+  "oi_1h_pct": 0.11
  },
  "bausteine": {
   "Trend": {
@@ -23,11 +23,11 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 58 % gewichtet (1 %: 59 / 2 %: 58 / 5 %: 56), vor 1 h +10 Punkte (Coinbase+HL+OKX); 70 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 52 % gewichtet (1 %: 51 / 2 %: 52 / 5 %: 52), vor 1 h +3 Punkte (Coinbase+HL+OKX); 43 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.5 Mio / Shorts 0.1 Mio $"
+   "info": "1h OKX: Longs 0.4 Mio / Shorts 0.1 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -43,15 +43,15 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -12 % / Perp +0 % netto, Kurs -0.6 % -> gemischt"
+   "info": "1h OKX: Spot -25 % / Perp +2 % netto, Kurs -0.6 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 3, mitgewandert 5; netto +2 Mio $; 0 von 6 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 4, mitgewandert 8; netto +2 Mio $; 0 von 6 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 62 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 62 Mio $ (+-3 %); groesste Cluster 51300 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.025,
+ "coinbase_praemie_1h_pct": -0.026,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
