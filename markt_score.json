@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-28 17:21",
- "kurs": 48637,
- "score": 3,
+ "zeit_utc": "2026-12-28 17:26",
+ "kurs": 48641,
+ "score": 5,
  "schwelle": 5,
- "score_richtung": "neutral",
+ "score_richtung": "KAUFEN",
  "signal": "keins",
- "verworfen_weil": "",
+ "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide auf zeigen)",
  "sperre": "",
  "trend": {
   "adx_1h": 30,
   "choppiness": 55,
-  "oi_1h_pct": 1.69
+  "oi_1h_pct": 1.93
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": 1,
-   "info": "Funding 0.0013 %/h, neue Longs (OI +1.7 %)"
+   "info": "Funding 0.0013 %/h, neue Longs (OI +1.9 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 48 % gewichtet (1 %: 46 / 2 %: 49 / 5 %: 50), vor 1 h -5 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 48 % gewichtet (1 %: 46 / 2 %: 49 / 5 %: 50), vor 1 h -5 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.1 Mio / Shorts 0.0 Mio $"
+   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.1 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -42,27 +42,27 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +9 % / Perp +4 % netto, Kurs +0.2 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +11 % / Perp +7 % netto, Kurs +0.2 % -> Spot und Perps kaufen"
   },
   "Waende": {
-   "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 1, mitgewandert 3; netto +1 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "punkte": 1,
+   "info": "30 Min: gefressen 1, gefressen-jung 1, jung-weg 1, mitgewandert 5; netto +14 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 11 Mio / Longs darunter 51 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 13 Mio / Longs darunter 51 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 29.12. 09:00, in 15 h, OI 2141 BTC), Kurs -1.7 % davon"
+   "info": "Max Pain 49500 (Verfall 29.12. 09:00, in 15 h, OI 2144 BTC), Kurs -1.7 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 28 Dec 2026: +0 Mio $ (3 Tage +302 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.039,
+ "coinbase_praemie_1h_pct": -0.043,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
