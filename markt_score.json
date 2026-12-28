@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-28 17:26",
- "kurs": 48641,
+ "zeit_utc": "2026-12-28 17:31",
+ "kurs": 48646,
  "score": 5,
  "schwelle": 5,
  "score_richtung": "KAUFEN",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 30,
   "choppiness": 55,
-  "oi_1h_pct": 1.93
+  "oi_1h_pct": 1.91
  },
  "bausteine": {
   "Trend": {
@@ -27,7 +27,7 @@
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.1 Mio $"
+   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.2 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +11 % / Perp +7 % netto, Kurs +0.2 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +13 % / Perp +11 % netto, Kurs +0.2 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 1,
-   "info": "30 Min: gefressen 1, gefressen-jung 1, jung-weg 1, mitgewandert 5; netto +14 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 1, gefressen-jung 1, jung-weg 1, mitgewandert 6; netto +14 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 29.12. 09:00, in 15 h, OI 2144 BTC), Kurs -1.7 % davon"
+   "info": "Max Pain 49500 (Verfall 29.12. 09:00, in 14 h, OI 2144 BTC), Kurs -1.7 % davon"
   },
   "ETF": {
    "punkte": 0,
