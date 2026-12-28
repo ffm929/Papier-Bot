@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-28 03:11",
- "kurs": 48474,
- "score": -1,
+ "zeit_utc": "2026-12-28 03:16",
+ "kurs": 48520,
+ "score": -2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 23,
   "choppiness": 45,
-  "oi_1h_pct": -1.29
+  "oi_1h_pct": -1.37
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0013 %/h, Positionen schliessen (OI -1.3 %)"
+   "info": "Funding 0.0013 %/h, Positionen schliessen (OI -1.4 %)"
   },
   "Orderbuch": {
-   "punkte": 0,
-   "info": "Kaeufer 54 % gewichtet (1 %: 56 / 2 %: 53 / 5 %: 52), vor 1 h -4 Punkte (Coinbase+HL+OKX); 12 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": -1,
+   "info": "Kaeufer 46 % gewichtet (1 %: 44 / 2 %: 49 / 5 %: 46), vor 1 h -12 Punkte (Coinbase+HL+OKX); 111 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -24 % / Perp -8 % netto, Kurs -0.7 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -19 % / Perp -8 % netto, Kurs -0.6 % -> Spot und Perps verkaufen"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 2, jung-weg 6, mitgewandert 11, spoof 1; netto -11 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 6, mitgewandert 11, spoof 1; netto -11 Mio $; 0 von 5 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 1 Mio / Longs darunter 95 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 48300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 1 Mio / Longs darunter 94 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 48300 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 28.12. 09:00, in 5 h, OI 3086 BTC), Kurs -2.1 % davon"
+   "info": "Max Pain 49500 (Verfall 28.12. 09:00, in 5 h, OI 3086 BTC), Kurs -2.0 % davon"
   },
   "ETF": {
    "punkte": 0,
