@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-28 09:56",
- "kurs": 48344,
+ "zeit_utc": "2026-12-28 10:01",
+ "kurs": 48295,
  "score": 1,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -8,9 +8,9 @@
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
-  "adx_1h": 33,
-  "choppiness": 33,
-  "oi_1h_pct": 1.22
+  "adx_1h": 34,
+  "choppiness": 34,
+  "oi_1h_pct": 1.26
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "info": "Funding 0.0007 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 48 % gewichtet (1 %: 47 / 2 %: 48 / 5 %: 49), vor 1 h -1 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 49 / 2 %: 49 / 5 %: 49), vor 1 h +0 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -3 % / Perp -2 % netto, Kurs +0.8 % -> gemischt"
+   "info": "1h OKX: Spot -3 % / Perp -2 % netto, Kurs +0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: mitgewandert 6; netto +0 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 2, mitgewandert 6; netto +0 Mio $; 0 von 0 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 56 Mio $ (+-3 %); groesste Cluster 50700 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 55 Mio $ (+-3 %); groesste Cluster 50700 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 50000 (Verfall 29.12. 09:00, in 22 h, OI 1549 BTC), Kurs -3.3 % davon"
+   "info": "Max Pain 50000 (Verfall 29.12. 09:00, in 22 h, OI 1559 BTC), Kurs -3.4 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 24 Dec 2026: +282 Mio $ (3 Tage +224 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.021,
+ "coinbase_praemie_1h_pct": -0.02,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
