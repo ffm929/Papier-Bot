@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-29 02:16",
- "kurs": 48770,
- "score": 1,
+ "zeit_utc": "2026-12-29 02:21",
+ "kurs": 48756,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 54,
-  "oi_1h_pct": -0.77
+  "oi_1h_pct": -0.88
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 51 / 2 %: 54 / 5 %: 55), vor 1 h +5 Punkte (Coinbase+HL+OKX); 26 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 53 % gewichtet (1 %: 52 / 2 %: 54 / 5 %: 55), vor 1 h +5 Punkte (Coinbase+HL+OKX); 20 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -34,8 +34,8 @@
    "info": "Fear & Greed 12"
   },
   "Institutionen": {
-   "punkte": 1,
-   "info": "News 12h (15 Artikel): 0 Verkauf/Abfluss, 1 Kauf/Zufluss; Kurs 35 % unter Strategy-Einstand"
+   "punkte": 0,
+   "info": "News 12h (14 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 35 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,15 +43,15 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +9 % / Perp -9 % netto, Kurs -0.3 % -> gemischt"
+   "info": "1h OKX: Spot +12 % / Perp -8 % netto, Kurs -0.4 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 4, mitgewandert 5, weggezogen 1; netto -1 Mio $; 0 von 5 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 5, mitgewandert 5, weggezogen 1; netto -2 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 10 Mio / Longs darunter 26 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 10 Mio / Longs darunter 42 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
