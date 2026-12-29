@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-29 10:20",
- "kurs": 48588,
+ "zeit_utc": "2026-12-29 10:21",
+ "kurs": 48577,
  "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0011 %/h"
+   "info": "Funding 0.0010 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 54 / 5 %: 54), vor 1 h +2 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 54 % gewichtet (1 %: 54 / 2 %: 53 / 5 %: 54), vor 1 h +3 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 22 h, OI 1312 BTC), Kurs -0.8 % davon"
+   "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 22 h, OI 1312 BTC), Kurs -0.9 % davon"
   },
   "ETF": {
    "punkte": 0,
