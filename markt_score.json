@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-29 11:56",
- "kurs": 48279,
- "score": 2,
+ "zeit_utc": "2026-12-29 12:01",
+ "kurs": 48242,
+ "score": 3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
  "verworfen_weil": "",
  "sperre": "",
  "trend": {
-  "adx_1h": 20,
-  "choppiness": 59,
-  "oi_1h_pct": 1.52
+  "adx_1h": 21,
+  "choppiness": 57,
+  "oi_1h_pct": 1.51
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0011 %/h"
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 55 % gewichtet (1 %: 55 / 2 %: 56 / 5 %: 55), vor 1 h +2 Punkte (Coinbase+HL+OKX); 14 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 56 % gewichtet (1 %: 56 / 2 %: 57 / 5 %: 56), vor 1 h +3 Punkte (Coinbase+HL+OKX); 17 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,23 +43,23 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +19 % / Perp +14 % netto, Kurs -0.7 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +21 % / Perp +8 % netto, Kurs -0.1 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 4, jung-weg 6, mitgewandert 5; netto -5 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 3, mitgewandert 4; netto +0 Mio $; 0 von 4 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 69 Mio $ (+-3 %); groesste Cluster 50200 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 11 Mio / Longs darunter 68 Mio $ (+-3 %); groesste Cluster 50200 (Short) / 47300 (Long)"
   },
   "Max Pain": {
-   "punkte": 0,
+   "punkte": 1,
    "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 20 h, OI 1467 BTC), Kurs -1.5 % davon"
   },
   "ETF": {
    "punkte": 0,
-   "info": "US-Spot-ETFs 28 Dec 2026: +148 Mio $ (3 Tage +449 Mio $)"
+   "info": "US-Spot-ETFs 29 Dec 2026: +0 Mio $ (3 Tage +430 Mio $)"
   }
  },
  "coinbase_praemie_1h_pct": -0.029,
