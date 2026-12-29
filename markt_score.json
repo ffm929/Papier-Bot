@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-29 01:16",
- "kurs": 49154,
- "score": 3,
+ "zeit_utc": "2026-12-29 01:21",
+ "kurs": 49024,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 57,
-  "oi_1h_pct": 0.3
+  "oi_1h_pct": 0.66
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 47 / 2 %: 45 / 5 %: 49), vor 1 h -2 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 48 % gewichtet (1 %: 48 / 2 %: 46 / 5 %: 50), vor 1 h -2 Punkte (Coinbase+HL+OKX); 14 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -3 % / Perp +8 % netto, Kurs +0.3 % -> gemischt"
+   "info": "1h OKX: Spot -6 % / Perp +9 % netto, Kurs +0.0 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 4, mitgewandert 5; netto +4 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 1, jung-weg 4, mitgewandert 6; netto +4 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
-   "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 19 Mio / Longs darunter 4 Mio $ (+-3 %); groesste Cluster 51300 (Short) / 47300 (Long)"
+   "punkte": 0,
+   "info": "geschaetzt (OKX): Shorts darueber 12 Mio / Longs darunter 14 Mio $ (+-3 %); groesste Cluster 51300 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49000 (Verfall 29.12. 09:00, in 7 h, OI 2491 BTC), Kurs +0.3 % davon"
+   "info": "Max Pain 49000 (Verfall 29.12. 09:00, in 7 h, OI 2491 BTC), Kurs +0.0 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 28 Dec 2026: +2 Mio $ (3 Tage +304 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.04,
+ "coinbase_praemie_1h_pct": -0.038,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
