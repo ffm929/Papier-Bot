@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-29 11:46",
- "kurs": 48392,
+ "zeit_utc": "2026-12-29 11:51",
+ "kurs": 48296,
  "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 59,
-  "oi_1h_pct": 2.08
+  "oi_1h_pct": 1.91
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0009 %/h"
+   "info": "Funding 0.0010 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 53 % gewichtet (1 %: 50 / 2 %: 55 / 5 %: 54), vor 1 h -7 Punkte (Coinbase+HL+OKX); 16 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 56 % gewichtet (1 %: 55 / 2 %: 58 / 5 %: 54), vor 1 h +6 Punkte (Coinbase+HL+OKX); 15 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,27 +43,27 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +16 % / Perp +9 % netto, Kurs -0.5 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +17 % / Perp +16 % netto, Kurs -0.7 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen 1, gefressen-jung 4, jung-weg 4, mitgewandert 4, spoof 1; netto -5 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 1, gefressen-jung 4, jung-weg 5, mitgewandert 6; netto -7 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 11 Mio / Longs darunter 67 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 11 Mio / Longs darunter 68 Mio $ (+-3 %); groesste Cluster 50700 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 20 h, OI 1464 BTC), Kurs -1.2 % davon"
+   "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 20 h, OI 1464 BTC), Kurs -1.4 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 28 Dec 2026: +148 Mio $ (3 Tage +449 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.031,
- "absorption": "kauf_geschluckt",
+ "coinbase_praemie_1h_pct": -0.029,
+ "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
  "hinweis": "Markt-Bot (feste Regeln, Trendfolge). Score <= -5 = VERKAUFEN, >= +5 = KAUFEN. Nur Orientierung."
