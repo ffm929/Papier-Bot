@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-29 06:32",
- "kurs": 49019,
+ "zeit_utc": "2026-12-29 06:36",
+ "kurs": 49003,
  "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 46 / 2 %: 49 / 5 %: 49), vor 1 h +2 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 48 % gewichtet (1 %: 48 / 2 %: 48 / 5 %: 48), vor 1 h +3 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -38 % / Perp -9 % netto, Kurs -0.3 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -37 % / Perp -6 % netto, Kurs -0.3 % -> Spot und Perps verkaufen"
   },
   "Waende": {
    "punkte": 0,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49000 (Verfall 29.12. 09:00, in 1 h, OI 2436 BTC), Kurs +0.0 % davon"
+   "info": "Max Pain 49000 (Verfall 29.12. 09:00, in 1 h, OI 2435 BTC), Kurs +0.0 % davon"
   },
   "ETF": {
    "punkte": 0,
