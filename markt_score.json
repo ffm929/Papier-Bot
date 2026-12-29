@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-29 04:51",
- "kurs": 49231,
+ "zeit_utc": "2026-12-29 04:56",
+ "kurs": 49239,
  "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 19,
   "choppiness": 58,
-  "oi_1h_pct": -0.37
+  "oi_1h_pct": -0.35
  },
  "bausteine": {
   "Trend": {
@@ -51,7 +51,7 @@
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 29 Mio / Longs darunter 7 Mio $ (+-3 %); groesste Cluster 51300 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 30 Mio / Longs darunter 7 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 28 Dec 2026: +70 Mio $ (3 Tage +371 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.04,
+ "coinbase_praemie_1h_pct": -0.038,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
