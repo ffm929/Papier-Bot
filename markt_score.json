@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-29 12:11",
- "kurs": 48337,
- "score": 1,
+ "zeit_utc": "2026-12-29 12:16",
+ "kurs": 48302,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 21,
   "choppiness": 57,
-  "oi_1h_pct": 2.04
+  "oi_1h_pct": 2.3
  },
  "bausteine": {
   "Trend": {
@@ -23,11 +23,11 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 54 / 5 %: 54), vor 1 h -1 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 54 % gewichtet (1 %: 53 / 2 %: 56 / 5 %: 55), vor 1 h +1 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.3 Mio / Shorts 0.0 Mio $"
+   "info": "1h OKX: Longs 0.2 Mio / Shorts 0.0 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
@@ -42,8 +42,8 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +19 % / Perp +4 % netto, Kurs +0.1 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +16 % / Perp +8 % netto, Kurs +0.0 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 29 Dec 2026: +0 Mio $ (3 Tage +430 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.029,
+ "coinbase_praemie_1h_pct": -0.028,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
