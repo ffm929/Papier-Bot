@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-29 08:36",
- "kurs": 48618,
- "score": 0,
+ "zeit_utc": "2026-12-29 08:41",
+ "kurs": 48718,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 18,
   "choppiness": 62,
-  "oi_1h_pct": -0.93
+  "oi_1h_pct": -0.07
  },
  "bausteine": {
   "Trend": {
@@ -19,23 +19,23 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0007 %/h"
+   "info": "Funding 0.0008 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 48 / 2 %: 53 / 5 %: 53), vor 1 h -2 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 49 / 2 %: 54 / 5 %: 53), vor 1 h -3 Punkte (Coinbase+HL+OKX); 24 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.4 Mio / Shorts 0.1 Mio $"
+   "info": "1h OKX: Longs 0.4 Mio / Shorts 0.6 Mio $"
   },
   "Stimmung": {
    "punkte": 1,
    "info": "Fear & Greed 12"
   },
   "Institutionen": {
-   "punkte": 0,
-   "info": "News 12h (6 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 36 % unter Strategy-Einstand"
+   "punkte": 1,
+   "info": "News 12h (7 Artikel): 0 Verkauf/Abfluss, 1 Kauf/Zufluss; Kurs 35 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -6 % / Perp -3 % netto, Kurs -0.6 % -> gemischt"
+   "info": "1h OKX: Spot -2 % / Perp -2 % netto, Kurs -0.4 % -> gemischt"
   },
   "Waende": {
-   "punkte": 0,
-   "info": "30 Min: gefressen-jung 3, jung-weg 2, mitgewandert 7; netto -8 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "punkte": 1,
+   "info": "30 Min: gefressen-jung 1, jung-weg 2, mitgewandert 7; netto +21 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 7 Mio / Longs darunter 56 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 11 Mio / Longs darunter 47 Mio $ (+-3 %); groesste Cluster 50800 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 23 h, OI 1278 BTC), Kurs -0.8 % davon"
+   "info": "Max Pain 49000 (Verfall 30.12. 09:00, in 23 h, OI 1278 BTC), Kurs -0.6 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 28 Dec 2026: +148 Mio $ (3 Tage +449 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.037,
+ "coinbase_praemie_1h_pct": -0.038,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
