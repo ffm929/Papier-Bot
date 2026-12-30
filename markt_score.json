@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-30 14:01",
- "kurs": 48790,
- "score": -2,
+ "zeit_utc": "2026-12-30 14:06",
+ "kurs": 48777,
+ "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 22,
   "choppiness": 53,
-  "oi_1h_pct": 0.52
+  "oi_1h_pct": 0.33
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 45 % gewichtet (1 %: 44 / 2 %: 46 / 5 %: 47), vor 1 h -8 Punkte (Coinbase+HL+OKX); 60 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 45 % gewichtet (1 %: 45 / 2 %: 45 / 5 %: 47), vor 1 h -9 Punkte (Coinbase+HL+OKX); 48 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": -1,
-   "info": "1h OKX: Spot -17 % / Perp -5 % netto, Kurs +0.3 % -> Spot und Perps verkaufen"
+   "punkte": 0,
+   "info": "1h OKX: Spot -15 % / Perp +0 % netto, Kurs +0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 3, jung-weg 4, mitgewandert 9, spoof 1; netto -8 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (3 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 3, jung-weg 3, mitgewandert 7, spoof 1; netto -8 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (3 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 0,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 18 h, OI 1615 BTC), Kurs +0.6 % davon"
+   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 18 h, OI 1676 BTC), Kurs +0.6 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 30 Dec 2026: +0 Mio $ (3 Tage +135 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.033,
+ "coinbase_praemie_1h_pct": -0.032,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
