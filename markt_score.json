@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-30 09:01",
- "kurs": 48857,
- "score": 2,
+ "zeit_utc": "2026-12-30 09:06",
+ "kurs": 48808,
+ "score": 3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 21,
   "choppiness": 53,
-  "oi_1h_pct": 0.82
+  "oi_1h_pct": 0.91
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 53 / 2 %: 47 / 5 %: 49), vor 1 h +0 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 51 / 2 %: 50 / 5 %: 52), vor 1 h +1 Punkte (Coinbase+HL+OKX); 9 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,20 +42,20 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +37 % / Perp +5 % netto, Kurs +0.5 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +39 % / Perp +14 % netto, Kurs +0.4 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 2, mitgewandert 9, spoof 1, weggezogen 1; netto +6 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (3 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 2, jung-weg 2, mitgewandert 9, spoof 1, weggezogen 1; netto +6 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Verkaufswand 50000 (3 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 36 Mio / Longs darunter 29 Mio $ (+-3 %); groesste Cluster 50700 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 35 Mio / Longs darunter 30 Mio $ (+-3 %); groesste Cluster 50700 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 23 h, OI 1079 BTC), Kurs +0.7 % davon"
+   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 23 h, OI 1079 BTC), Kurs +0.6 % davon"
   },
   "ETF": {
    "punkte": 0,
