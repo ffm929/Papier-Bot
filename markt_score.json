@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 15:06",
- "kurs": 50737,
- "score": -1,
+ "zeit_utc": "2026-12-31 15:11",
+ "kurs": 50529,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 44,
   "choppiness": 60,
-  "oi_1h_pct": 0.2
+  "oi_1h_pct": 0.83
  },
  "bausteine": {
   "Trend": {
@@ -22,12 +22,12 @@
    "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
-   "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 52 / 2 %: 52 / 5 %: 51), vor 1 h +6 Punkte (Coinbase+HL+OKX); 9 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": 1,
+   "info": "Kaeufer 61 % gewichtet (1 %: 63 / 2 %: 59 / 5 %: 57), vor 1 h +11 Punkte (Coinbase+HL+OKX); 47 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 0.5 Mio / Shorts 0.0 Mio $"
+   "info": "1h OKX: Longs 0.7 Mio / Shorts 0.0 Mio $"
   },
   "Stimmung": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -5 % / Perp +2 % netto, Kurs -0.4 % -> gemischt"
+   "info": "1h OKX: Spot -4 % / Perp +1 % netto, Kurs -0.8 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 4, jung-weg 6, mitgewandert 4, weggezogen 1; netto -7 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 5, jung-weg 6, mitgewandert 3; netto -7 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
-   "info": "geschaetzt (OKX): Shorts darueber 57 Mio / Longs darunter 42 Mio $ (+-3 %); groesste Cluster 53000 (Short) / 48900 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 48 Mio / Longs darunter 49 Mio $ (+-3 %); groesste Cluster 53000 (Short) / 48900 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 17 h, OI 18013 BTC), Kurs +5.7 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 17 h, OI 18019 BTC), Kurs +5.3 % davon"
   },
   "ETF": {
    "punkte": 0,
