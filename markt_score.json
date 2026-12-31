@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-31 15:51",
- "kurs": 50062,
- "score": -2,
+ "zeit_utc": "2026-12-31 15:56",
+ "kurs": 49772,
+ "score": -5,
  "schwelle": 5,
- "score_richtung": "neutral",
+ "score_richtung": "VERKAUFEN",
  "signal": "keins",
- "verworfen_weil": "",
+ "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide ab zeigen)",
  "sperre": "",
  "trend": {
   "adx_1h": 44,
   "choppiness": 60,
-  "oi_1h_pct": 0.71
+  "oi_1h_pct": 2.85
  },
  "bausteine": {
   "Trend": {
@@ -18,16 +18,16 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "punkte": -1,
+   "info": "Funding 0.0013 %/h, neue Shorts (OI +2.9 %)"
   },
   "Orderbuch": {
-   "punkte": 1,
-   "info": "Kaeufer 57 % gewichtet (1 %: 58 / 2 %: 57 / 5 %: 56), vor 1 h +10 Punkte (Coinbase+HL+OKX); 100 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": 0,
+   "info": "Kaeufer 47 % gewichtet (1 %: 47 / 2 %: 47 / 5 %: 48), vor 1 h -7 Punkte (Coinbase+HL+OKX); 124 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
-   "punkte": 0,
-   "info": "1h OKX: Longs 0.7 Mio / Shorts 0.0 Mio $"
+   "punkte": -1,
+   "info": "1h OKX: Longs 1.3 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)"
   },
   "Stimmung": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -1 % / Perp +5 % netto, Kurs -1.8 % -> gemischt"
+   "info": "1h OKX: Spot -3 % / Perp +2 % netto, Kurs -2.3 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen 3, gefressen-jung 5, jung-weg 4, mitgewandert 6; netto -91 Mio $; 0 von 8 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 3, gefressen-jung 9, jung-weg 5, mitgewandert 7; netto -127 Mio $; 0 von 5 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 3 Mio / Longs darunter 63 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 48900 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 0 Mio / Longs darunter 42 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 16 h, OI 18086 BTC), Kurs +4.3 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 16 h, OI 18113 BTC), Kurs +3.7 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: +0 Mio $ (3 Tage +40 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.025,
+ "coinbase_praemie_1h_pct": -0.029,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
