@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-31 16:36",
- "kurs": 49274,
+ "zeit_utc": "2026-12-31 16:41",
+ "kurs": 49250,
  "score": -6,
  "schwelle": 5,
  "score_richtung": "VERKAUFEN",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 41,
   "choppiness": 48,
-  "oi_1h_pct": 4.31
+  "oi_1h_pct": 4.44
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": -1,
-   "info": "Funding 0.0013 %/h, neue Shorts (OI +4.3 %)"
+   "info": "Funding 0.0013 %/h, neue Shorts (OI +4.4 %)"
   },
   "Orderbuch": {
    "punkte": -1,
-   "info": "Kaeufer 44 % gewichtet (1 %: 47 / 2 %: 40 / 5 %: 43), vor 1 h -13 Punkte (Coinbase+HL+OKX); 80 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 41 % gewichtet (1 %: 42 / 2 %: 39 / 5 %: 43), vor 1 h -15 Punkte (Coinbase+HL+OKX); 87 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": -1,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -3 % / Perp -1 % netto, Kurs -2.9 % -> gemischt"
+   "info": "1h OKX: Spot -2 % / Perp -1 % netto, Kurs -2.9 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 6, jung-weg 11, mitgewandert 2, spoof 1; netto -47 Mio $; 1 von 8 Waenden stehen >= 30 Min; echte Kaufwand 48500 (3 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 6, jung-weg 11, mitgewandert 4, spoof 1; netto -47 Mio $; 1 von 8 Waenden stehen >= 30 Min; echte Kaufwand 48500 (3 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 15 h, OI 18146 BTC), Kurs +2.7 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 15 h, OI 18148 BTC), Kurs +2.6 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: +0 Mio $ (3 Tage +40 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.034,
+ "coinbase_praemie_1h_pct": -0.035,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
