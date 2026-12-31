@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 08:06",
- "kurs": 51142,
- "score": -1,
+ "zeit_utc": "2026-12-31 08:11",
+ "kurs": 51067,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 45,
   "choppiness": 31,
-  "oi_1h_pct": 1.83
+  "oi_1h_pct": 1.72
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 1,
-   "info": "Funding 0.0013 %/h, neue Longs (OI +1.8 %)"
+   "punkte": 0,
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 49 % gewichtet (1 %: 49 / 2 %: 50 / 5 %: 50), vor 1 h -3 Punkte (Coinbase+HL+OKX); 13 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 52 % gewichtet (1 %: 52 / 2 %: 52 / 5 %: 52), vor 1 h +2 Punkte (Coinbase+HL+OKX); 18 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -33 % / Perp +3 % netto, Kurs +0.3 % -> gemischt"
+   "info": "1h OKX: Spot -35 % / Perp +2 % netto, Kurs +0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 1, jung-weg 3, mitgewandert 11, spoof 1; netto -74 Mio $; 0 von 2 Waenden stehen >= 30 Min"
+   "info": "30 Min: jung-weg 3, mitgewandert 11, spoof 1; netto -75 Mio $; 0 von 4 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
-   "punkte": 1,
+   "punkte": 0,
    "info": "geschaetzt (OKX): Shorts darueber 72 Mio / Longs darunter 48 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 48900 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 24 h, OI 17876 BTC), Kurs +6.5 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 24 h, OI 17859 BTC), Kurs +6.4 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 30 Dec 2026: +53 Mio $ (3 Tage +188 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.025,
+ "coinbase_praemie_1h_pct": -0.026,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
