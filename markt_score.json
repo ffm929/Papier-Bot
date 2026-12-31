@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 14:11",
- "kurs": 51029,
- "score": -1,
+ "zeit_utc": "2026-12-31 14:16",
+ "kurs": 51004,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 46,
   "choppiness": 50,
-  "oi_1h_pct": -0.05
+  "oi_1h_pct": 0.13
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 46 % gewichtet (1 %: 45 / 2 %: 47 / 5 %: 49), vor 1 h -5 Punkte (Coinbase+HL+OKX); 9 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 49 / 2 %: 50 / 5 %: 49), vor 1 h -0 Punkte (Coinbase+HL+OKX); 5 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,19 +35,19 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 32 % unter Strategy-Einstand"
+   "info": "News 12h (7 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 32 % unter Strategy-Einstand"
   },
   "Makro": {
-   "punkte": -1,
-   "info": "Makro-News: 1 straffer / 0 lockerer"
+   "punkte": 0,
+   "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +1 % / Perp -6 % netto, Kurs +0.1 % -> gemischt"
+   "info": "1h OKX: Spot +1 % / Perp -5 % netto, Kurs +0.0 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 3, jung-weg 5, mitgewandert 5; netto +4 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Kaufwand 50500 (2 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 3, jung-weg 5, mitgewandert 6; netto +4 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Kaufwand 50500 (2 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 1,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 31 Dec 2026: +0 Mio $ (3 Tage +40 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.044,
+ "coinbase_praemie_1h_pct": -0.046,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
