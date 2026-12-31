@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2026-12-31 15:56",
- "kurs": 49772,
+ "zeit_utc": "2026-12-31 16:01",
+ "kurs": 49666,
  "score": -5,
  "schwelle": 5,
  "score_richtung": "VERKAUFEN",
@@ -8,9 +8,9 @@
  "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide ab zeigen)",
  "sperre": "",
  "trend": {
-  "adx_1h": 44,
-  "choppiness": 60,
-  "oi_1h_pct": 2.85
+  "adx_1h": 41,
+  "choppiness": 48,
+  "oi_1h_pct": 3.4
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": -1,
-   "info": "Funding 0.0013 %/h, neue Shorts (OI +2.9 %)"
+   "info": "Funding 0.0013 %/h, neue Shorts (OI +3.4 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 47 % gewichtet (1 %: 47 / 2 %: 47 / 5 %: 48), vor 1 h -7 Punkte (Coinbase+HL+OKX); 124 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 44 % gewichtet (1 %: 44 / 2 %: 43 / 5 %: 47), vor 1 h -8 Punkte (Coinbase+HL+OKX); 112 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": -1,
-   "info": "1h OKX: Longs 1.3 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)"
+   "info": "1h OKX: Longs 1.2 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)"
   },
   "Stimmung": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -3 % / Perp +2 % netto, Kurs -2.3 % -> gemischt"
+   "info": "1h OKX: Spot -3 % / Perp +2 % netto, Kurs -2.1 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen 3, gefressen-jung 9, jung-weg 5, mitgewandert 7; netto -127 Mio $; 0 von 5 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 3, gefressen-jung 11, jung-weg 6, mitgewandert 7; netto -157 Mio $; 0 von 6 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 16 h, OI 18113 BTC), Kurs +3.7 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 16 h, OI 18121 BTC), Kurs +3.5 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: +0 Mio $ (3 Tage +40 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.029,
+ "coinbase_praemie_1h_pct": -0.035,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
