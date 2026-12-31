@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 00:46",
- "kurs": 50893,
- "score": 3,
+ "zeit_utc": "2026-12-31 00:51",
+ "kurs": 50859,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 27,
   "choppiness": 44,
-  "oi_1h_pct": 1.25
+  "oi_1h_pct": 0.8
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 1,
-   "info": "Funding 0.0013 %/h, neue Longs (OI +1.2 %)"
+   "punkte": 0,
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 48 % gewichtet (1 %: 49 / 2 %: 47 / 5 %: 46), vor 1 h -0 Punkte (Coinbase+HL+OKX); 26 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 48 % gewichtet (1 %: 49 / 2 %: 48 / 5 %: 46), vor 1 h -2 Punkte (Coinbase+HL+OKX); 15 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 1,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +16 % / Perp +9 % netto, Kurs +2.5 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +10 % / Perp +8 % netto, Kurs +2.4 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen 1, gefressen-jung 4, jung-weg 5, mitgewandert 4; netto -9 Mio $; 0 von 6 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 1, gefressen-jung 4, jung-weg 6, mitgewandert 4; netto -9 Mio $; 0 von 6 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 91 Mio / Longs darunter 6 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48800 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 88 Mio / Longs darunter 5 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48800 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 7 h, OI 2705 BTC), Kurs +4.9 % davon"
+   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 7 h, OI 2737 BTC), Kurs +4.9 % davon"
   },
   "ETF": {
    "punkte": 0,
