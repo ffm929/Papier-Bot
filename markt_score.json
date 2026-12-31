@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 11:21",
- "kurs": 51054,
- "score": 0,
+ "zeit_utc": "2026-12-31 11:26",
+ "kurs": 51051,
+ "score": 1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 46,
   "choppiness": 33,
-  "oi_1h_pct": 0.27
+  "oi_1h_pct": 1.06
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "punkte": 1,
+   "info": "Funding 0.0013 %/h, neue Longs (OI +1.1 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 49 % gewichtet (1 %: 48 / 2 %: 50 / 5 %: 49), vor 1 h -4 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 48 / 2 %: 49 / 5 %: 49), vor 1 h -3 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +5 % / Perp +14 % netto, Kurs +0.3 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +6 % / Perp +10 % netto, Kurs +0.3 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
@@ -51,7 +51,7 @@
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 72 Mio / Longs darunter 44 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 48900 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 73 Mio / Longs darunter 45 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 48900 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 30 Dec 2026: +53 Mio $ (3 Tage +188 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.037,
+ "coinbase_praemie_1h_pct": -0.036,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
