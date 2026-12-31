@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 22:46",
- "kurs": 49663,
- "score": -2,
+ "zeit_utc": "2026-12-31 22:51",
+ "kurs": 49651,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 34,
   "choppiness": 35,
-  "oi_1h_pct": -0.69
+  "oi_1h_pct": -0.72
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 54 % gewichtet (1 %: 51 / 2 %: 57 / 5 %: 56), vor 1 h -3 Punkte (Coinbase+HL+OKX); 49 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 48 % gewichtet (1 %: 44 / 2 %: 52 / 5 %: 53), vor 1 h -9 Punkte (Coinbase+HL+OKX); 6 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +28 % / Perp +5 % netto, Kurs +0.8 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +29 % / Perp +8 % netto, Kurs +0.7 % -> Spot und Perps kaufen"
   },
   "Waende": {
-   "punkte": 1,
-   "info": "30 Min: gefressen-jung 1, jung-weg 7, mitgewandert 5, spoof 1; netto +16 Mio $; 2 von 6 Waenden stehen >= 30 Min; echte Kaufwand 49000 (49 Mio, HL)"
+   "punkte": 0,
+   "info": "30 Min: jung-weg 7, mitgewandert 3, spoof 1; netto -2 Mio $; 2 von 4 Waenden stehen >= 30 Min; echte Kaufwand 49000 (54 Mio, HL)"
   },
   "Liq-Cluster": {
    "punkte": -1,
