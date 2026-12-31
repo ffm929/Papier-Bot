@@ -1,16 +1,16 @@
 {
- "zeit_utc": "2026-12-31 16:21",
- "kurs": 49412,
- "score": -5,
+ "zeit_utc": "2026-12-31 16:26",
+ "kurs": 49402,
+ "score": -4,
  "schwelle": 5,
- "score_richtung": "VERKAUFEN",
+ "score_richtung": "neutral",
  "signal": "keins",
- "verworfen_weil": "Trendfilter: Trend nicht voll (84T und 4H muessen beide ab zeigen)",
+ "verworfen_weil": "",
  "sperre": "",
  "trend": {
   "adx_1h": 41,
   "choppiness": 48,
-  "oi_1h_pct": 5.76
+  "oi_1h_pct": 5.56
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": -1,
-   "info": "Funding 0.0013 %/h, neue Shorts (OI +5.8 %)"
+   "info": "Funding 0.0013 %/h, neue Shorts (OI +5.6 %)"
   },
   "Orderbuch": {
-   "punkte": 0,
-   "info": "Kaeufer 42 % gewichtet (1 %: 41 / 2 %: 43 / 5 %: 45), vor 1 h -7 Punkte (Coinbase+HL+OKX); 217 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "punkte": 1,
+   "info": "Kaeufer 54 % gewichtet (1 %: 55 / 2 %: 52 / 5 %: 52), vor 1 h +12 Punkte (Coinbase+HL+OKX); 15 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": -1,
-   "info": "1h OKX: Longs 1.6 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)"
+   "info": "1h OKX: Longs 1.2 Mio / Shorts 0.0 Mio $ (Longs fliegen raus)"
   },
   "Stimmung": {
    "punkte": 0,
@@ -35,7 +35,7 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 34 % unter Strategy-Einstand"
+   "info": "News 12h (8 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 35 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -4 % / Perp -1 % netto, Kurs -2.6 % -> gemischt"
+   "info": "1h OKX: Spot -5 % / Perp -0 % netto, Kurs -2.6 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen 1, gefressen-jung 12, jung-weg 7, mitgewandert 4; netto -161 Mio $; 0 von 9 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 1, gefressen-jung 8, jung-weg 11, mitgewandert 2, spoof 1; netto -171 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 48500 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 16 h, OI 18107 BTC), Kurs +2.9 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 16 h, OI 18112 BTC), Kurs +2.9 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: +0 Mio $ (3 Tage +40 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.033,
+ "coinbase_praemie_1h_pct": -0.032,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
