@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 09:36",
- "kurs": 50827,
- "score": -2,
+ "zeit_utc": "2026-12-31 09:41",
+ "kurs": 50825,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 53 / 2 %: 51 / 5 %: 51), vor 1 h +3 Punkte (Coinbase+HL+OKX); 17 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 53 % gewichtet (1 %: 55 / 2 %: 53 / 5 %: 51), vor 1 h +3 Punkte (Coinbase+HL+OKX); 14 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": -1,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 2 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 1,
-   "info": "1h OKX: Spot +10 % / Perp -3 % netto, Kurs -0.8 % -> Abverkauf durch Perps, Spot kauft auf"
+   "punkte": 0,
+   "info": "1h OKX: Spot +9 % / Perp +2 % netto, Kurs -0.8 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 4, jung-weg 6, mitgewandert 8; netto -5 Mio $; 0 von 4 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 4, jung-weg 7, mitgewandert 10; netto -5 Mio $; 0 von 3 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 0,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 22 h, OI 17807 BTC), Kurs +5.9 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 22 h, OI 17809 BTC), Kurs +5.9 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 30 Dec 2026: +53 Mio $ (3 Tage +188 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.029,
+ "coinbase_praemie_1h_pct": -0.03,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
