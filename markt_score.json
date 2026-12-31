@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 00:26",
- "kurs": 50722,
- "score": 1,
+ "zeit_utc": "2026-12-31 00:31",
+ "kurs": 50724,
+ "score": 2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 27,
   "choppiness": 44,
-  "oi_1h_pct": 0.91
+  "oi_1h_pct": 0.74
  },
  "bausteine": {
   "Trend": {
@@ -23,11 +23,11 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 45 % gewichtet (1 %: 46 / 2 %: 46 / 5 %: 43), vor 1 h -0 Punkte (Coinbase+HL+OKX); 16 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 42 % gewichtet (1 %: 42 / 2 %: 42 / 5 %: 42), vor 1 h -7 Punkte (Coinbase+HL+OKX); 43 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
-   "punkte": 0,
-   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.6 Mio $"
+   "punkte": 1,
+   "info": "1h OKX: Longs 0.0 Mio / Shorts 1.3 Mio $ (Squeeze nach oben)"
   },
   "Stimmung": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +38 % / Perp +10 % netto, Kurs +2.2 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +27 % / Perp +16 % netto, Kurs +2.2 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen 1, gefressen-jung 4, jung-weg 1, mitgewandert 6; netto +8 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen 1, gefressen-jung 4, jung-weg 4, mitgewandert 5; netto +8 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 98 Mio / Longs darunter 4 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48900 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 98 Mio / Longs darunter 5 Mio $ (+-3 %); groesste Cluster 51700 (Short) / 48900 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 8 h, OI 2635 BTC), Kurs +4.6 % davon"
+   "info": "Max Pain 48500 (Verfall 31.12. 09:00, in 7 h, OI 2635 BTC), Kurs +4.6 % davon"
   },
   "ETF": {
    "punkte": 0,
