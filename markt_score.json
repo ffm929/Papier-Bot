@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 21:31",
- "kurs": 49442,
- "score": -3,
+ "zeit_utc": "2026-12-31 21:36",
+ "kurs": 49435,
+ "score": -4,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 36,
   "choppiness": 35,
-  "oi_1h_pct": -0.07
+  "oi_1h_pct": -0.14
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 56 % gewichtet (1 %: 56 / 2 %: 55 / 5 %: 56), vor 1 h +6 Punkte (Coinbase+HL+OKX); 48 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 55 % gewichtet (1 %: 56 / 2 %: 54 / 5 %: 56), vor 1 h +7 Punkte (Coinbase+HL+OKX); 47 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 1,
-   "info": "1h OKX: Spot +6 % / Perp +6 % netto, Kurs +0.2 % -> Spot und Perps kaufen"
+   "punkte": 0,
+   "info": "1h OKX: Spot +7 % / Perp +2 % netto, Kurs +0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 3, jung-weg 6, mitgewandert 4; netto +3 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Kaufwand 48000 (8 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 3, jung-weg 6, mitgewandert 3; netto +3 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Kaufwand 48000 (4 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 31 Dec 2026: +0 Mio $ (3 Tage +40 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.034,
+ "coinbase_praemie_1h_pct": -0.037,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
