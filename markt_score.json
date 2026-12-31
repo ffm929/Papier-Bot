@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2026-12-31 08:21",
- "kurs": 51141,
- "score": -2,
+ "zeit_utc": "2026-12-31 08:26",
+ "kurs": 51173,
+ "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 45,
   "choppiness": 31,
-  "oi_1h_pct": 1.79
+  "oi_1h_pct": 2.13
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "punkte": 1,
+   "info": "Funding 0.0013 %/h, neue Longs (OI +2.1 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 46 % gewichtet (1 %: 44 / 2 %: 48 / 5 %: 50), vor 1 h -2 Punkte (Coinbase+HL+OKX); 15 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 49 % gewichtet (1 %: 48 / 2 %: 50 / 5 %: 50), vor 1 h +0 Punkte (Coinbase+HL+OKX); 14 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -33 % / Perp -3 % netto, Kurs +0.3 % -> gemischt"
+   "info": "1h OKX: Spot -33 % / Perp -4 % netto, Kurs +0.4 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen-jung 1, jung-weg 3, mitgewandert 9, spoof 1; netto -74 Mio $; 0 von 3 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 2, jung-weg 3, mitgewandert 11, spoof 1; netto -73 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": 1,
-   "info": "geschaetzt (OKX): Shorts darueber 72 Mio / Longs darunter 48 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 48900 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 73 Mio / Longs darunter 48 Mio $ (+-3 %); groesste Cluster 51800 (Short) / 48900 (Long)"
   },
   "Max Pain": {
    "punkte": -1,
-   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 24 h, OI 17919 BTC), Kurs +6.5 % davon"
+   "info": "Max Pain 48000 (Verfall 01.01. 09:00, in 24 h, OI 17973 BTC), Kurs +6.6 % davon"
   },
   "ETF": {
    "punkte": 0,
