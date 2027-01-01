@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2027-01-01 21:46",
- "kurs": 47635,
+ "zeit_utc": "2027-01-01 21:51",
+ "kurs": 47569,
  "score": -4,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 20,
   "choppiness": 51,
-  "oi_1h_pct": -0.91
+  "oi_1h_pct": -1.15
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding -0.0001 %/h"
+   "info": "Funding -0.0001 %/h, Positionen schliessen (OI -1.1 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 46 % gewichtet (1 %: 43 / 2 %: 49 / 5 %: 46), vor 1 h -1 Punkte (Coinbase+HL+OKX); 71 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 51 / 2 %: 53 / 5 %: 50), vor 1 h -2 Punkte (Coinbase+HL+OKX); 75 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": -1,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -13 % / Perp -27 % netto, Kurs -2.9 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -12 % / Perp -25 % netto, Kurs -3.1 % -> Spot und Perps verkaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen 1, gefressen-jung 5, jung-weg 4, mitgewandert 5; netto +1 Mio $; 0 von 4 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 4, jung-weg 4, mitgewandert 7; netto +10 Mio $; 0 von 4 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 0 Mio / Longs darunter 78 Mio $ (+-3 %); groesste Cluster 50000 (Short) / 47300 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 0 Mio / Longs darunter 86 Mio $ (+-3 %); groesste Cluster 49800 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 10 h, OI 1988 BTC), Kurs -3.8 % davon"
+   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 10 h, OI 1988 BTC), Kurs -3.9 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: -32 Mio $ (3 Tage +8 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.022,
+ "coinbase_praemie_1h_pct": -0.021,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
