@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2027-01-01 19:16",
- "kurs": 49016,
- "score": -4,
+ "zeit_utc": "2027-01-01 19:21",
+ "kurs": 49076,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 18,
   "choppiness": 48,
-  "oi_1h_pct": -0.07
+  "oi_1h_pct": -0.1
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0012 %/h"
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 50 / 2 %: 55 / 5 %: 55), vor 1 h -4 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 50 % gewichtet (1 %: 50 / 2 %: 51 / 5 %: 50), vor 1 h -5 Punkte (Coinbase+HL+OKX); 43 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,26 +43,26 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -31 % / Perp -2 % netto, Kurs -0.3 % -> gemischt"
+   "info": "1h OKX: Spot -43 % / Perp +3 % netto, Kurs -0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen 1, gefressen-jung 1, jung-weg 3, mitgewandert 1, spoof 2; netto -38 Mio $; 1 von 1 Waenden stehen >= 30 Min; echte Kaufwand 48000 (9 Mio, Coinbase)"
+   "info": "30 Min: gefressen 1, jung-weg 3, mitgewandert 1, spoof 2; netto -39 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 48000 (9 Mio, Coinbase)"
   },
   "Liq-Cluster": {
-   "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 26 Mio / Longs darunter 40 Mio $ (+-3 %); groesste Cluster 50300 (Short) / 47300 (Long)"
+   "punkte": 0,
+   "info": "geschaetzt (OKX): Shorts darueber 27 Mio / Longs darunter 29 Mio $ (+-3 %); groesste Cluster 50300 (Short) / 47300 (Long)"
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 13 h, OI 1987 BTC), Kurs -1.0 % davon"
+   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 13 h, OI 1987 BTC), Kurs -0.9 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: -32 Mio $ (3 Tage +8 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.026,
+ "coinbase_praemie_1h_pct": -0.029,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
