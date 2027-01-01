@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2027-01-01 17:06",
- "kurs": 49203,
- "score": -2,
+ "zeit_utc": "2027-01-01 17:11",
+ "kurs": 49254,
+ "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 18,
   "choppiness": 47,
-  "oi_1h_pct": 0.8
+  "oi_1h_pct": 0.65
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0010 %/h"
+   "info": "Funding 0.0008 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 51 % gewichtet (1 %: 48 / 2 %: 54 / 5 %: 54), vor 1 h -3 Punkte (Coinbase+HL+OKX); 7 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 46 % gewichtet (1 %: 44 / 2 %: 48 / 5 %: 50), vor 1 h -4 Punkte (Coinbase+HL+OKX); 48 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
-   "punkte": 0,
-   "info": "1h OKX: Longs 0.0 Mio / Shorts 0.5 Mio $"
+   "punkte": 1,
+   "info": "1h OKX: Longs 0.0 Mio / Shorts 1.1 Mio $ (Squeeze nach oben)"
   },
   "Stimmung": {
    "punkte": 0,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 0,
-   "info": "1h OKX: Spot +30 % / Perp +4 % netto, Kurs +0.2 % -> gemischt"
+   "punkte": 1,
+   "info": "1h OKX: Spot +28 % / Perp +11 % netto, Kurs +0.4 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 6, mitgewandert 4, spoof 1; netto -2 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Kaufwand 48000 (8 Mio, Coinbase)"
+   "info": "30 Min: jung-weg 4, mitgewandert 5, spoof 1; netto -2 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 48000 (6 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 0,
@@ -55,14 +55,14 @@
   },
   "Max Pain": {
    "punkte": 0,
-   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 15 h, OI 1893 BTC), Kurs -0.6 % davon"
+   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 15 h, OI 1894 BTC), Kurs -0.5 % davon"
   },
   "ETF": {
    "punkte": 0,
    "info": "US-Spot-ETFs 31 Dec 2026: -32 Mio $ (3 Tage +8 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.023,
+ "coinbase_praemie_1h_pct": -0.022,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
