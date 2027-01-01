@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2027-01-01 17:41",
- "kurs": 49256,
+ "zeit_utc": "2027-01-01 17:46",
+ "kurs": 49246,
  "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 18,
   "choppiness": 47,
-  "oi_1h_pct": -0.1
+  "oi_1h_pct": -0.11
  },
  "bausteine": {
   "Trend": {
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 51 / 2 %: 53 / 5 %: 54), vor 1 h +4 Punkte (Coinbase+HL+OKX)"
+   "info": "Kaeufer 53 % gewichtet (1 %: 51 / 2 %: 54 / 5 %: 54), vor 1 h +2 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": 1,
-   "info": "1h OKX: Spot +7 % / Perp +19 % netto, Kurs +0.4 % -> Spot und Perps kaufen"
+   "info": "1h OKX: Spot +10 % / Perp +22 % netto, Kurs +0.3 % -> Spot und Perps kaufen"
   },
   "Waende": {
    "punkte": 0,
