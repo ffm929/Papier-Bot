@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2027-01-01 12:36",
- "kurs": 49405,
+ "zeit_utc": "2027-01-01 12:41",
+ "kurs": 49411,
  "score": 0,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0007 %/h"
+   "info": "Funding 0.0008 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 52 / 2 %: 52 / 5 %: 53), vor 1 h +4 Punkte (Coinbase+HL+OKX); 2 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 51 % gewichtet (1 %: 50 / 2 %: 52 / 5 %: 53), vor 1 h +3 Punkte (Coinbase+HL+OKX); 2 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +4 % / Perp -3 % netto, Kurs -0.3 % -> gemischt"
+   "info": "1h OKX: Spot +19 % / Perp -1 % netto, Kurs -0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: jung-weg 1, mitgewandert 4; netto +0 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 48800 (5 Mio, Coinbase)"
+   "info": "30 Min: jung-weg 1, mitgewandert 4; netto +0 Mio $; 2 von 4 Waenden stehen >= 30 Min; echte Kaufwand 48800 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": 0,
