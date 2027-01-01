@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2027-01-01 04:31",
- "kurs": 49197,
+ "zeit_utc": "2027-01-01 04:36",
+ "kurs": 49189,
  "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -43,7 +43,7 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -3 % / Perp -5 % netto, Kurs -0.3 % -> gemischt"
+   "info": "1h OKX: Spot -2 % / Perp -1 % netto, Kurs -0.3 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
