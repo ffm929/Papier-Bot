@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2027-01-01 14:51",
- "kurs": 48916,
+ "zeit_utc": "2027-01-01 14:56",
+ "kurs": 48882,
  "score": -5,
  "schwelle": 5,
  "score_richtung": "VERKAUFEN",
@@ -23,7 +23,7 @@
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 52 % gewichtet (1 %: 49 / 2 %: 55 / 5 %: 54), vor 1 h +4 Punkte (Coinbase+HL+OKX); 8 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 55 % gewichtet (1 %: 56 / 2 %: 55 / 5 %: 55), vor 1 h +7 Punkte (Coinbase+HL+OKX); 11 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": -1,
-   "info": "1h OKX: Spot -21 % / Perp -15 % netto, Kurs -0.9 % -> Spot und Perps verkaufen"
+   "info": "1h OKX: Spot -21 % / Perp -13 % netto, Kurs -1.0 % -> Spot und Perps verkaufen"
   },
   "Waende": {
    "punkte": -1,
-   "info": "30 Min: gefressen 2, gefressen-jung 2, jung-weg 4, mitgewandert 5; netto -14 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Kaufwand 48000 (6 Mio, Coinbase)"
+   "info": "30 Min: gefressen 2, gefressen-jung 2, jung-weg 3, mitgewandert 4; netto -14 Mio $; 1 von 3 Waenden stehen >= 30 Min; echte Kaufwand 48000 (6 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -62,7 +62,7 @@
    "info": "US-Spot-ETFs 31 Dec 2026: -32 Mio $ (3 Tage +8 Mio $)"
   }
  },
- "coinbase_praemie_1h_pct": -0.031,
+ "coinbase_praemie_1h_pct": -0.029,
  "absorption": "keine",
  "bounce_gefahr_l14": "nein",
  "offener_trade": null,
