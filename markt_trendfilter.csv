@@ -7,3 +7,4 @@ einstieg,richtung,score,kurs_ein,sl,tp,ausstieg,kurs_aus,grund,r,blockiert_weil,
 24.12. 23:16,KAUF,5,48991,48210,50554,25.12. 11:31,50554,Ziel,2.0,trend_halb,35,46,0.32
 28.12. 18:26,KAUF,5,48641,48078,49766,29.12. 16:26,48078,Stop,-1.0,trend_halb,30,55,1.93
 30.12. 19:36,VERKAUF,-5,48436,49012,47283,30.12. 22:36,49012,Stop,-1.0,trend_halb+seitwaerts,25,48,1.05
+31.12. 16:56,VERKAUF,-5,49772,50444,48428,01.01. 22:11,48428,Ziel,2.0,trend_halb,44,60,2.85
