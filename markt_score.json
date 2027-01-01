@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2027-01-01 23:46",
- "kurs": 47264,
- "score": -1,
+ "zeit_utc": "2027-01-01 23:51",
+ "kurs": 47386,
+ "score": -2,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 26,
   "choppiness": 32,
-  "oi_1h_pct": 0.58
+  "oi_1h_pct": -0.67
  },
  "bausteine": {
   "Trend": {
@@ -19,15 +19,15 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding -0.0010 %/h"
+   "info": "Funding -0.0008 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 50 % gewichtet (1 %: 49 / 2 %: 51 / 5 %: 52), vor 1 h +0 Punkte (Coinbase+HL+OKX); 50 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 46 % gewichtet (1 %: 43 / 2 %: 49 / 5 %: 49), vor 1 h -4 Punkte (Coinbase+HL+OKX); 43 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
-   "info": "1h OKX: Longs 1.2 Mio / Shorts 0.9 Mio $"
+   "info": "1h OKX: Longs 1.1 Mio / Shorts 0.9 Mio $"
   },
   "Stimmung": {
    "punkte": 0,
@@ -42,20 +42,20 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 1,
-   "info": "1h OKX: Spot +4 % / Perp -4 % netto, Kurs -1.2 % -> Abverkauf durch Perps, Spot kauft auf"
+   "punkte": 0,
+   "info": "1h OKX: Spot +0 % / Perp -5 % netto, Kurs -0.9 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 4, mitgewandert 6, spoof 1; netto +1 Mio $; 0 von 4 Waenden stehen >= 30 Min"
+   "info": "30 Min: gefressen-jung 3, jung-weg 5, mitgewandert 7; netto +4 Mio $; 0 von 2 Waenden stehen >= 30 Min"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 0 Mio / Longs darunter 70 Mio $ (+-3 %); groesste Cluster 49500 (Short) / 46100 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 0 Mio / Longs darunter 57 Mio $ (+-3 %); groesste Cluster 49500 (Short) / 46100 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 8 h, OI 2081 BTC), Kurs -4.5 % davon"
+   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 8 h, OI 2081 BTC), Kurs -4.3 % davon"
   },
   "ETF": {
    "punkte": 0,
