@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2027-01-01 22:26",
- "kurs": 47781,
- "score": -2,
+ "zeit_utc": "2027-01-01 22:31",
+ "kurs": 47755,
+ "score": -3,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 23,
   "choppiness": 32,
-  "oi_1h_pct": -3.44
+  "oi_1h_pct": -4.44
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding -0.0003 %/h, Positionen schliessen (OI -3.4 %)"
+   "info": "Funding -0.0004 %/h, Positionen schliessen (OI -4.4 %)"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 56 % gewichtet (1 %: 58 / 2 %: 54 / 5 %: 54), vor 1 h +5 Punkte (Coinbase+HL+OKX); 2 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 55 % gewichtet (1 %: 55 / 2 %: 55 / 5 %: 54), vor 1 h +5 Punkte (Coinbase+HL+OKX)"
   },
   "Liquidationen": {
    "punkte": -1,
@@ -42,12 +42,12 @@
    "info": "Makro-News: 0 straffer / 0 lockerer"
   },
   "Spot/Perp": {
-   "punkte": 1,
-   "info": "1h OKX: Spot +4 % / Perp -12 % netto, Kurs -2.2 % -> Abverkauf durch Perps, Spot kauft auf"
+   "punkte": 0,
+   "info": "1h OKX: Spot +2 % / Perp -9 % netto, Kurs -2.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 1, jung-weg 6, mitgewandert 4; netto -4 Mio $; 1 von 2 Waenden stehen >= 30 Min; echte Kaufwand 47250 (17 Mio, OKX)"
+   "info": "30 Min: gefressen-jung 1, jung-weg 5, mitgewandert 2; netto -4 Mio $; 1 von 1 Waenden stehen >= 30 Min; echte Kaufwand 47250 (22 Mio, OKX)"
   },
   "Liq-Cluster": {
    "punkte": -1,
@@ -55,7 +55,7 @@
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 10 h, OI 1989 BTC), Kurs -3.5 % davon"
+   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 9 h, OI 1991 BTC), Kurs -3.5 % davon"
   },
   "ETF": {
    "punkte": 0,
