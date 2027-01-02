@@ -1,6 +1,6 @@
 {
- "zeit_utc": "2027-01-02 13:56",
- "kurs": 46853,
+ "zeit_utc": "2027-01-02 14:01",
+ "kurs": 46889,
  "score": -1,
  "schwelle": 5,
  "score_richtung": "neutral",
@@ -9,8 +9,8 @@
  "sperre": "",
  "trend": {
   "adx_1h": 52,
-  "choppiness": 55,
-  "oi_1h_pct": 0.17
+  "choppiness": 60,
+  "oi_1h_pct": 0.23
  },
  "bausteine": {
   "Trend": {
@@ -19,11 +19,11 @@
   },
   "Funding/OI": {
    "punkte": 0,
-   "info": "Funding 0.0013 %/h"
+   "info": "Funding 0.0009 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 55 % gewichtet (1 %: 53 / 2 %: 57 / 5 %: 56), vor 1 h +4 Punkte (Coinbase+HL+OKX); 9 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 53 % gewichtet (1 %: 51 / 2 %: 56 / 5 %: 56), vor 1 h +4 Punkte (Coinbase+HL+OKX); 7 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -35,7 +35,7 @@
   },
   "Institutionen": {
    "punkte": 0,
-   "info": "News 12h (3 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 38 % unter Strategy-Einstand"
+   "info": "News 12h (4 Artikel): 0 Verkauf/Abfluss, 0 Kauf/Zufluss; Kurs 38 % unter Strategy-Einstand"
   },
   "Makro": {
    "punkte": 0,
@@ -43,11 +43,11 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot +1 % / Perp +5 % netto, Kurs -0.6 % -> gemischt"
+   "info": "1h OKX: Spot -11 % / Perp -0 % netto, Kurs -0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen 1, gefressen-jung 2, jung-weg 1, spoof 1; netto -7 Mio $; 1 von 5 Waenden stehen >= 30 Min; echte Kaufwand 46000 (5 Mio, Coinbase)"
+   "info": "30 Min: gefressen 1, gefressen-jung 3, jung-weg 1, mitgewandert 2, spoof 1; netto -6 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 46000 (5 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
