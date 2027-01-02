@@ -1,7 +1,7 @@
 {
- "zeit_utc": "2027-01-02 06:36",
- "kurs": 46971,
- "score": 2,
+ "zeit_utc": "2027-01-02 06:41",
+ "kurs": 46875,
+ "score": 1,
  "schwelle": 5,
  "score_richtung": "neutral",
  "signal": "keins",
@@ -10,7 +10,7 @@
  "trend": {
   "adx_1h": 43,
   "choppiness": 31,
-  "oi_1h_pct": 1.79
+  "oi_1h_pct": 1.76
  },
  "bausteine": {
   "Trend": {
@@ -18,12 +18,12 @@
    "info": "84T ab / 4H auf"
   },
   "Funding/OI": {
-   "punkte": 1,
-   "info": "Funding 0.0013 %/h, neue Longs (OI +1.8 %)"
+   "punkte": 0,
+   "info": "Funding 0.0013 %/h"
   },
   "Orderbuch": {
    "punkte": 0,
-   "info": "Kaeufer 51 % gewichtet (1 %: 48 / 2 %: 52 / 5 %: 59), vor 1 h -4 Punkte (Coinbase+HL+OKX); 2 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
+   "info": "Kaeufer 54 % gewichtet (1 %: 52 / 2 %: 55 / 5 %: 58), vor 1 h -0 Punkte (Coinbase+HL+OKX); 10 Mio $ junge Waende (< 15 Min) nicht mitgezaehlt"
   },
   "Liquidationen": {
    "punkte": 0,
@@ -43,19 +43,19 @@
   },
   "Spot/Perp": {
    "punkte": 0,
-   "info": "1h OKX: Spot -36 % / Perp +15 % netto, Kurs +0.0 % -> gemischt"
+   "info": "1h OKX: Spot -34 % / Perp +15 % netto, Kurs -0.2 % -> gemischt"
   },
   "Waende": {
    "punkte": 0,
-   "info": "30 Min: gefressen-jung 2, jung-weg 3, mitgewandert 4, weggezogen 1; netto +1 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 46000 (2 Mio, Coinbase)"
+   "info": "30 Min: gefressen-jung 2, jung-weg 5, mitgewandert 4, weggezogen 1; netto +1 Mio $; 1 von 4 Waenden stehen >= 30 Min; echte Kaufwand 46000 (2 Mio, Coinbase)"
   },
   "Liq-Cluster": {
    "punkte": -1,
-   "info": "geschaetzt (OKX): Shorts darueber 9 Mio / Longs darunter 68 Mio $ (+-3 %); groesste Cluster 49000 (Short) / 46200 (Long)"
+   "info": "geschaetzt (OKX): Shorts darueber 8 Mio / Longs darunter 70 Mio $ (+-3 %); groesste Cluster 49000 (Short) / 45900 (Long)"
   },
   "Max Pain": {
    "punkte": 1,
-   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 1 h, OI 2299 BTC), Kurs -5.1 % davon"
+   "info": "Max Pain 49500 (Verfall 02.01. 09:00, in 1 h, OI 2352 BTC), Kurs -5.3 % davon"
   },
   "ETF": {
    "punkte": 0,
